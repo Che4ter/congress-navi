@@ -1,0 +1,310 @@
+> **Status (2026-12-26):** current — building
+Spec review: 2026-12-26, unabhängiger Builder Check mit 5 Fragen und 14 Mängeln, alle eingearbeitet. Umsetzung ohne weitere Freigabe, wie von Che4ter verlangt.
+
+# Congress Navi, Android-App für den 40C3
+
+**Ziel:** Auf dem Handy in wenigen Sekunden einen Ort am Kongress finden und hinlaufen. Kartendaten und Routen kommen von c3nav.
+
+**Abgrenzung:** Die App liest nur. Kein Editor, kein Login, keine Quests, kein Melden von Kartenfehlern, kein Teilen der eigenen Position.
+
+**Mockup:** Variante D ist die Vorlage für Ablauf und Look. Der Link steht unten bei «Varianten». Wo Spec und Mockup sich widersprechen, gilt der Spec.
+
+**Warum:** c3nav findet Wege, ist unterwegs auf dem Handy aber mühsam, und die Ortung springt. Erfolg heisst, dass jemand ohne Erklärung das nächste WC findet und nie überlegen muss, in welche Richtung es losgeht.
+
+**Scheitern wäre,** wenn die App in die falsche Richtung schickt, eine genaue Position vortäuscht, c3nav belastet oder ohne Netz leer bleibt.
+
+## Entscheide
+
+| Thema | Entscheid |
+|---|---|
+| Name, applicationId | «Congress Navi», `app.congressnavi`. Kein offizielles Branding von CCC oder c3nav. |
+| SDK, UI, Sprachen, DI | wie Taktfahrplan. minSdk 34, targetSdk 37, compileSdk 37.1, Compose, Material 3 Expressive, Navigation 3, Deutsch und Englisch, manuelle DI. |
+| Build | `build-logic`, Versionskatalog und Lint-Regeln aus Taktfahrplan übernehmen, Plugin-IDs umbenennen |
+| Code von c3nav | keiner. Eigener Client gegen die öffentliche API `/api/v2`. |
+| Karte | Vektorkarte im Stil des 40C3, als Paket in der App. Eigene Compose-Komponente, kein WebView. |
+| Look | 40C3 Styleguide. Jersey 10 für Titel und Kartenbeschriftung, Hack für Text, eckige Boxen mit 2 dp Rand. Gelb `#FAB93E` steht nur für dich, deinen Weg und die eine Hauptaktion. |
+| Account | keiner. Gast-Key von `GET /auth/session/`. |
+| Speicher | Kein Room. Die Orte sind eine Liste mit 1000 Einträgen, die ohnehin ganz im Speicher liegt, damit Suche und Karte sofort reagieren. Favoriten und Verlauf sind kurze ID-Listen. |
+| Reihenfolge | 1. Karte, Suche, Zielkarte, Weg, Links, Prüfung der Erreichbarkeit (APK 0.1). 2. Navigation mit Drehen, Schritten, Rerouting, Ankunft und Etagenwechsel von Hand (APK 0.2). 3. Luftdruck, WLAN und RTT (APK 0.3), WLAN erst nach einem positiven `locate`-Test vor Ort. |
+| Verteilung | nur privat per Sideload, fester Keystore ausserhalb des Repos. Öffentlich erst nach Rücksprache mit dem c3nav-Team. |
+
+## Was besser wird als in c3nav
+
+| Heute | Congress Navi |
+|---|---|
+| Start mit zwei leeren Suchfeldern | «Wohin?» und vier Knöpfe, WC, Essen, Bar und Säle. Alles Weitere steckt in der Suche. |
+| «Nächstes WC» braucht mehrere Schritte | Ein Tipp. c3nav akzeptiert eine Ortsgruppe als Ziel und wählt den nächsten Ort daraus. |
+| Route als lange Liste mit bis zu 60 Punkten | Wenige Etappen, eine pro Halle, Treppe oder Etage. Unterwegs steht nur die aktuelle Anweisung da, ein Tipp darauf zeigt alle. |
+| Etage selber umschalten | Die Karte folgt der Etage der aktuellen Etappe |
+| Treppen meiden steckt in den Optionen | «Ohne Treppen» direkt unter «Los». Das heisst ohne bekannte Treppen und Rolltreppen. Über Rampen, Schwellen und Türbreiten sagen die Daten nichts, die App verspricht deshalb nicht «rollstuhlgängig». |
+| Der Standort springt oder fehlt | Sichtbarer Genauigkeitskreis, Schritte statt Sprünge, Korrektur mit einem Tipp auf die Assembly neben dir |
+| Ohne Netz geht nichts | Karte, Orte, Suche und Routen gehen ganz ohne Netz, auch beim ersten Start |
+
+## Bedienung
+
+Der Ablauf bestimmt, was du tun musst. Alles Weitere ist nur Anzeige oder steckt hinter einem Tipp.
+
+| Schritt | Inhalt |
+|---|---|
+| Start | Standortbox mit Genauigkeit und «Stimmt nicht», Suchfeld «Wohin?», vier Knöpfe für Kategorien |
+| Suche | Favoriten, Zuletzt, übrige Kategorien, Einstellungen |
+| Ziel | Titelbalken mit Stern, Gehzeit, Weg als Linie mit allen Etagenwechseln, «Los», «Ohne Treppen» |
+| Unterwegs | gelbe Box mit Richtungspfeil, Distanz, sichtbarem Ort und der nächsten Anweisung, Karte in Blickrichtung, Restzeit, «Beenden». Ein Tipp auf die Box zeigt alle Schritte und «Ich bin woanders», danach rechnet die App den Weg neu. |
+
+- **Kategorie antippen:** Bei austauschbaren Zielen wie WC, Essen und Bar nimmt die App den nächsten Ort und zeigt gleich den Weg. Säle und Sessions öffnen eine Liste.
+- **Vier Knöpfe konfigurierbar:** Standard sind WC, Essen, Bar und Säle. Ein langer Druck auf einen Knopf oder die Einstellungen öffnen die Auswahl. Es sind immer genau vier verschiedene. Gespeichert wird die Reihenfolge der Kategorie-Keys in DataStore, unbekannte Keys fallen auf den Standard zurück. 
+- **Etagenwähler:** ein einzelner Knopf, der beim Antippen aufklappt. Offen markiert er die Etagen der Route und die eigene.
+- «Auf mich zentrieren» erscheint erst, wenn die Karte verschoben ist.
+- **Beschriftung:** Am Start stehen nur Hallen, Säle und Bars auf der Karte, unterwegs nur Hallen, das Ziel und der sichtbare Ort voraus.
+- **Knopf «Namen»:** blendet alle Assemblies, Habitate und Projekte ein. Namen überlappen nie. Weit weg erscheinen die wichtigsten, beim Reinzoomen kommen die übrigen dazu. Der Knopf merkt sich den Zustand und gilt auch unterwegs, dort sind die zusätzlichen Namen blasser als Ziel und Wegpunkt.
+- **Auswahl auf der Karte:** Ein Tipp auf einen Namen oder auf eine Fläche öffnet die Zielkarte des nächsten Orts im Umkreis von 24 dp. Liegt dort nichts, schliesst der Tipp eine offene Karte.
+- Querformat: Sheet links, Karte rechts.
+- TalkBack liest nur neue Etappen vor, nicht jeden Meter.
+- Neue Knöpfe auf Start, Karte oder Navigation brauchen einen Entscheid im Spec.
+
+## Module
+
+| Modul | Art | Aufgabe | Hängt ab von |
+|---|---|---|---|
+| `:app` | Android | Application, Activity, Navigation-Keys und `NavDisplay`, Container, Intents | alle |
+| `:core:model` | KMP | Ort, Etage, Kartengeometrie, Router, Führung, Suche, Link-Parser, Partikelfilter. Reine Logik. | nichts |
+| `:core:data` | KMP | c3nav-Client, DataStore, Repositories, Laden des Kartenpakets | model |
+| `:core:positioning` | Android | Sensoren, WLAN-Scan und RTT, liefert Messungen an den Filter | model, data |
+| `:core:designsystem` | Android | Theme, Farbrollen, Fonts, Icons, Bausteine wie Box und Hauptknopf | keinem Modul |
+| `:core:testing` | KMP | Fakes und Fixtures | model, data |
+| `:feature:map` | Android | Karte mit Suche, Zielkarte und Navigation | designsystem, data, positioning |
+| `:feature:settings` | Android | Schnellknöpfe, Gehtempo, ohne Treppen, Ortung, Links öffnen, Stand der Daten | designsystem, data |
+
+## Daten
+
+Geprüft am 26.12. mit einem Gast-Key gegen `40c3.c3nav.de`.
+
+| Daten | Quelle | Speicher | Offline |
+|---|---|---|---|
+| Orte (1015, davon 1003 suchbar) | Startbestand in der APK, danach `GET /map/locations/` | Datei im App-Speicher, atomar ersetzt | voll nutzbar |
+| Kartenversion | `GET /updates/fetch/`, Feld `last_map_update` | DataStore | letzter Stand |
+| Kartenpaket | Hindernisse aus der API, Wände und Zonen aus den Kacheln nachgezeichnet, gebaut mit einem Skript | in der APK | voll nutzbar |
+| Route | lokal gerechnet, `POST /routing/route/` nur zur Prüfung der Erreichbarkeit | Prüfergebnis pro Kartenversion in DataStore | voll nutzbar, mit Hinweis «Weg nicht geprüft» |
+| Favoriten, Verlauf, Einstellungen | Eingaben | DataStore | voll nutzbar |
+
+- **Sync:** Beim Start fragt die App nach der Kartenversion. Nur bei einer neuen Version lädt sie die Orte neu.
+- **Grundriss:** Die API gibt Gästen keine Geometrie von Gebäuden, Räumen und Türen. Wände und Zonen stammen deshalb aus den Kacheln.
+- **Routenoptionen:** `options_override` wirkt nur für die einzelne Anfrage. Die gespeicherten Optionen der Session bleiben unverändert. Die Anfrage muss `mode`, `walk_speed`, `restrictions` und `way_types` vollständig enthalten, sonst antwortet der Server mit einem Fehler.
+
+## Regeln
+
+- **Suche:** läuft lokal über Titel in beiden Sprachen, Slug, Zusatzbegriffe und Planquadrat. Rangfolge ist ganzes Wort im Titel, Kategorie, Wortanfang, Rest, bei Gleichstand die Gehzeit.
+- **Etappen:** Aufeinanderfolgende Punkte ohne neue Anweisung gehören zusammen. Ein Etagenwechsel ist immer eine eigene Etappe.
+- **Nächster Ort einer Kategorie:** braucht einen Startpunkt. Ohne Ortung fragt die App einmal «Wo bist du?» und merkt sich die Antwort für 15 Minuten.
+- **Zeiten:** Gehzeiten rechnet die App selber, siehe «Gehzeit und Ankunft».
+- **Texte:** Ortsnamen in der App-Sprache aus dem Feld `titles` von c3nav, Rückfall auf die andere Sprache. Anweisungen kommen aus den String-Ressourcen der App.
+
+## Screens, actors and data flow
+
+| Flow | Screen (new/existing) | Route, access scope | Actor, where checked | Reads from | Writes through, dedupe key | Updated by (topic, message) | Reference module, difference |
+|---|---|---|---|---|---|---|---|
+| Ort finden | `MapScreen` (new) | `MapKey`, App | Besucher, keine Rollen | `PlaceRepository.places` (new) | `UserRepository.addRecent` (new), Orts-ID | `places`-Flow | none |
+| Ort und Weg ansehen | `MapScreen`, Sheet (new) | `MapKey(placeId)`, App | Besucher, keine Rollen | `PlaceRepository.place`, `RouteRepository.route` (new) | `UserRepository.setFavorite` (new), Orts-ID | `places`-, `favorites`-Flow | none |
+| Knöpfe wählen | `SettingsScreen` (new) | `QuickCategoriesKey`, App | Besucher, keine Rollen | `SettingsRepository.quickCategories` (new) | `SettingsRepository.setQuickCategories` (new), Liste der Keys | `settings`-Flow | none |
+| Hinlaufen | `MapScreen`, Routen-Sheet (new) | `MapKey`, Modus Navigation, App | Besucher, keine Rollen | `RouteRepository.route` (new) | keine | `route`-Flow, `position`-Flow | none |
+| Standort bestimmen | `MapScreen` (new) | `MapKey`, App | Besucher, Berechtigung im System | `PositionRepository.position` (new) | keine | `position`-Flow | none |
+| Einstellen | `SettingsScreen` (new) | `SettingsKey`, App | Besucher, keine Rollen | `SettingsRepository.settings` (new) | `SettingsRepository.update` (new), Feldname | `settings`-Flow | none |
+
+Jeder Screen hat genau einen `UiState` mit `Loading` und Inhalt. Fehler stehen als Feld im Inhalt, damit die Karte sichtbar bleibt. Ausschnitt, Etage, offener Ort und Route überleben Rotation und Prozess-Tod.
+
+## Kartendarstellung
+
+- **Quelle:** Hindernisse aus der API, Rest aus den Kacheln ohne Beschriftung. Verarbeitet wird das beim Bauen des Kartenpakets, nicht auf dem Handy.
+- **Obendrauf:** Beschriftung, Marker, Route und Genauigkeitskreis.
+- **Echte Geometrie:** Gibt das c3nav-Team Zugriff, ersetzt sie die nachgezeichneten Wände, ohne dass sich die Bedienung ändert.
+- **Position der Etage:** Die Karte folgt der Etage der Etappe.
+
+### Vektorkarte
+
+- Die Karte wird aus Flächen gezeichnet und bleibt in jeder Zoomstufe und Drehung scharf. Kacheln zeigt die App selber nie an.
+- **Hindernisse** (Tische, Bühnen, Tresen) kommen direkt aus der c3nav-API, samt echter Höhe. Sie werden als niedrige Körper gezeichnet, ein Tresen ist also höher als ein Tisch. Treppenstufen sind einzelne Linien.
+- **Wände, Räume und Zonen** gibt c3nav Gästen nicht als Geometrie. Ein Skript zeichnet sie aus den Kacheln nach (Farbklassen, geglättete Konturen). Alle fünf Etagen brauchen zusammen rund 160 KB gzip.
+- **Details nach Zoom:** weit weg nur Hallen und Zonen, dann Wände und Treppen, ab rund 3 px pro Meter Tische.
+- Der Seitenversatz zeigt immer nach unten auf dem Screen, auch bei gedrehter Karte. Das Licht bleibt damit ruhig.
+- Zonenfarben folgen dem Styleguide, im Dark Mode mit eigenen dunklen Tönen, weil Violett über Grün sonst grau wird.
+- In Compose vorberechnete `Path`-Objekte pro Etage und Klasse, gezeichnet mit einer Matrix. Ziel ist ein P95 der Frame-Zeit unter 16 ms auf dem Handy, das am Kongress benutzt wird.
+- Bei neuer Kartenversion entsteht das Paket neu. Bis dahin gilt das alte, mit Hinweis auf den Stand.
+
+## Ortung
+
+Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Standort.
+
+| Baustein | Aufgabe |
+|---|---|
+| Korrektur von Hand | «Stimmt nicht» zeigt die nächsten Orte. Ein Tipp setzt die Position. Funktioniert ohne Netz und ohne WLAN-Ortung. |
+| Schritte und Richtung | Schrittdetektor, bis 2 s verzögert. Bewegung zwischen zwei Fixes. Der Filter kennt die Route nicht, siehe «Falsch gelaufen». |
+| Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat |
+| WLAN-Scan | absoluter Fix über `POST /positioning/locate/`. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. |
+| WLAN RTT | Distanz zu Access Points, falls Handy und Access Point es können. c3nav nimmt `distance` entgegen. |
+| Filter | verwirft Sprünge, die niemand laufen kann, und mittelt den Rest. Der Kreis wächst mit jedem Schritt ohne Fix. |
+
+**Stand der Schnittstelle am 26.12.**
+- Leere Messung ergibt HTTP 200 ohne Position. Ein erfundener Access Point ergibt HTTP 500, ebenso `/positioning/locate-test/`. Ob echte Access Points funktionieren, ist nicht geprüft.
+- Standorte der Access Points sind für Gäste gesperrt (HTTP 403). Eine eigene Berechnung auf dem Handy geht deshalb nicht.
+- **Folge:** Korrektur von Hand und Schrittzähler kommen zuerst. WLAN und RTT verbessern das Ergebnis, die App hängt aber nicht davon ab.
+
+**Begehbare Fläche als Filter:** Das Raster aus «Lokales Routing» sagt, wo man überhaupt laufen kann. Ein Partikelfilter verwirft Positionen, die durch Wände oder gesperrte Zonen führen. So korrigieren Schritte und Richtung ihren Fehler an jeder Ecke selber.
+
+## Führung unterwegs
+
+Drei Fragen muss der Screen ohne Nachdenken beantworten. Wohin drehe ich mich, wie weit noch, bin ich noch richtig.
+
+**Losgehen**
+- Nach «Los» vergleicht die App die Blickrichtung des Handys mit der Richtung der ersten Meter. Ab 35 Grad Unterschied steht «Dreh dich nach links», «Dreh dich nach rechts» oder «Dreh dich um». Stimmt die Richtung, vibriert das Handy kurz und die Distanz erscheint.
+- Der Pfeil in der gelben Box zeigt immer relativ zum Handy, wohin es geht.
+- Dazu steht ein Ort, den man sieht, zum Beispiel «Richtung DDoS Bar» oder «Zur Rolltreppe». Er liegt am Ende des geraden Wegstücks, höchstens 45 m voraus. Bars, Säle und Essen gehen vor Habitaten, WC und Assemblies. Der Ort ist auch auf der Karte beschriftet.
+- Der sichtbare Ort ist die Rückfallebene. Bei unsicherem Kompass blendet die App den Drehhinweis aus und zeigt nur Ort und Karte.
+
+**Plan und Norden**
+- Der Hallenplan von c3nav ist gedreht. «Oben» zeigt in Richtung 36,9 Grad (`rotation` -40,94 Grad, UTM Zone 33, Meridiankonvergenz -4,02 Grad). Jede Kompassrichtung wird umgerechnet, die Missweisung kommt aus `GeomagneticField`. Ohne diese Korrektur zeigt jeder Pfeil 37 Grad falsch.
+- Das Vorzeichen ist aus der Projektion gerechnet und muss vor Ort an einem bekannten Gang geprüft werden.
+- Die Oberfläche spricht deshalb nicht von Norden, sondern von «Karte dreht mit» und «Karte steht fest».
+
+**Karte drehen**
+- Unterwegs dreht sich die Karte in Blickrichtung, du stehst im unteren Drittel und siehst mehr vom Weg vor dir. Beschriftungen bleiben waagrecht.
+- Der Kompassknopf wechselt zwischen «dreht mit» und «steht fest». Ausserhalb der Navigation steht der Plan gerade, zwei Finger drehen frei, der Kompassknopf stellt zurück.
+- Verschiebt man die Karte von Hand, folgt sie nicht mehr, bis man auf «Auf mich zentrieren» tippt.
+- Die Drehung ist geglättet und reagiert nicht auf Zittern. Unter 3 Grad Änderung bleibt sie stehen. Bei reduzierter Bewegung im System steht sie fest.
+
+**Blickrichtung bestimmen**
+- Drehungen misst `TYPE_GAME_ROTATION_VECTOR`. Der Sensor nutzt kein Magnetfeld und wird deshalb von Stahl und Stromkabeln in der Halle nicht gestört, kennt aber Norden nicht.
+- Den Bezug zum Plan liefert der Kompass, wenn die Feldstärke höchstens 25% vom erwarteten Wert (rund 49 µT) abweicht. Zwischen zwei guten Messungen führt der Game Rotation Vector die Richtung weiter.
+- Die Laufrichtung entlang der Route dient nie als Bezug, sonst würde sich die App beim falschen Loslaufen selber bestätigen.
+- Ohne guten Bezug seit 60 s oder ohne Sensor gilt die Richtung als unbekannt. Dann gibt es keinen Drehhinweis und die Karte steht fest.
+
+**Falsch gelaufen**
+- **Zwei Positionen:** Die Rohschätzung kommt aus dem Filter und weiss nichts von der Route. Angezeigt wird der nächste Punkt auf der Route, solange die Rohschätzung höchstens 5 m daneben liegt. Die Abweichung misst immer die Rohschätzung.
+- Neu gerechnet wird, wenn die Abweichung länger als 4 s grösser ist als 8 m und als das 1,4-Fache der Genauigkeit.
+- Ab 25 m Genauigkeit rechnet die App nicht mehr von selbst neu, sondern fragt «Bist du noch hier?». So schaltet sich das Rerouting nie still ab.
+- Der neue Weg kommt aus dem lokalen Routing, ohne Anfrage an c3nav. Die App vibriert und zeigt «Neuer Weg ab hier».
+- Läuft man auf der Route zurück, kommt «Dreh dich um» statt eines neuen Wegs.
+- **Etagenwechsel:** Bei Treppe, Rolltreppe und Aufzug steht in der gelben Box ein Knopf, zum Beispiel «Bin im 1. OG». Er setzt den Standort ans Ende der Verbindung. Mit Luftdrucksensor (APK 0.3) geschieht das von selbst, der Knopf bleibt.
+- Ohne Schrittsensor oder Berechtigung heisst der Knopf auf jeder Etappe «Weiter».
+- Höchstens eine Neuberechnung alle 10 s. Danach bietet die App «Ich bin woanders» an, weil dann eher die Ortung falsch ist als der Weg.
+
+Alle Schwellen sind Startwerte und werden vor Ort mit echten Läufen abgestimmt. Die Regeln liegen als reine Logik in `:core:model` und werden mit aufgezeichneten Läufen getestet.
+
+## Gehzeit und Ankunft
+
+- Karte des Ziels und Navigation zeigen beides, die Dauer («5 min») und die Uhrzeit («Ankunft 23:41»). Listen zeigen nur die Dauer.
+- Grundlage ist die Weglänge mal Gehtempo plus Zuschläge für Treppen, Rolltreppen und Aufzüge.
+- Unterwegs passt die App das Tempo langsam an die gemessene Geschwindigkeit an. Stehenbleiben zählt nicht als langsames Gehen. Der Wert bleibt lokal und gilt für die nächsten Wege.
+- Die angezeigte Ankunft ändert sich erst ab einer Minute Unterschied, damit sie nicht flackert.
+- Gedränge kennt die App nicht. Die Zeit ist eine Schätzung und wird immer auf ganze Minuten aufgerundet.
+- Kommt das Ziel aus Taktfahrplan mit Startzeit, steht dabei, ob es reicht («3 min vor Beginn» oder «2 min zu spät»).
+
+## Ziele aus anderen Apps
+
+Andere Apps öffnen ein Ziel über einen Intent. Die App zeigt danach die Zielkarte mit Gehzeit. Die Navigation startet erst mit «Los».
+
+| Weg | Form | Wofür |
+|---|---|---|
+| c3nav-Link | `https://40c3.c3nav.de/l/<slug>/`, `/r/<start>/<ziel>/` | bestehende Links aus Wiki, Chat und Schedule-Apps |
+| eigenes Schema | `congressnavi://to/<slug>` mit optional `from`, `free=1`, `start` (Epoch-Sekunden) | Taktfahrplan und eigene Integrationen, QR-Codes |
+| Teilen | `ACTION_SEND` mit `text/plain`, erster c3nav-Link im Text zählt | Links aus Chats |
+
+- `<slug>` ist alles, was c3nav als Ort kennt, also Slug, ID oder Koordinate `c:<etage>:<x>:<y>`. Die weiteren c3nav-Formen `/o/`, `/d/`, `/details/`, `/nearby/` und das angehängte `@etage,x,y,zoom` werden gelesen, `/embed/` ebenso. Alle übrigen Seiten (`/editor/`, `/account/`, `/access/` usw.) fängt der Intent-Filter nicht ab.
+- **c3nav-Links gehören uns nicht.** Ohne `assetlinks.json` auf der Domain ist die App nicht verifiziert. Man muss sie einmal von Hand unter «Standardmässig öffnen» für die Domain eintragen, die App führt über `ACTION_APP_OPEN_BY_DEFAULT_SETTINGS` dorthin. Pro Domain geht nur eine App. Wer die offizielle c3nav-App nutzt, muss sich entscheiden, deshalb fragt die App nie von sich aus danach.
+- **Taktfahrplan** nutzt das eigene Schema mit `setPackage(...)` und fängt `ActivityNotFoundException` ab, dann öffnet es den c3nav-Link. So braucht es kein `<queries>` und keine Freischaltung.
+- **Kein `geo:`**, sonst taucht die App bei jeder Adresse auf dem Handy in der Auswahl auf.
+- Nach aussen teilt die App immer den normalen c3nav-Link. Der funktioniert auch bei Leuten ohne die App.
+
+**Eingaben sind nicht vertrauenswürdig**
+- Slug nur nach dem c3nav-Muster `[a-zA-Z0-9-_.:]+` und höchstens 100 Zeichen, alles andere wird verworfen. Zahlen werden auf den Kartenbereich begrenzt.
+- Aufgelöst wird gegen die lokale Ortsliste. Die Prüfung bei c3nav läuft erst mit «Los», eine fremde App kann also keine Anfrage auslösen.
+- Die Activity ist `singleTask`, neue Ziele kommen über `onNewIntent`. Es gibt nie zwei Instanzen.
+- `from` und `free` gelten nur für diesen einen Weg und stehen sichtbar auf der Zielkarte.
+- Unbekanntes Ziel öffnet die Suche mit dem Text als Vorgabe, kein leerer Screen.
+- Ein Intent ändert keine Einstellungen, startet keine Ortung und keine Navigation und gibt den Standort nie zurück.
+- Kommt ein Ziel während einer laufenden Navigation, fragt die App zuerst «Ziel wechseln?».
+
+Quellen: [App Links prüfen](https://developer.android.com/training/app-links/verify-applinks), [Package Visibility](https://developer.android.com/training/package-visibility/use-cases).
+
+## Lokales Routing
+
+BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 braucht. Den Wegegraphen von c3nav gibt die API Gästen nicht heraus.
+
+- **Raster:** Aus den Kacheln entsteht pro Etage ein Raster mit 0,5 m Zellen, begehbar oder nicht. Alle fünf Etagen brauchen zusammen rund 48 KB.
+- **Verbindungen:** Treppen, Rolltreppen und Aufzüge samt Richtung stammen aus gespeicherten c3nav-Routen.
+- **Suche:** Eine Flut vom Standort aus ergibt in einem Durchgang die Distanz zu jedem Ort. Im Prototyp (JavaScript, Container) rund 75 ms.
+- **Vergleich mit c3nav am 26.12.:** 78 von 79 Vergleichsrouten gefunden, im Median 9% kürzer. Bei 26 zufälligen Orten im Median 15% kürzer. In Halle A1 weicht es zwischen nahen Assemblies stark ab, dort läuft c3nav über die Hauptgänge.
+- **Grenze:** Das Raster kennt keine verschlossenen Türen. 9 Orte, darunter 8 WCs, gelten bei c3nav als unerreichbar, lokal hätte man für mehrere davon einen Weg bekommen.
+- **Regel:** c3nav entscheidet, ob ein Ort erreichbar ist. Das Kartenpaket bringt die Liste der 9 gesperrten Orte mit. Beim Tipp auf «Los» prüft die App das Ziel einmal pro Optionen und Kartenversion.
+- **Kein Standort in der Prüfung:** Die Anfrage beginnt immer am gleichen festen Ort (Eingang Mitte) und nicht dort, wo du bist. Das Ergebnis hängt damit nur vom Ziel ab.
+- **Antworten:** Ein klares Nein von c3nav zeigt keinen Weg, bei Kategorien kommt der nächste Ort. Timeout, 429 und 5xx heissen «nicht geprüft», die Navigation startet trotzdem mit Hinweis. Die Prüfung blockiert «Los» höchstens 2 s.
+- **Verbindungen:** Sie stammen aus 79 gespeicherten Routen, zum 3. OG kennt das Paket nur Aufzüge. Das Skript meldet pro Etage, welche Verbindungen fehlen könnten.
+- **Neuere Kartenversion:** Weicht die Version von c3nav vom Paket ab, gelten Wege als «nicht geprüft». Orte ohne begehbare Zelle im Umkreis von 12 m bekommen keinen Weg.
+- **Einsatz:** Gehzeiten in Listen, Reihenfolge, Neuberechnung unterwegs und alles ohne Netz laufen lokal.
+- **WC:** Die App schlägt ein normales WC vor und das barrierefreie nur bei «Ohne Treppen» oder über die eigene Kategorie.
+
+## Last auf c3nav
+
+| Anfrage | Regel |
+|---|---|
+| Kartenversion | beim Öffnen, höchstens alle 15 Minuten. 573 Bytes. |
+| Orte | nur bei neuer Kartenversion, mit `If-None-Match`. 74 KB mit gzip, unverändert HTTP 304 ohne Inhalt (geprüft). |
+| Kartenpaket | liegt in der APK, die App lädt keine Kacheln. Vor einer öffentlichen Verteilung braucht es das Einverständnis von c3nav. |
+| Route | höchstens eine Prüfung pro Ziel, Optionen und Kartenversion. Alles andere rechnet das Handy. |
+| Ortung | nur im Vordergrund und nur in Bewegung, höchstens alle 30 s |
+| Fehler | Backoff pro Endpunkt, weil `locate` auf unbekannte Access Points mit 500 antwortet. Ein abgelaufener Gast-Key (401, 403) wird einmal erneuert. Bei 429 und 5xx warten mit Backoff und Zufall, `Retry-After` beachten. Keine parallelen Wiederholungen. |
+
+## Verbindung mit Taktfahrplan
+
+- Taktfahrplan springt von einem Event direkt zum Ziel, über das eigene Schema aus «Ziele aus anderen Apps».
+- Die Änderung dort ist ein eigener Schritt in jenem Repo.
+
+## Berechtigungen und Privacy
+
+| Berechtigung | Ab | Wann gefragt | Ohne sie |
+|---|---|---|---|
+| `INTERNET`, `VIBRATE` | 0.1 | nie, normale Berechtigungen | |
+| `ACTIVITY_RECOGNITION` | 0.2 | beim ersten «Los» | «Weiter» von Hand |
+| `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | 0.3 | nie, normale Berechtigungen | |
+| `ACCESS_COARSE_LOCATION` mit `ACCESS_FINE_LOCATION` | 0.3 | beim Einschalten der WLAN-Ortung | Standort von Hand |
+| `NEARBY_WIFI_DEVICES` | 0.3 | zusammen mit dem Standort, nur für RTT | keine Distanzmessung |
+
+- «Ungefährer Standort» reicht für WLAN-Scans nicht. Die App sagt das und bleibt beim Standort von Hand. Gleiches gilt bei ausgeschalteter Ortung im System.
+- An c3nav gehen nur Access Points mit den SSIDs des Kongresses, keine privaten Hotspots. Die Liste wird vor Ort bestimmt.
+- **Bildschirm:** Während der Navigation bleibt er an. Es gibt keinen Service im Hintergrund. Kommt die App nach mehr als 30 s Pause zurück, fragt sie «Bist du noch hier?».
+- **Aufzeichnung von Läufen** für die Abstimmung gibt es nur im Debug-Build, die Datei verlässt das Handy nur von Hand.
+
+c3nav sieht Anfragen für die Ortsliste und die Prüfung von Zielen, bei eingeschalteter Ortung auch die sichtbaren Access Points. Die App erklärt das vor dem ersten Mal. Der Standort geht nie an c3nav, ausser als Liste der Access Points bei eingeschalteter WLAN-Ortung. Kein Tracking, kein Verlauf der Position, keine Logs mit Orten.
+
+## Accessibility, Layout, Tests
+
+- Jeder Flow geht ohne Karte. Suche, Ortsdetail und die Etappenliste sind für TalkBack vollständig.
+- Compact zuerst. Ab Medium steht das Sheet neben der Karte.
+- Kartengeometrie, Router, Führung, Link-Parser, Suche und Etappen als JVM-Tests gegen echte Antworten. Screens mit Roborazzi hell, dunkel, breit und mit Schrift 200%.
+- Drehen, Pinch-Gefühl, Vibration und Ortung lassen sich nur auf einem echten Gerät prüfen.
+
+## Risiken
+
+- **Haltung von c3nav zu AI:** Die `AGENTS.md` im c3nav-Repo untersagt AI-Tools jede Arbeit am Projekt. Vor einer Veröffentlichung mit dem Team reden.
+- **Lizenz der Kartendaten** ist ungeklärt, wie schon bei Taktfahrplan.
+- **Last:** Die App soll c3nav nicht stärker belasten als die Website. Kacheln lädt sie keine, Orte nur bei neuer Kartenversion geladen.
+- **Marke:** Farben, Muster und Figuren im Styleguide sind CC0, die Fonts haben eigene Lizenzen. Die App sagt klar, dass sie inoffiziell ist.
+- **API kann sich ändern.** Unbekannte Felder werden ignoriert, unbekannte Ortstypen trotzdem angezeigt.
+
+## Geprüfte Ansätze
+
+| Frage | Varianten | Entscheid |
+|---|---|---|
+| Karte | Kacheln umfärben, Vektorpaket, MapLibre mit eigenem Stil | Vektorpaket. Scharf in jeder Drehung, ohne Netz, keine Last. Kacheln verpixeln beim Drehen, MapLibre bringt eine grosse native Bibliothek für fünf Etagen. |
+| Routing | c3nav pro Anfrage, BRouter, eigenes Raster | Eigenes Raster. Schnell genug für Rerouting und ohne Netz. c3nav prüft nur die Erreichbarkeit. |
+| Ortung | nur WLAN über c3nav, nur Schritte, Partikelfilter mit allen Quellen | Partikelfilter. Er läuft auch, wenn eine Quelle fehlt. |
+
+## Varianten
+
+| Variante | Unterschied | Link |
+|---|---|---|
+| A Congress | 40C3 Styleguide, Standort oben, acht Kategorien, Etappenleiste, Ortsdetail vor der Route | https://claude.ai/artifact/Vo5WYGqmwkkVTszzhVkmmY |
+| B Einfach | gleicher Look, nur Wählen, Los, Folgen | https://claude.ai/artifact/ENoUx3dgpTj4kaJuqe8czy |
+| D Mix | gewählt, Ablauf von B mit Übersicht aus A, vier Knöpfe konfigurierbar | https://claude.ai/artifact/GAQVu8Ahi8kdkCMzRVUe8L |
+| C Material Expressive | Ablauf von B, Farbschema `SchemeExpressive` aus `#75B54B`, runde Formen, ruhige Karte | https://claude.ai/artifact/BABRr4U7Yr4Haj9xcVzz7L |
+
+Gebaut wird D. Der Abschnitt «Bedienung» beschreibt sie.
