@@ -18,8 +18,10 @@ import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.Obstacles
 import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceKind
+import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.Zone
+import app.congressnavi.core.positioning.Positioning
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -143,4 +145,27 @@ public class FakeDataContainer(
     private val pack: MapPack = TestBuilding.pack,
 ) : DataContainer {
     override suspend fun map(): MapPack = pack
+}
+
+/** A visitor who goes where the test wants. */
+public class FakePositioning : Positioning {
+    override val position: MutableStateFlow<Position?> = MutableStateFlow(null)
+    override val heading: MutableStateFlow<Double?> = MutableStateFlow(null)
+    override val countsSteps: MutableStateFlow<Boolean> = MutableStateFlow(true)
+
+    /** Whether somebody listens right now. */
+    public var running: Boolean = false
+        private set
+
+    override fun setPosition(position: Position) {
+        this.position.value = position
+    }
+
+    override fun start(grid: WalkGrid) {
+        running = true
+    }
+
+    override fun stop() {
+        running = false
+    }
 }

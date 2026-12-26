@@ -6,6 +6,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:data"))
+            api(project(":core:positioning"))
         }
     }
 }

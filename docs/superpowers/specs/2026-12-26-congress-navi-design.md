@@ -25,7 +25,7 @@ Spec review: 2026-12-26, unabhängiger Builder Check mit 5 Fragen und 14 Mängel
 | Look | 40C3 Styleguide. Jersey 10 für Titel und Kartenbeschriftung, Hack für Text, eckige Boxen mit 2 dp Rand. Gelb `#FAB93E` steht nur für dich, deinen Weg und die eine Hauptaktion. |
 | Account | keiner. Gast-Key von `GET /auth/session/`. |
 | Speicher | Kein Room. Die Orte sind eine Liste mit 1000 Einträgen, die ohnehin ganz im Speicher liegt, damit Suche und Karte sofort reagieren. Favoriten und Verlauf sind kurze ID-Listen. |
-| Reihenfolge | 1. Karte, Suche, Zielkarte, Weg, Links, Prüfung der Erreichbarkeit (APK 0.1). 2. Navigation mit Drehen, Schritten, Rerouting, Ankunft und Etagenwechsel von Hand (APK 0.2). 3. Luftdruck, WLAN und RTT (APK 0.3), WLAN erst nach einem positiven `locate`-Test vor Ort. |
+| Reihenfolge | 1. Karte, Suche, Zielkarte, Weg, Links, Prüfung der Erreichbarkeit (APK 0.1). 2. Navigation mit Drehen, Schritten, Rerouting, Ankunft und Etagenwechsel von Hand oder per Luftdruck (APK 0.2). 3. WLAN und RTT (APK 0.3), WLAN erst nach einem positiven `locate`-Test vor Ort. |
 | Verteilung | nur privat per Sideload, fester Keystore ausserhalb des Repos. Öffentlich erst nach Rücksprache mit dem c3nav-Team. |
 
 ## Was besser wird als in c3nav
@@ -69,9 +69,9 @@ Der Ablauf bestimmt, was du tun musst. Alles Weitere ist nur Anzeige oder steckt
 | `:app` | Android | Application, Activity, Navigation-Keys und `NavDisplay`, Container, Intents | alle |
 | `:core:model` | KMP | Ort, Etage, Kartengeometrie, Router, Führung, Suche, Link-Parser, Partikelfilter. Reine Logik. | nichts |
 | `:core:data` | KMP | c3nav-Client, DataStore, Repositories, Laden des Kartenpakets | model |
-| `:core:positioning` | Android | Sensoren, WLAN-Scan und RTT, liefert Messungen an den Filter | model, data |
-| `:core:designsystem` | Android | Theme, Farbrollen, Fonts, Icons, Bausteine wie Box und Hauptknopf | keinem Modul |
-| `:core:testing` | KMP | Fakes und Fixtures | model, data |
+| `:core:positioning` | KMP | Standort und Blickrichtung aus Schritten, Kompass und Luftdruck, später WLAN und RTT. Die Rechnung ist reine Logik, nur das Lesen der Sensoren ist Android. | model |
+| `:core:designsystem` | Android | Theme, Farbrollen, Fonts, Icons, Farbe und Icon pro Ortsart, Bausteine wie Box und Hauptknopf | model |
+| `:core:testing` | KMP | Fakes und Fixtures | model, data, positioning |
 | `:feature:map` | Android | Karte mit Suche, Zielkarte und Navigation | designsystem, data, positioning |
 | `:feature:settings` | Android | Schnellknöpfe, Gehtempo, ohne Treppen, Ortung, Links öffnen, Stand der Daten | designsystem, data |
 
@@ -127,7 +127,8 @@ Jeder Screen hat genau einen `UiState` mit `Loading` und Inhalt. Fehler stehen a
 - **Details nach Zoom:** weit weg nur Hallen und Zonen, dann Wände und Treppen, ab rund 3 px pro Meter Tische.
 - Der Seitenversatz zeigt immer nach unten auf dem Screen, auch bei gedrehter Karte. Das Licht bleibt damit ruhig.
 - Zonenfarben folgen dem Styleguide, im Dark Mode mit eigenen dunklen Tönen, weil Violett über Grün sonst grau wird.
-- In Compose vorberechnete `Path`-Objekte pro Etage und Klasse, gezeichnet mit einer Matrix. Ziel ist ein P95 der Frame-Zeit unter 16 ms auf dem Handy, das am Kongress benutzt wird.
+- Ein Hintergrund-Thread zeichnet den Ausschnitt in eine Bitmap, etwas grösser als der Screen. Bei Gesten und beim Mitdrehen verschiebt, dreht und skaliert Compose nur dieses Bild, bis das nächste fertig ist. In Bewegung reicht die halbe Auflösung, im Stand kommt die volle. Beschriftung, Weg und Standort zeichnet Compose in jedem Frame frisch darüber.
+- Die Frame-Zeit hängt damit nicht von der Menge der Geometrie ab. Ziel ist ein P95 der Frame-Zeit unter 16 ms auf dem Handy, das am Kongress benutzt wird.
 - Bei neuer Kartenversion entsteht das Paket neu. Bis dahin gilt das alte, mit Hinweis auf den Stand.
 
 ## Ortung
@@ -183,7 +184,7 @@ Drei Fragen muss der Screen ohne Nachdenken beantworten. Wohin drehe ich mich, w
 - Ab 25 m Genauigkeit rechnet die App nicht mehr von selbst neu, sondern fragt «Bist du noch hier?». So schaltet sich das Rerouting nie still ab.
 - Der neue Weg kommt aus dem lokalen Routing, ohne Anfrage an c3nav. Die App vibriert und zeigt «Neuer Weg ab hier».
 - Läuft man auf der Route zurück, kommt «Dreh dich um» statt eines neuen Wegs.
-- **Etagenwechsel:** Bei Treppe, Rolltreppe und Aufzug steht in der gelben Box ein Knopf, zum Beispiel «Bin im 1. OG». Er setzt den Standort ans Ende der Verbindung. Mit Luftdrucksensor (APK 0.3) geschieht das von selbst, der Knopf bleibt.
+- **Etagenwechsel:** Bei Treppe, Rolltreppe und Aufzug steht in der gelben Box ein Knopf, zum Beispiel «Bin im 1. OG». Er setzt den Standort ans Ende der Verbindung. Mit Luftdrucksensor geschieht das von selbst, der Knopf bleibt.
 - Ohne Schrittsensor oder Berechtigung heisst der Knopf auf jeder Etappe «Weiter».
 - Höchstens eine Neuberechnung alle 10 s. Danach bietet die App «Ich bin woanders» an, weil dann eher die Ortung falsch ist als der Weg.
 
@@ -263,12 +264,13 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 
 | Berechtigung | Ab | Wann gefragt | Ohne sie |
 |---|---|---|---|
-| `INTERNET`, `VIBRATE` | 0.1 | nie, normale Berechtigungen | |
+| `INTERNET` | 0.1 | nie, normale Berechtigung | |
 | `ACTIVITY_RECOGNITION` | 0.2 | beim ersten «Los» | «Weiter» von Hand |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | 0.3 | nie, normale Berechtigungen | |
 | `ACCESS_COARSE_LOCATION` mit `ACCESS_FINE_LOCATION` | 0.3 | beim Einschalten der WLAN-Ortung | Standort von Hand |
 | `NEARBY_WIFI_DEVICES` | 0.3 | zusammen mit dem Standort, nur für RTT | keine Distanzmessung |
 
+- Vibriert wird über das haptische Feedback der View, das braucht keine Berechtigung.
 - «Ungefährer Standort» reicht für WLAN-Scans nicht. Die App sagt das und bleibt beim Standort von Hand. Gleiches gilt bei ausgeschalteter Ortung im System.
 - An c3nav gehen nur Access Points mit den SSIDs des Kongresses, keine privaten Hotspots. Die Liste wird vor Ort bestimmt.
 - **Bildschirm:** Während der Navigation bleibt er an. Es gibt keinen Service im Hintergrund. Kommt die App nach mehr als 30 s Pause zurück, fragt sie «Bist du noch hier?».
