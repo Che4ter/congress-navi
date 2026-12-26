@@ -1,0 +1,43 @@
+package app.congressnavi.core.model
+
+/** How one gets from floor to floor. */
+public enum class LinkKind { Stairs, Escalator, Elevator }
+
+/** Stairs, an escalator or an elevator between two spots. Escalators run only from [from] to [to]. */
+public data class FloorLink(val kind: LinkKind, val from: MapPoint, val to: MapPoint, val metres: Double)
+
+/** A part of a route. [first] and [last] are indexes into [Route.points]. */
+public sealed interface RouteStep {
+    public val first: Int
+    public val last: Int
+    public val metres: Double
+
+    /** Walking on one floor. */
+    public data class Walk(override val first: Int, override val last: Int, override val metres: Double) : RouteStep
+
+    /** Stairs, an escalator or an elevator from [from] to [to]. A few of them stay on the same floor. */
+    public data class Change(
+        override val first: Int,
+        override val last: Int,
+        override val metres: Double,
+        val kind: LinkKind,
+        val from: Level,
+        val to: Level,
+    ) : RouteStep
+}
+
+/** A way through the building, never empty. Walks and changes take turns. */
+public data class Route(val points: List<MapPoint>, val steps: List<RouteStep>) {
+    /** Length of all steps. */
+    public val metres: Double = steps.sumOf { it.metres }
+
+    /** Walking time at [speed] metres per second, with waiting for elevators. */
+    public fun seconds(speed: Double): Double = metres / speed + ELEVATOR_WAIT_SECONDS * steps.count(::isElevator)
+
+    public companion object {
+        /** A guess for the wait and the ride. */
+        public const val ELEVATOR_WAIT_SECONDS: Double = 40.0
+
+        internal fun isElevator(step: RouteStep): Boolean = step is RouteStep.Change && step.kind == LinkKind.Elevator
+    }
+}

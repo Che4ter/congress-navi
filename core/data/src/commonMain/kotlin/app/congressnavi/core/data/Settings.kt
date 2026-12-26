@@ -1,0 +1,82 @@
+package app.congressnavi.core.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.congressnavi.core.model.PlaceCategory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/** What the visitor chose or did, kept on the device only. */
+public data class Settings(
+    /** The four buttons of the start screen. */
+    val quickCategories: List<PlaceCategory> = PlaceCategory.defaultQuick,
+    val stepFree: Boolean = false,
+    /** Show the names of all assemblies and projects on the map. */
+    val allNames: Boolean = false,
+    /** Metres per second. Starts with a leisurely pace and learns on the way. */
+    val walkingSpeed: Double = 1.0,
+    /** Ids of places, the newest first. */
+    val favorites: List<Int> = emptyList(),
+    val recent: List<Int> = emptyList(),
+)
+
+/** Keeps the [Settings]. */
+public interface SettingsRepository {
+    public val settings: Flow<Settings>
+
+    /** Changes the settings, one change after the other. */
+    public suspend fun update(change: (Settings) -> Settings)
+}
+
+/** Adds a place to the front of [Settings.recent]. */
+public suspend fun SettingsRepository.addRecent(id: Int): Unit = update { it.copy(recent = (listOf(id) + (it.recent - id)).take(MAX_RECENT)) }
+
+/** Stars a place or takes the star away. */
+public suspend fun SettingsRepository.toggleFavorite(id: Int): Unit =
+    update { it.copy(favorites = if (id in it.favorites) it.favorites - id else listOf(id) + it.favorites) }
+
+private const val MAX_RECENT = 8
+
+internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
+    override val settings: Flow<Settings> =
+        store.data.catch { emit(emptyPreferences()) }.map { it.toSettings() }.distinctUntilChanged()
+
+    override suspend fun update(change: (Settings) -> Settings) {
+        store.edit { preferences ->
+            val settings = change(preferences.toSettings())
+            preferences[QUICK] = settings.quickCategories.joinToString(",") { it.key }
+            preferences[STEP_FREE] = settings.stepFree
+            preferences[ALL_NAMES] = settings.allNames
+            preferences[SPEED] = settings.walkingSpeed
+            preferences[FAVORITES] = settings.favorites.joinToString(",")
+            preferences[RECENT] = settings.recent.joinToString(",")
+        }
+    }
+
+    private fun Preferences.toSettings() = Settings(
+        quickCategories = PlaceCategory.quickFrom(this[QUICK].orEmpty().split(',')),
+        stepFree = this[STEP_FREE] ?: false,
+        allNames = this[ALL_NAMES] ?: false,
+        walkingSpeed = this[SPEED] ?: Settings().walkingSpeed,
+        favorites = this[FAVORITES].ids(),
+        recent = this[RECENT].ids(),
+    )
+
+    private fun String?.ids() = orEmpty().split(',').mapNotNull(String::toIntOrNull)
+
+    private companion object {
+        val QUICK = stringPreferencesKey("quick_categories")
+        val STEP_FREE = booleanPreferencesKey("step_free")
+        val ALL_NAMES = booleanPreferencesKey("all_names")
+        val SPEED = doublePreferencesKey("walking_speed")
+        val FAVORITES = stringPreferencesKey("favorites")
+        val RECENT = stringPreferencesKey("recent")
+    }
+}

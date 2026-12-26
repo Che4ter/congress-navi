@@ -5,7 +5,7 @@ Spec review: 2026-12-26, unabhängiger Builder Check mit 5 Fragen und 14 Mängel
 
 **Ziel:** Auf dem Handy in wenigen Sekunden einen Ort am Kongress finden und hinlaufen. Kartendaten und Routen kommen von c3nav.
 
-**Abgrenzung:** Die App liest nur. Kein Editor, kein Login, keine Quests, kein Melden von Kartenfehlern, kein Teilen der eigenen Position.
+**Abgrenzung:** Die App liest nur. Kein Editor, kein Login, keine Quests, kein Melden von Kartenfehlern, kein Live-Standort unter Freunden, weil es kein eigenes Backend gibt.
 
 **Mockup:** Variante D ist die Vorlage für Ablauf und Look. Der Link steht unten bei «Varianten». Wo Spec und Mockup sich widersprechen, gilt der Spec.
 
@@ -212,6 +212,7 @@ Andere Apps öffnen ein Ziel über einen Intent. Die App zeigt danach die Zielka
 - **c3nav-Links gehören uns nicht.** Ohne `assetlinks.json` auf der Domain ist die App nicht verifiziert. Man muss sie einmal von Hand unter «Standardmässig öffnen» für die Domain eintragen, die App führt über `ACTION_APP_OPEN_BY_DEFAULT_SETTINGS` dorthin. Pro Domain geht nur eine App. Wer die offizielle c3nav-App nutzt, muss sich entscheiden, deshalb fragt die App nie von sich aus danach.
 - **Taktfahrplan** nutzt das eigene Schema mit `setPackage(...)` und fängt `ActivityNotFoundException` ab, dann öffnet es den c3nav-Link. So braucht es kein `<queries>` und keine Freischaltung.
 - **Kein `geo:`**, sonst taucht die App bei jeder Adresse auf dem Handy in der Auswahl auf.
+- **Standort teilen:** Beim Standort gibt es «Standort teilen». Das öffnet den Teilen-Dialog mit einem c3nav-Link auf die Koordinate (`/l/c:<etage>:<x>:<y>/`). Es ist eine Momentaufnahme, nur auf Tipp und ohne Server.
 - Nach aussen teilt die App immer den normalen c3nav-Link. Der funktioniert auch bei Leuten ohne die App.
 
 **Eingaben sind nicht vertrauenswürdig**

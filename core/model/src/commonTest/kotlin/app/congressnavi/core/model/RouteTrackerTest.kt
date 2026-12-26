@@ -1,0 +1,102 @@
+package app.congressnavi.core.model
+
+import app.congressnavi.core.model.House.point
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class RouteTrackerTest {
+    private val straight = assertNotNull(House.route(point(2.0, 3.0), point(18.0, 3.0)))
+
+    @Test
+    fun update_nearRoute_showsPointOnRoute() {
+        val progress = RouteTracker(straight, 0).update(point(8.0, 6.0), accuracy = 4.0, now = 1_000)
+        assertEquals(3.0, progress.shown.y, 0.5)
+        assertEquals(3.0, progress.offRoute, 0.5)
+        assertEquals(10.0, progress.metresLeft, 0.7)
+        assertEquals(90.0, assertNotNull(progress.bearing), 5.0)
+        assertEquals(Decision.Keep, progress.decision)
+    }
+
+    @Test
+    fun tracker_leavesRoute_reroutesAfterFourSeconds() {
+        val tracker = RouteTracker(straight, 0)
+        val away = point(8.0, 14.0)
+        assertEquals(Decision.Keep, tracker.update(away, 4.0, 20_000).decision)
+        assertEquals(Decision.Keep, tracker.update(away, 4.0, 23_900).decision)
+        val progress = tracker.update(away, 4.0, 24_000)
+        assertEquals(Decision.Reroute, progress.decision)
+        assertEquals(away, progress.shown)
+    }
+
+    @Test
+    fun tracker_noisyPosition_keepsRoute() {
+        val tracker = RouteTracker(straight, 0)
+        for (second in 20..60) {
+            val y = if (second % 3 == 0) 13.0 else 5.0
+            assertEquals(Decision.Keep, tracker.update(point(8.0, y), 4.0, second * 1_000L).decision)
+        }
+    }
+
+    @Test
+    fun tracker_walksBack_keepsRoute() {
+        val tracker = RouteTracker(straight, 0)
+        val left = listOf(6.0, 10.0, 14.0, 10.0, 6.0).mapIndexed { i, x ->
+            val progress = tracker.update(point(x, 3.0), 3.0, 20_000L + i * 5_000)
+            assertEquals(Decision.Keep, progress.decision)
+            progress.metresLeft
+        }
+        assertEquals(left[0], left[4], 0.5)
+    }
+
+    @Test
+    fun tracker_poorAccuracy_asksInsteadOfRerouting() =
+        assertEquals(Decision.AskPosition, RouteTracker(straight, 0).update(point(8.0, 14.0), 26.0, 60_000).decision)
+
+    @Test
+    fun tracker_secondReroute_waitsTenSeconds() {
+        val tracker = RouteTracker(straight, startedAt = 100_000)
+        assertEquals(Decision.Keep, tracker.update(point(8.0, 14.0), 3.0, 101_000).decision)
+        assertEquals(Decision.Keep, tracker.update(point(8.0, 14.0), 3.0, 109_000).decision)
+        assertEquals(Decision.Reroute, tracker.update(point(8.0, 14.0), 3.0, 110_000).decision)
+    }
+
+    @Test
+    fun tracker_wrongFloor_reroutesAtOnce() =
+        assertEquals(Decision.Reroute, RouteTracker(straight, 0).update(point(8.0, 3.0, Level.First), 3.0, 20_000).decision)
+
+    @Test
+    fun tracker_atEscalator_waitsForConfirmation() {
+        val route = assertNotNull(House.route(point(5.0, 1.0), point(5.0, 18.0, Level.First)))
+        val tracker = RouteTracker(route, 0)
+        assertTrue(route.steps[tracker.update(point(5.0, 4.0), 3.0, 20_000).step] is RouteStep.Change)
+        // Steps on the escalator lead away from the route on the old floor. That is no reason to reroute.
+        val riding = tracker.update(point(5.0, 14.0), 5.0, 40_000)
+        assertEquals(Decision.Keep, riding.decision)
+        val top = tracker.confirmStep()
+        assertEquals(Level.First, top.level)
+        val after = tracker.update(top, 3.0, 50_000)
+        assertEquals(Decision.Keep, after.decision)
+        assertTrue(route.steps[after.step] is RouteStep.Walk)
+        assertFalse(after.arrived && after.metresLeft > 4)
+    }
+
+    @Test
+    fun tracker_floorSeenBySensor_movesOnByItself() {
+        val route = assertNotNull(House.route(point(5.0, 1.0), point(15.0, 15.0, Level.First)))
+        val tracker = RouteTracker(route, 0)
+        tracker.update(point(5.0, 4.0), 3.0, 20_000)
+        val progress = tracker.update(point(5.0, 15.0, Level.First), 3.0, 40_000)
+        assertEquals(route.steps.lastIndex, progress.step)
+        assertEquals(Decision.Keep, progress.decision)
+    }
+
+    @Test
+    fun tracker_atTarget_hasArrived() {
+        val tracker = RouteTracker(straight, 0)
+        tracker.update(point(10.0, 3.0), 3.0, 5_000)
+        assertTrue(tracker.update(point(17.0, 3.0), 3.0, 20_000).arrived)
+    }
+}

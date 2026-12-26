@@ -1,0 +1,146 @@
+package app.congressnavi.core.testing
+
+import app.congressnavi.core.data.DataContainer
+import app.congressnavi.core.data.PlaceData
+import app.congressnavi.core.data.PlaceRepository
+import app.congressnavi.core.data.Reachability
+import app.congressnavi.core.data.ReachabilityRepository
+import app.congressnavi.core.data.RefreshResult
+import app.congressnavi.core.data.Settings
+import app.congressnavi.core.data.SettingsRepository
+import app.congressnavi.core.model.FloorLink
+import app.congressnavi.core.model.FloorMap
+import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.LinkKind
+import app.congressnavi.core.model.LocalizedText
+import app.congressnavi.core.model.MapPack
+import app.congressnavi.core.model.MapPoint
+import app.congressnavi.core.model.Obstacles
+import app.congressnavi.core.model.Place
+import app.congressnavi.core.model.PlaceKind
+import app.congressnavi.core.model.WalkGrid
+import app.congressnavi.core.model.Zone
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** A building of two floors, 60 by 40 metres, with a wall in the middle and a gap in it. */
+public object TestBuilding {
+    /** The pack of the building. */
+    public val pack: MapPack = MapPack(
+        version = "test",
+        floors = mapOf(
+            Level.Ground to FloorMap(
+                zones = mapOf(
+                    Zone.Inside to listOf(box(100f, 400f, 160f, 440f)),
+                    Zone.Assemblies to listOf(box(103f, 403f, 126f, 425f)),
+                    Zone.Bar to listOf(box(140f, 425f, 155f, 437f)),
+                    Zone.Wall to listOf(box(129.5f, 400f, 130.5f, 430f)),
+                ),
+                obstacles = listOf(Obstacles(0.8f, List(6) { box(106f + it * 3, 408f, 107f + it * 3, 412f) })),
+            ),
+            Level.First to FloorMap(mapOf(Zone.Inside to listOf(box(100f, 400f, 160f, 440f))), emptyList()),
+        ),
+        grid = WalkGrid(
+            width = 120, height = 80, left = 100.0, top = 440.0, cellSize = 0.5,
+            walkable = mapOf(
+                Level.Ground to BooleanArray(120 * 80) { !(it % 120 in 59..60 && it / 120 > 20) },
+                Level.First to BooleanArray(120 * 80) { true },
+            ),
+        ),
+        links = listOf(
+            FloorLink(LinkKind.Escalator, point(150.0, 405.0), point(150.0, 420.0, Level.First), 15.0),
+            FloorLink(LinkKind.Stairs, point(110.0, 435.0), point(120.0, 435.0, Level.First), 12.0),
+            FloorLink(LinkKind.Elevator, point(158.0, 402.0), point(158.0, 402.0, Level.First), 4.0),
+        ),
+        closedPlaces = setOf(2),
+    )
+
+    /** Some places, the closest toilet to the entrance is closed. */
+    public val places: List<Place> = listOf(
+        place(1, "Entrance", PlaceKind.Assembly, 105.0, 405.0),
+        place(2, "WC west", PlaceKind.Wc, 108.0, 415.0),
+        place(3, "WC east", PlaceKind.Wc, 140.0, 405.0),
+        place(4, "WC accessible", PlaceKind.AccessibleWc, 112.0, 420.0),
+        place(5, "DDoS Bar", PlaceKind.Bar, 148.0, 431.0),
+        place(6, "Stage", PlaceKind.Hall, 140.0, 430.0, Level.First),
+        place(7, "Second stage", PlaceKind.Hall, 105.0, 425.0),
+        place(8, "Hall T", PlaceKind.Building, 115.0, 430.0),
+        place(9, "Soldering corner", PlaceKind.Assembly, 124.0, 406.0),
+        place(10, "Pancakes", PlaceKind.Food, 135.0, 420.0),
+    )
+
+    /** A place of the building. */
+    public fun place(id: Int, name: String, kind: PlaceKind, x: Double, y: Double, level: Level = Level.Ground): Place = Place(
+        id = id,
+        slug = name.lowercase().replace(' ', '-'),
+        name = LocalizedText(name, name),
+        area = LocalizedText(kind.name + ", Halle T", kind.name + ", Hall T"),
+        kind = kind,
+        point = point(x, y, level),
+        gridSquare = "1A",
+    )
+
+    /** A point, on the ground floor unless told otherwise. */
+    public fun point(x: Double, y: Double, level: Level = Level.Ground): MapPoint = MapPoint(x, y, level)
+
+    private fun box(left: Float, bottom: Float, right: Float, top: Float) = floatArrayOf(left, bottom, right, bottom, right, top, left, top)
+}
+
+/** Places that never change by themselves. */
+public class FakePlaceRepository(places: List<Place> = TestBuilding.places) : PlaceRepository {
+    private val loaded = PlaceData(places, "test")
+    private val state = MutableStateFlow(PlaceData())
+    override val data: StateFlow<PlaceData> = state
+
+    /** The answer to the next refresh. */
+    public var refreshResult: RefreshResult = RefreshResult.Unchanged
+
+    override suspend fun load() {
+        state.value = loaded
+    }
+
+    override suspend fun refresh(force: Boolean): RefreshResult = refreshResult.also { load() }
+}
+
+/** Settings in memory. */
+public class FakeSettingsRepository(initial: Settings = Settings()) : SettingsRepository {
+    private val state = MutableStateFlow(initial)
+    override val settings: Flow<Settings> = state
+
+    /** The settings right now. */
+    public val current: Settings get() = state.value
+
+    override suspend fun update(change: (Settings) -> Settings) {
+        state.value = change(state.value)
+    }
+}
+
+/** Answers from memory and remembers the questions. */
+public class FakeReachabilityRepository(closed: Set<Int> = TestBuilding.pack.closedPlaces) : ReachabilityRepository {
+    private val state = MutableStateFlow(closed)
+    override val closed: Flow<Set<Int>> = state
+
+    /** What c3nav would say. Places that are not listed cannot be checked. */
+    public val answers: MutableMap<Int, Reachability> = mutableMapOf()
+
+    /** The places somebody asked about. */
+    public val asked: MutableList<Int> = mutableListOf()
+
+    override suspend fun check(placeId: Int, stepFree: Boolean): Reachability {
+        asked += placeId
+        val answer = answers[placeId] ?: Reachability.Unknown
+        if (answer == Reachability.Closed) state.value += placeId
+        return answer
+    }
+}
+
+/** All fakes together. */
+public class FakeDataContainer(
+    override val places: FakePlaceRepository = FakePlaceRepository(),
+    override val settings: FakeSettingsRepository = FakeSettingsRepository(),
+    override val reachability: FakeReachabilityRepository = FakeReachabilityRepository(),
+    private val pack: MapPack = TestBuilding.pack,
+) : DataContainer {
+    override suspend fun map(): MapPack = pack
+}
