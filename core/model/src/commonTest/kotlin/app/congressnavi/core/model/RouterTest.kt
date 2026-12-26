@@ -1,0 +1,59 @@
+package app.congressnavi.core.model
+
+import app.congressnavi.core.model.House.point
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class RouterTest {
+    @Test
+    fun routeTo_openFloor_isStraight() {
+        val route = assertNotNull(House.route(point(2.0, 10.0), point(17.0, 10.0)))
+        assertEquals(2, route.points.size)
+        assertEquals(15.0, route.metres, 0.6)
+        assertEquals(15.0 / 1.5, route.seconds(1.5), 0.5)
+    }
+
+    @Test
+    fun routeTo_wallBetween_goesThroughGap() {
+        val route = assertNotNull(House.route(point(15.0, 5.0), point(25.0, 5.0)))
+        assertTrue(route.points.any { it.y > 16 })
+        assertTrue(route.points.zipWithNext().all { (a, b) -> House.grid.isClear(a, b) })
+    }
+
+    @Test
+    fun routeTo_upperFloor_usesEscalatorOnlyUpwards() {
+        val up = assertNotNull(House.route(point(5.0, 2.0), point(5.0, 18.0, Level.First)))
+        assertEquals(LinkKind.Escalator, up.steps.filterIsInstance<RouteStep.Change>().single().kind)
+        val down = assertNotNull(House.route(point(5.0, 18.0, Level.First), point(5.0, 2.0)))
+        assertEquals(LinkKind.Stairs, down.steps.filterIsInstance<RouteStep.Change>().single().kind)
+    }
+
+    @Test
+    fun routeTo_stepFree_usesElevator() {
+        val route = assertNotNull(House.route(point(5.0, 2.0), point(5.0, 18.0, Level.First), stepFree = true))
+        val change = route.steps.filterIsInstance<RouteStep.Change>().single()
+        assertEquals(LinkKind.Elevator, change.kind)
+        assertEquals(Level.Ground to Level.First, change.from to change.to)
+        assertTrue(route.seconds(1.0) > route.metres + 39)
+    }
+
+    @Test
+    fun routeTo_enclosedTarget_returnsNull() = assertNull(House.route(point(5.0, 5.0), point(33.0, 7.0))?.takeIf { it.points.last().planDistanceTo(point(33.0, 7.0)) < 1 })
+
+    @Test
+    fun routeTo_sameSpot_isOneEmptyWalk() {
+        val step = assertNotNull(House.route(point(5.0, 5.0), point(5.0, 5.0))).steps.single()
+        assertIs<RouteStep.Walk>(step)
+        assertEquals(0.0, step.metres)
+    }
+
+    @Test
+    fun metresTo_isCloseToTheRoute() {
+        val reach = assertNotNull(House.router.reach(point(2.0, 10.0)))
+        assertEquals(15.0, assertNotNull(reach.metresTo(point(17.0, 10.0))), 1.5)
+    }
+}

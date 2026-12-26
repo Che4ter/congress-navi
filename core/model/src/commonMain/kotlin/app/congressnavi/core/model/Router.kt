@@ -1,0 +1,204 @@
+package app.congressnavi.core.model
+
+
+/** Finds ways on the [grid] and over the [links] between floors, all on the device. */
+public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
+    private val linksByCell: Map<Int, List<Edge>> = buildMap<Int, MutableList<Edge>> {
+        for (link in links) {
+            val from = grid.nearestCell(grid.cellOf(link.from), LINK_SNAP_CELLS) { grid.cost[it] > 0 }
+            val to = grid.nearestCell(grid.cellOf(link.to), LINK_SNAP_CELLS) { grid.cost[it] > 0 }
+            if (from < 0 || to < 0 || from == to) continue
+            getOrPut(from) { mutableListOf() } += Edge(from, to, link.kind, link.metres)
+            if (link.kind != LinkKind.Escalator) getOrPut(to) { mutableListOf() } += Edge(to, from, link.kind, link.metres)
+        }
+    }
+
+    /**
+     * Measures the way from [start] to every other spot at once. Takes some ten milliseconds, so call it off the
+     * main thread. Returns null if there is nothing walkable around [start].
+     */
+    public fun reach(start: MapPoint, stepFree: Boolean = false): Reach? {
+        val origin = grid.nearestCell(grid.cellOf(start), SNAP_CELLS) { grid.cost[it] > 0 }
+        if (origin < 0) return null
+        val distance = IntArray(grid.cost.size) { UNREACHED }
+        val cameFrom = ByteArray(grid.cost.size)
+        val linkInto = HashMap<Int, Edge>()
+        val offsets = intArrayOf(1, -1, grid.width, -grid.width, grid.width + 1, grid.width - 1, 1 - grid.width, -1 - grid.width)
+        val queue = BucketQueue()
+        distance[origin] = 0
+        cameFrom[origin] = START
+        queue.add(origin, 0)
+        while (true) {
+            val cell = queue.next()
+            if (cell < 0) break
+            val here = queue.priority
+            if (distance[cell] != here) continue
+            for (direction in offsets.indices) {
+                val next = cell + offsets[direction]
+                val cost = grid.cost[next].toInt()
+                if (cost == 0) continue
+                val total = here + (if (direction < 4) STRAIGHT else DIAGONAL) * cost / 10
+                if (total < distance[next]) {
+                    distance[next] = total
+                    cameFrom[next] = direction.toByte()
+                    queue.add(next, total)
+                }
+            }
+            for (edge in linksByCell[cell].orEmpty()) {
+                if (stepFree && edge.kind != LinkKind.Elevator) continue
+                val penalty = if (edge.kind == LinkKind.Elevator) ELEVATOR_PENALTY else LINK_PENALTY
+                val total = here + (edge.metres * UNITS_PER_METRE).toInt() + penalty
+                if (total < distance[edge.to]) {
+                    distance[edge.to] = total
+                    cameFrom[edge.to] = LINK
+                    linkInto[edge.to] = edge
+                    queue.add(edge.to, total)
+                }
+            }
+        }
+        return Reach(grid, distance, cameFrom, linkInto, offsets)
+    }
+
+    internal class Edge(val from: Int, val to: Int, val kind: LinkKind, val metres: Double)
+
+    internal companion object {
+        const val UNREACHED = Int.MAX_VALUE
+        const val UNITS_PER_METRE = 20
+        const val STRAIGHT = 10
+        const val DIAGONAL = 14
+        const val ELEVATOR_PENALTY = 900
+        const val LINK_PENALTY = 60
+        const val SNAP_CELLS = 24
+        const val LINK_SNAP_CELLS = 8
+        const val START: Byte = 9
+        const val LINK: Byte = 8
+    }
+}
+
+/** The ways from one spot to everywhere, see [Router.reach]. */
+public class Reach internal constructor(
+    private val grid: WalkGrid,
+    private val distance: IntArray,
+    private val cameFrom: ByteArray,
+    private val linkInto: Map<Int, Router.Edge>,
+    private val offsets: IntArray,
+) {
+    /** The length of the way to [target] in metres, or null if there is none. Good for sorting and rough times. */
+    public fun metresTo(target: MapPoint): Double? {
+        val cell = cellAt(target)
+        return if (cell < 0) null else distance[cell].toDouble() / Router.UNITS_PER_METRE
+    }
+
+    /** The way to [target], or null if there is none. */
+    public fun routeTo(target: MapPoint): Route? {
+        val goal = cellAt(target)
+        if (goal < 0) return null
+        val points = mutableListOf<MapPoint>()
+        val steps = mutableListOf<RouteStep>()
+        for (part in partsTo(goal)) {
+            part.arrival?.let { edge ->
+                val from = points.last()
+                val to = grid.pointOf(edge.to)
+                steps += RouteStep.Change(points.lastIndex, points.size, edge.metres, edge.kind, from.level, to.level)
+            }
+            val first = points.size
+            straighten(part.cells).mapTo(points, grid::pointOf)
+            val metres = (first + 1..points.lastIndex).sumOf { points[it - 1].planDistanceTo(points[it]) }
+            if (points.lastIndex > first) steps += RouteStep.Walk(first, points.lastIndex, metres)
+        }
+        if (steps.isEmpty()) steps += RouteStep.Walk(0, points.lastIndex, 0.0)
+        return Route(points, steps)
+    }
+
+    private fun cellAt(target: MapPoint): Int =
+        grid.nearestCell(grid.cellOf(target), Router.SNAP_CELLS) { distance[it] != Router.UNREACHED }
+
+    private class Part(val arrival: Router.Edge?, val cells: IntArray)
+
+    /** Splits the cells from the start to [goal] at every change of floor. */
+    private fun partsTo(goal: Int): List<Part> {
+        val parts = ArrayDeque<Part>()
+        val cells = ArrayDeque<Int>()
+        var cell = goal
+        while (true) {
+            cells.addFirst(cell)
+            when (val origin = cameFrom[cell]) {
+                Router.START -> {
+                    parts.addFirst(Part(null, cells.toIntArray()))
+                    return parts
+                }
+                Router.LINK -> {
+                    val edge = linkInto.getValue(cell)
+                    parts.addFirst(Part(edge, cells.toIntArray()))
+                    cells.clear()
+                    cell = edge.from
+                }
+                else -> cell -= offsets[origin.toInt()]
+            }
+        }
+    }
+
+    /** Keeps only the corners. A stretch gets straight if it stays away from walls. */
+    private fun straighten(cells: IntArray): List<Int> {
+        val corners = mutableListOf(cells.first())
+        var from = 0
+        while (from < cells.lastIndex) {
+            var to = minOf(cells.lastIndex, from + LOOKAHEAD_CELLS)
+            while (to > from + 1 && !grid.line(cells[from], cells[to]) { grid.cost[it] == WalkGrid.FREE }) to--
+            corners += cells[to]
+            from = to
+        }
+        return corners
+    }
+
+    private companion object {
+        const val LOOKAHEAD_CELLS = 160
+    }
+}
+
+/** A priority queue for small whole numbers. Priorities may only grow by less than [BUCKETS] at a time. */
+private class BucketQueue {
+    private val heads = IntArray(BUCKETS) { -1 }
+    private var cells = IntArray(1 shl 16)
+    private var links = IntArray(1 shl 16)
+    private var used = 0
+    private var freeList = -1
+    private var size = 0
+
+    var priority = 0
+        private set
+
+    fun add(cell: Int, at: Int) {
+        val slot = if (freeList >= 0) {
+            freeList.also { freeList = links[it] }
+        } else {
+            if (used == cells.size) {
+                cells = cells.copyOf(used * 2)
+                links = links.copyOf(used * 2)
+            }
+            used++
+        }
+        val bucket = at % BUCKETS
+        cells[slot] = cell
+        links[slot] = heads[bucket]
+        heads[bucket] = slot
+        size++
+    }
+
+    /** The next cell with the lowest priority, or -1. */
+    fun next(): Int {
+        if (size == 0) return -1
+        while (heads[priority % BUCKETS] < 0) priority++
+        val bucket = priority % BUCKETS
+        val slot = heads[bucket]
+        heads[bucket] = links[slot]
+        links[slot] = freeList
+        freeList = slot
+        size--
+        return cells[slot]
+    }
+
+    private companion object {
+        const val BUCKETS = 1 shl 14
+    }
+}

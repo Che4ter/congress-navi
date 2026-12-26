@@ -1,0 +1,189 @@
+package app.congressnavi.core.data
+
+import app.congressnavi.core.model.PlaceCategory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+class RepositoriesTest {
+    private val server = MockWebServer()
+    private val requests = mutableListOf<Pair<String, String>>()
+    private var version = "bcg_tqoa5u"
+    private var locations = "[]"
+    private var route = MockResponse(body = """{"result":{}}""")
+    private var validKey = "session:a"
+    private var now = Instant.parse("2026-12-27T10:00:00Z")
+    private lateinit var directory: Path
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val clock = object : Clock {
+        override fun now() = this@RepositoriesTest.now
+    }
+
+    @BeforeTest
+    fun start() {
+        directory = Files.createTempDirectory("congress-navi").toOkioPath()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.url.encodedPath.removePrefix("/api/v2/")
+                synchronized(requests) { requests += path to request.body?.utf8().orEmpty() }
+                if (path == "auth/session/") return MockResponse(body = """{"key":"$validKey"}""")
+                if (request.headers["X-API-Key"] != validKey) return MockResponse(code = 401)
+                return when (path) {
+                    "updates/fetch/" -> MockResponse(body = """{"last_map_update":"$version","user_data":{}}""")
+                    "map/locations/" -> MockResponse(body = locations)
+                    "routing/route/" -> route
+                    else -> MockResponse(code = 404)
+                }
+            }
+        }
+        server.start()
+    }
+
+    @AfterTest
+    fun stop() {
+        scope.cancel()
+        server.close()
+        FileSystem.SYSTEM.deleteRecursively(directory)
+    }
+
+    private fun container() = RealDataContainer(FileSystem.SYSTEM, directory, scope, "test", server.url("/"), clock)
+
+    private fun asked(path: String) = requests.count { it.first == path }
+
+    @Test
+    fun places_withoutNetwork_comeFromPack() = runBlocking {
+        server.close()
+        val places = container().places
+        places.load()
+        assertTrue(places.data.value.places.size > 950)
+        assertEquals(RefreshResult.Failed, places.refresh())
+        assertTrue(places.data.value.places.size > 950)
+    }
+
+    @Test
+    fun refresh_sameVersion_asksOnlyOnce() = runBlocking {
+        val places = container().places
+        assertEquals(RefreshResult.Unchanged, places.refresh())
+        assertEquals(now, places.data.value.confirmedAt)
+        now += 14.minutes
+        places.refresh()
+        assertEquals(1, asked("updates/fetch/"))
+        now += 2.minutes
+        places.refresh()
+        assertEquals(2, asked("updates/fetch/"))
+        assertEquals(0, asked("map/locations/"))
+    }
+
+    @Test
+    fun refresh_newVersion_isKeptForTheNextStart() = runBlocking {
+        version = "new"
+        locations = List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,300,300]}""" }.toString()
+        assertEquals(RefreshResult.Updated, container().places.refresh())
+        assertEquals(2, asked("map/locations/"))
+
+        val afterRestart = restarted().places
+        afterRestart.load()
+        assertEquals("new" to 200, afterRestart.data.value.let { it.version to it.places.size })
+    }
+
+    /** A second container on the same files, as after a restart. */
+    private fun restarted(): DataContainer {
+        scope.cancel()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        return container()
+    }
+
+    @Test
+    fun refresh_emptyAnswer_keepsOldPlaces() = runBlocking {
+        version = "new"
+        val places = container().places
+        assertEquals(RefreshResult.Failed, places.refresh())
+        assertTrue(places.data.value.places.size > 950)
+    }
+
+    @Test
+    fun check_answers_areRemembered() = runBlocking {
+        val container = container()
+        container.places.load()
+        assertEquals(Reachability.Open, container.reachability.check(1720, stepFree = false))
+        assertEquals(Reachability.Open, container.reachability.check(1720, stepFree = false))
+        assertEquals(1, asked("routing/route/"))
+        route = MockResponse(body = """{"error":"Unreachable location."}""")
+        assertEquals(Reachability.Closed, container.reachability.check(1721, stepFree = false))
+        assertTrue(1721 in container.reachability.closed.first())
+    }
+
+    @Test
+    fun check_serverError_isUnknown() = runBlocking {
+        val container = container()
+        container.places.load()
+        for (broken in listOf(MockResponse(code = 500), MockResponse(code = 429), MockResponse(body = "<html>"), MockResponse(body = "{}"))) {
+            route = broken
+            assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
+        }
+        assertFalse(1720 in container.reachability.closed.first())
+    }
+
+    @Test
+    fun check_closedInPack_needsNoNetwork() = runBlocking {
+        val container = container()
+        container.places.load()
+        assertEquals(Reachability.Closed, container.reachability.check(133, stepFree = false))
+        assertEquals(emptyList(), requests)
+    }
+
+    @Test
+    fun check_request_containsNoPosition() = runBlocking {
+        val container = container()
+        container.places.load()
+        container.reachability.check(1720, stepFree = true)
+        val body = requests.last().second
+        assertTrue(body.startsWith("""{"origin":1674,"destination":1720,"""), body)
+        assertTrue(""""1":"avoid","2":"avoid","3":"allow"""" in body, body)
+    }
+
+    @Test
+    fun client_expiredKey_renewsOnce() = runBlocking {
+        val places = container().places
+        places.refresh()
+        validKey = "session:b"
+        assertEquals(RefreshResult.Unchanged, places.refresh(force = true))
+        assertEquals(2, asked("auth/session/"))
+    }
+
+    @Test
+    fun settings_changes_surviveRestart() = runBlocking {
+        val settings = container().settings
+        assertEquals(Settings(), settings.settings.first())
+        settings.update { it.copy(quickCategories = listOf(PlaceCategory.Shop) + it.quickCategories.take(3), stepFree = true, allNames = true, walkingSpeed = 1.3) }
+        settings.toggleFavorite(5)
+        repeat(10) { settings.addRecent(it) }
+        settings.addRecent(4)
+        val stored = restarted().settings.settings.first()
+        assertEquals(PlaceCategory.Shop, stored.quickCategories.first())
+        assertEquals(listOf(5), stored.favorites)
+        assertEquals(listOf(4, 9, 8, 7, 6, 5, 3, 2), stored.recent)
+        assertEquals(1.3, stored.walkingSpeed)
+    }
+}

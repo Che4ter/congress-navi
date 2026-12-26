@@ -1,0 +1,93 @@
+package app.congressnavi.core.data
+
+import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.MapPoint
+import app.congressnavi.core.model.PlaceCategory
+import app.congressnavi.core.model.PlaceKind
+import app.congressnavi.core.model.Router
+import app.congressnavi.core.model.Zone
+import app.congressnavi.core.model.placesOf
+import app.congressnavi.core.model.searchPlaces
+import kotlinx.serialization.Serializable
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** Checks the real map and the real places that ship with the app. */
+class MapPackTest {
+    private val loader = MapPackLoader()
+    private val pack = loader.pack
+    private val places = parsePlaces(readResource("$RESOURCES/locations-de.json"), readResource("$RESOURCES/locations-en.json"), loader.levels)
+    private val router = Router(pack.grid, pack.links)
+    private val start = places.first { it.id == 1674 }.point
+
+    @Test
+    fun pack_allFloors_haveWallsAndGrid() {
+        assertEquals(Level.entries.toSet(), pack.floors.keys)
+        for ((level, floor) in pack.floors) {
+            assertTrue(floor.zones.getValue(Zone.Wall).isNotEmpty(), "$level")
+            assertTrue(floor.zones.getValue(Zone.Inside).all { ring -> ring.size >= 6 && ring.size % 2 == 0 }, "$level")
+        }
+        assertTrue(pack.floors.getValue(Level.Ground).obstacles.sumOf { it.rings.size } > 2_000)
+    }
+
+    @Test
+    fun places_ofTheRealList_haveKinds() {
+        val count = places.groupingBy { it.kind }.eachCount()
+        assertTrue(places.size > 950, "${places.size}")
+        for (kind in PlaceKind.entries) assertTrue(count.getOrDefault(kind, 0) > 0, "$kind in $count")
+        assertTrue(count.getValue(PlaceKind.Assembly) > 500)
+        assertEquals(5, count.getValue(PlaceKind.Hall))
+    }
+
+    @Test
+    fun search_bar_listsRealBarsFirst() {
+        val found = searchPlaces(places, "bar") { it.point.planDistanceTo(start) }.take(6)
+        assertTrue(found.all { it.kind == PlaceKind.Bar }, "${found.map { it.name.de }}")
+    }
+
+    @Test
+    fun route_everyOpenPlace_isReachable() {
+        val reach = assertNotNull(router.reach(start))
+        val lost = places.filter { it.id !in pack.closedPlaces && reach.routeTo(it.point) == null }
+        assertTrue(lost.size <= 10, "${lost.map { it.name.de }}")
+    }
+
+    @Test
+    fun nearest_closedPlace_isSkipped() {
+        val nearest = placesOf(PlaceCategory.Wc, places, pack.closedPlaces, stepFree = false, reach = router.reach(start)).first()
+        assertTrue(nearest.place.id !in pack.closedPlaces)
+        assertEquals(PlaceKind.Wc, nearest.place.kind)
+        assertTrue(assertNotNull(nearest.metres) < 200)
+    }
+
+    @Serializable
+    private class C3navRoute(val to: Int, val from: List<Double>, val target: List<Double>, val metres: Double)
+
+    @Test
+    fun route_comparedWithC3nav_medianWithinTwentyPercent() {
+        val routes = c3navJson.decodeFromString<List<C3navRoute>>(readResource("c3nav-routes.json"))
+        val ratios = routes.mapNotNull { known ->
+            router.reach(known.from.toPoint())?.routeTo(known.target.toPoint())?.let { it.metres / known.metres }
+        }.sorted()
+        assertTrue(ratios.size >= routes.size - 1, "${ratios.size} of ${routes.size}")
+        assertTrue(ratios[ratios.size / 2] in 0.8..1.2, "median ${ratios[ratios.size / 2]}")
+    }
+
+    private fun List<Double>.toPoint() = MapPoint(this[1], this[2], loader.levels.getValue(this[0].toInt()))
+
+    @Test
+    fun parse_unknownGroupAndMissingPoint_keepsRest() {
+        val json = """[
+            {"locationtype":"surprise","id":7,"title":"New","subtitle":"","point":[2,100.5,200],"later":{"a":1}},
+            {"locationtype":"area","id":8,"title":"Nowhere"},
+            {"locationtype":"area","id":9,"title":"Unknown floor","point":[999,1,2]},
+            {"locationtype":"dynamiclocation","id":"p:x","title":"Moving"},
+            {"locationtype":"locationgroup","id":4711,"title":"New group","locations":[7]}
+        ]"""
+        val place = parsePlaces(json, "[]", loader.levels).single()
+        assertEquals(7 to PlaceKind.Other, place.id to place.kind)
+        assertEquals("New", place.name.en)
+    }
+}

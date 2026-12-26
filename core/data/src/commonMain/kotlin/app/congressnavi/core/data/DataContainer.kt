@@ -1,0 +1,70 @@
+package app.congressnavi.core.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import app.congressnavi.core.data.network.C3navClient
+import app.congressnavi.core.model.MapPack
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okio.FileSystem
+import okio.Path
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+
+/** Everything the screens need to know. */
+public interface DataContainer {
+    public val places: PlaceRepository
+    public val settings: SettingsRepository
+    public val reachability: ReachabilityRepository
+
+    /** The map. The first call takes some hundred milliseconds. */
+    public suspend fun map(): MapPack
+}
+
+/** Opens the real data below [directory]. There may only be one container per process. */
+public fun createDataContainer(files: FileSystem, directory: Path, scope: CoroutineScope, appVersion: String): DataContainer =
+    RealDataContainer(files, directory, scope, appVersion, "https://40c3.c3nav.de/".toHttpUrl(), Clock.System)
+
+internal class RealDataContainer(
+    files: FileSystem,
+    directory: Path,
+    scope: CoroutineScope,
+    appVersion: String,
+    baseUrl: HttpUrl,
+    clock: Clock,
+) : DataContainer {
+    private val loader = MapPackLoader()
+    private val store = PreferenceDataStoreFactory.createWithPath(scope = scope) { directory / "settings.preferences_pb" }
+    private val client = C3navClient(
+        http = OkHttpClient.Builder().callTimeout(CALL_TIMEOUT).build(),
+        baseUrl = baseUrl,
+        userAgent = "CongressNavi/$appVersion",
+    )
+
+    override val settings: SettingsRepository = DataStoreSettingsRepository(store)
+    override val places: PlaceRepository = C3navPlaceRepository(
+        client = client,
+        files = files,
+        file = directory / "places.json",
+        packVersion = { loader.pack.version },
+        levels = { loader.levels },
+        clock = clock,
+        io = Dispatchers.IO,
+    )
+    override val reachability: ReachabilityRepository = C3navReachabilityRepository(
+        client = client,
+        store = store,
+        places = places,
+        packVersion = { loader.pack.version },
+        closedInPack = { loader.pack.closedPlaces },
+    )
+
+    override suspend fun map(): MapPack = withContext(Dispatchers.IO) { loader.pack }
+
+    private companion object {
+        val CALL_TIMEOUT = 20.seconds
+    }
+}
