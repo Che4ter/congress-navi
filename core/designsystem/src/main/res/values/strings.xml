@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_wc">WC</string>
+    <string name="category_food">Food</string>
+    <string name="category_bar">Bar</string>
+    <string name="category_halls">Stages</string>
+    <string name="category_sessions">Sessions</string>
+    <string name="category_accessible_wc">Accessible</string>
+    <string name="category_first_aid">First aid</string>
+    <string name="category_help">Info</string>
+    <string name="category_elevator">Elevator</string>
+    <string name="category_smoking">Smoking</string>
+    <string name="category_shop">Shops</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_wc">WC</string>
+    <string name="category_food">Essen</string>
+    <string name="category_bar">Bar</string>
+    <string name="category_halls">Säle</string>
+    <string name="category_sessions">Sessions</string>
+    <string name="category_accessible_wc">Rolli-WC</string>
+    <string name="category_first_aid">Erste Hilfe</string>
+    <string name="category_help">Infodesk</string>
+    <string name="category_elevator">Aufzug</string>
+    <string name="category_smoking">Rauchen</string>
+    <string name="category_shop">Shops</string>
+</resources>
