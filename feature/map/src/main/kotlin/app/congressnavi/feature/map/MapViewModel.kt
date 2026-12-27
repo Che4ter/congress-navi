@@ -84,6 +84,7 @@ class MapViewModel(
     private var closedWithoutStairs: Set<Int> = emptySet()
     private var isVisible = false
     private var hiddenAt: Instant? = null
+    private var trustedPause = LONG_PAUSE
 
     /** When the position last changed. */
     private var movedAt = Instant.DISTANT_PAST
@@ -168,10 +169,10 @@ class MapViewModel(
     fun onVisible() {
         isVisible = true
         if (content == null) return
-        if (session != null && hiddenAt?.let { clock.now() - it > LONG_PAUSE } == true) mustConfirm = true
+        if (session != null && hiddenAt?.let { clock.now() - it > trustedPause } == true) mustConfirm = true
         hiddenAt = null
         refreshArrival()
-        positioning.start(stepGrid)
+        positioning.start(stepGrid, pack.links)
         viewModelScope.launch { data.places.refresh() }
         viewModelScope.launch { positioning.position.value?.let { guide(it) } }
     }
@@ -179,6 +180,8 @@ class MapViewModel(
     fun onHidden() {
         isVisible = false
         hiddenAt = clock.now()
+        // Somebody who was walking most likely went on.
+        trustedPause = if (clock.now() - movedAt < WALKING) SHORT_PAUSE else LONG_PAUSE
         positioning.position.value?.let(::save)
         positioning.stop()
         if (session != null) saveSpeed()
@@ -186,7 +189,7 @@ class MapViewModel(
 
     /** Starts the sensors again, now that they are allowed. */
     fun onPermissionChanged() {
-        if (isVisible && content != null) positioning.start(stepGrid)
+        if (isVisible && content != null) positioning.start(stepGrid, pack.links)
     }
 
     // Finding
@@ -765,6 +768,8 @@ class MapViewModel(
         /** A few steps do not matter for times and for the start of a way. */
         const val NEAR_METRES = 8.0
         val LONG_PAUSE = 30.seconds
+        val SHORT_PAUSE = 10.seconds
+        val WALKING = 4.seconds
         val FORGET_AFTER = 15.minutes
 
         /** Kinds that nobody recognises as «this is next to me». */

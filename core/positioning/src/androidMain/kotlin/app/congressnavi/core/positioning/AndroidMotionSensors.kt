@@ -11,6 +11,8 @@ import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
 import android.os.SystemClock
 import android.view.Display
+import kotlin.math.PI
+import kotlin.math.asin
 import kotlin.math.sqrt
 
 /** The real sensors. Reports on the main thread. */
@@ -26,9 +28,9 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
         stop()
         val events = Events(onMeasurement)
         listener = events
-        val steady = register(events, Sensor.TYPE_GAME_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
+        register(events, Sensor.TYPE_GAME_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
         val magnetic = register(events, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
-        if (steady && magnetic) register(events, Sensor.TYPE_MAGNETIC_FIELD, SensorManager.SENSOR_DELAY_UI)
+        if (magnetic) register(events, Sensor.TYPE_MAGNETIC_FIELD, SensorManager.SENSOR_DELAY_UI)
         register(events, Sensor.TYPE_PRESSURE, SensorManager.SENSOR_DELAY_NORMAL)
         val allowed = context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         return allowed && register(events, Sensor.TYPE_STEP_DETECTOR, SensorManager.SENSOR_DELAY_FASTEST)
@@ -45,28 +47,45 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
     }
 
     private inner class Events(private val report: (Measurement) -> Unit) : SensorEventListener {
-        private val rotation = FloatArray(9)
-        private var strength = 0.0
+        private val magnetic = FloatArray(3)
 
         override fun onSensorChanged(event: SensorEvent) {
+            val at = timeOf(event)
             when (event.sensor.type) {
-                Sensor.TYPE_STEP_DETECTOR -> report(Measurement.Step)
-                Sensor.TYPE_PRESSURE -> report(Measurement.Pressure(event.values[0].toDouble()))
-                Sensor.TYPE_GAME_ROTATION_VECTOR -> report(Measurement.Turn(direction(event)))
-                Sensor.TYPE_MAGNETIC_FIELD -> strength = event.values.let { (x, y, z) -> sqrt((x * x + y * y + z * z).toDouble()) }
-                Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR -> report(
-                    Measurement.Compass(
-                        degrees = direction(event) + field.declination,
-                        field = strength,
-                        expectedField = field.fieldStrength / NANOTESLA_PER_MICROTESLA,
-                    ),
-                )
+                Sensor.TYPE_STEP_DETECTOR -> report(Measurement.Step(at))
+                Sensor.TYPE_PRESSURE -> report(Measurement.Pressure(at, event.values[0].toDouble()))
+                Sensor.TYPE_GAME_ROTATION_VECTOR -> report(Measurement.Turn(at, attitude(rotation(event))))
+                Sensor.TYPE_MAGNETIC_FIELD -> event.values.copyInto(magnetic, endIndex = 3)
+                Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR -> report(compass(event, at))
             }
         }
 
-        private fun direction(event: SensorEvent): Double {
-            SensorManager.getRotationMatrixFromVector(rotation, event.values)
-            return pointingDirection(rotation, displays.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0)
+        private fun compass(event: SensorEvent, at: Long): Measurement.Compass {
+            val rotation = rotation(event)
+            val (x, y, z) = magnetic
+            val strength = sqrt((x * x + y * y + z * z).toDouble())
+            val down = -(rotation[6] * x + rotation[7] * y + rotation[8] * z)
+            val dip = if (strength > 0) asin((down / strength).coerceIn(-1.0, 1.0)) * 180 / PI else 0.0
+            return Measurement.Compass(
+                at = at,
+                degrees = attitude(rotation).pointing + field.declination,
+                field = strength,
+                expectedField = field.fieldStrength / NANOTESLA_PER_MICROTESLA,
+                dipError = dip - field.inclination,
+                // The fifth value is optional, and -1 stands for unknown.
+                error = event.values.getOrNull(4)?.takeIf { it > 0 }?.let { it * 180 / PI },
+                isCalibrated = event.accuracy != SensorManager.SENSOR_STATUS_UNRELIABLE,
+            )
+        }
+
+        private fun rotation(event: SensorEvent) = FloatArray(9).also { SensorManager.getRotationMatrixFromVector(it, event.values) }
+
+        private fun attitude(rotation: FloatArray) = Attitude(rotation, displays.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0)
+
+        /** The time of a measurement is on the same clock as [now]. A few phones get that wrong. */
+        private fun timeOf(event: SensorEvent): Long {
+            val now = now()
+            return (event.timestamp / NANOS_PER_MILLI).takeIf { it in now - LATEST_MILLIS..now } ?: now
         }
 
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
@@ -78,5 +97,9 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
         const val VENUE_LONGITUDE = 9.986f
         const val VENUE_ALTITUDE = 15f
         const val NANOTESLA_PER_MICROTESLA = 1000.0
+        const val NANOS_PER_MILLI = 1_000_000L
+
+        /** Steps may come two seconds late. */
+        const val LATEST_MILLIS = 5_000L
     }
 }

@@ -176,7 +176,7 @@ public class FakePositioning : Positioning {
         this.position.value = position
     }
 
-    override fun start(grid: WalkGrid) {
+    override fun start(grid: WalkGrid, links: List<FloorLink>) {
         running = true
     }
 

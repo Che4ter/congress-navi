@@ -1,6 +1,8 @@
 package app.congressnavi.core.positioning
 
+import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.LinkKind
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.WalkGrid
@@ -38,60 +40,68 @@ class SensorPositioningTest {
     private val sensors = FakeSensors()
     private val positioning = SensorPositioning(sensors)
     private val grid = WalkGrid(200, 200, 0.0, 100.0, 0.5, Level.entries.associateWith { BooleanArray(200 * 200) { true } })
+
+    /** An escalator next to the start and one from there to the next floors. */
+    private val links = listOf(
+        FloorLink(LinkKind.Escalator, MapPoint(22.0, 50.0, Level.Ground), MapPoint(40.0, 50.0, Level.First), 20.0),
+        FloorLink(LinkKind.Stairs, MapPoint(45.0, 50.0, Level.First), MapPoint(45.0, 60.0, Level.Third), 20.0),
+    )
     private val start = Position(MapPoint(20.0, 50.0, Level.Ground), 3.0)
 
     private fun report(measurement: Measurement) = checkNotNull(sensors.report)(measurement)
 
-    private fun compass(degrees: Double, field: Double = 49.0) = Measurement.Compass(degrees, field, 49.0)
+    private fun compass(degrees: Double, field: Double = 49.0) = Measurement.Compass(sensors.time, degrees, field, 49.0)
+
+    private fun turn(degrees: Double, tilt: Double = 30.0) = Measurement.Turn(sensors.time, Attitude(matrix(degrees, tilt), 0))
 
     @Test
     fun heading_trueNorth_isTurnedToThePlan() {
-        positioning.start(grid)
-        report(Measurement.Turn(70.0))
+        positioning.start(grid, links)
+        report(turn(70.0))
         report(compass(0.0))
-        report(Measurement.Turn(72.0))
+        report(turn(72.0))
         assertEquals(planBearingOf(2.0), assertNotNull(positioning.heading.value), 0.01)
     }
 
     @Test
     fun heading_disturbedField_isIgnored() {
-        positioning.start(grid)
-        report(Measurement.Turn(0.0))
+        positioning.start(grid, links)
+        report(turn(0.0))
         report(compass(10.0))
         repeat(50) { report(compass(200.0, field = 90.0)) }
-        report(Measurement.Turn(5.0))
+        report(turn(5.0))
         assertEquals(planBearingOf(15.0), assertNotNull(positioning.heading.value), 0.01)
     }
 
     @Test
-    fun heading_disturbedForAMinute_becomesUnknown() {
-        positioning.start(grid)
-        report(Measurement.Turn(0.0))
+    fun heading_disturbedForMinutes_becomesUnknown() {
+        positioning.start(grid, links)
+        report(turn(0.0))
         report(compass(10.0))
-        sensors.time = 61_000
+        sensors.time = 181_000
         report(compass(10.0, field = 90.0))
-        report(Measurement.Turn(1.5))
+        report(turn(1.5))
         assertNull(positioning.heading.value)
     }
 
     @Test
     fun heading_noisyCompass_staysSteady() {
-        positioning.start(grid)
-        report(Measurement.Turn(0.0))
+        positioning.start(grid, links)
+        report(turn(0.0))
         repeat(60) { report(compass(if (it % 2 == 0) 10.0 else -10.0)) }
-        report(Measurement.Turn(3.0))
+        report(turn(3.0))
         assertTrue(kotlin.math.abs(turnDegrees(planBearingOf(3.0), assertNotNull(positioning.heading.value))) < 5)
     }
 
     @Test
     fun steps_withHeading_moveThePosition() {
-        positioning.start(grid)
+        positioning.start(grid, links)
         positioning.setPosition(start)
-        report(Measurement.Turn(0.0))
+        report(turn(0.0))
         // The top of the plan points to 36.92 degrees, so this looks to the right on the plan.
         report(compass(36.92 + 90))
-        report(Measurement.Turn(1.5))
-        repeat(10) { report(Measurement.Step) }
+        report(turn(1.5))
+        repeat(10) { report(Measurement.Step(sensors.time)) }
         val position = assertNotNull(positioning.position.value)
         assertEquals(27.0, position.point.x, 1.5)
         assertEquals(50.0, position.point.y, 1.5)
@@ -99,9 +109,9 @@ class SensorPositioningTest {
 
     @Test
     fun steps_withoutHeading_onlyGrowTheCircle() {
-        positioning.start(grid)
+        positioning.start(grid, links)
         positioning.setPosition(start)
-        repeat(20) { report(Measurement.Step) }
+        repeat(20) { report(Measurement.Step(sensors.time)) }
         val position = assertNotNull(positioning.position.value)
         assertTrue(position.accuracy > 12, "$position")
         assertTrue(position.point.planDistanceTo(start.point) < 5)
@@ -109,37 +119,169 @@ class SensorPositioningTest {
 
     @Test
     fun position_afterLongPause_isVague() {
-        positioning.start(grid)
+        positioning.start(grid, links)
         positioning.setPosition(start)
         positioning.stop()
         sensors.time += 20_000
-        positioning.start(grid)
+        positioning.start(grid, links)
         assertEquals(3.0, assertNotNull(positioning.position.value).accuracy, 0.8)
         positioning.stop()
         sensors.time += 300_000
-        positioning.start(grid)
+        positioning.start(grid, links)
         assertEquals(60.0, assertNotNull(positioning.position.value).accuracy)
     }
 
     @Test
     fun pressure_escalatorUp_changesTheFloor() {
-        positioning.start(grid)
+        positioning.start(grid, links)
         positioning.setPosition(start)
         for (second in 0..60) {
             sensors.time = second * 1000L
             val metres = ((second - 15) * 0.35).coerceIn(0.0, 7.0)
-            report(Measurement.Pressure(1013.25 * (1 - metres / 44330).pow(5.255)))
+            report(Measurement.Pressure(sensors.time, 1013.25 * (1 - metres / 44330).pow(5.255)))
         }
         assertEquals(Level.First, assertNotNull(positioning.position.value).point.level)
+    }
+
+    /** Feels [metres] of height for [seconds], a bit at a time. */
+    private fun height(seconds: Int, metres: (Double) -> Double) = repeat(seconds * 5) {
+        sensors.time += 200
+        report(Measurement.Pressure(sensors.time, 1013.25 * (1 - metres((it + 1) / 5.0) / 44330).pow(5.255)))
+    }
+
+    @Test
+    fun pressure_escalatorUp_endsAtItsUpperEnd() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        height(40) { (it * 0.35).coerceAtMost(7.0) }
+        val position = assertNotNull(positioning.position.value)
+        assertEquals(0.0, position.point.planDistanceTo(MapPoint(40.0, 50.0, Level.First)), 2.0)
+        assertTrue(position.accuracy < 15, "$position")
+    }
+
+    @Test
+    fun pressure_changeFarFromAnyStairs_makesTheAppAsk() {
+        positioning.start(grid, links)
+        positioning.setPosition(Position(MapPoint(90.0, 90.0, Level.Ground), 3.0))
+        height(15) { 0.0 }
+        height(20) { 3.0 }
+        assertTrue(assertNotNull(positioning.position.value).accuracy > 25)
+    }
+
+    @Test
+    fun endOfClimb_twoFloorsInARow_followsBoth() {
+        assertEquals(MapPoint(45.0, 60.0, Level.Third), links.endOfClimb(start.point, Level.Third, 20.0))
+        assertNull(links.endOfClimb(start.point.copy(level = Level.First), Level.Ground, 20.0))
+        assertNull(links.endOfClimb(MapPoint(90.0, 90.0, Level.Ground), Level.First, 20.0))
+    }
+
+    /** The steps on a ramp are held back until it is clear that it leads to no other floor. */
+    @Test
+    fun steps_onARamp_countAfterAll() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        height(5) { 0.0 }
+        fun walk(metres: (Int) -> Double) = repeat(20) { step ->
+            height(1) { metres(step) }
+            report(turn(36.92 + 90))
+            report(compass(36.92 + 90))
+            repeat(2) { report(Measurement.Step(sensors.time)) }
+        }
+        walk { (it * 0.35).coerceAtMost(1.6) }
+        val position = assertNotNull(positioning.position.value)
+        assertEquals(Level.Ground, position.point.level)
+        assertEquals(20 + 40 * 0.7, position.point.x, 3.5)
+    }
+
+    @Test
+    fun position_awayWhileWalking_growsAtOnce() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        report(Measurement.Step(sensors.time))
+        positioning.stop()
+        sensors.time += 20_000
+        positioning.start(grid, links)
+        assertTrue(assertNotNull(positioning.position.value).accuracy > 25)
+    }
+
+    /** Lets time pass with a phone that points to [degrees] while the compass is [wrongBy] degrees off. */
+    private fun hold(seconds: Double, degrees: Double, wrongBy: Double = 0.0, tilt: Double = 30.0) = repeat((seconds * 16).toInt()) {
+        sensors.time += 60
+        report(turn(degrees, tilt))
+        report(compass(degrees + wrongBy))
+    }
+
+    private fun headingError(degrees: Double) = kotlin.math.abs(turnDegrees(planBearingOf(degrees), assertNotNull(positioning.heading.value)))
+
+    /** A field of 15 microtesla from some steel turns the compass by 40 degrees and hardly shows in the strength. */
+    @Test
+    fun heading_steelNextToTheWay_hardlyMatters() {
+        positioning.start(grid, links)
+        hold(30.0, 0.0)
+        hold(5.0, 0.0, wrongBy = 40.0)
+        assertTrue(headingError(0.0) < 8, "${headingError(0.0)}")
+        hold(40.0, 0.0)
+        assertTrue(headingError(0.0) < 5, "${headingError(0.0)}")
+    }
+
+    @Test
+    fun heading_compassLagsBehindATurn_staysRight() {
+        positioning.start(grid, links)
+        hold(2.0, 0.0)
+        for (i in 1..16) {
+            sensors.time += 60
+            report(turn(i * 11.25))
+            report(compass(maxOf(0.0, (i - 8) * 11.25)))
+        }
+        assertTrue(headingError(180.0) < 5, "${headingError(180.0)}")
+    }
+
+    @Test
+    fun heading_withoutGyroscope_followsTheCompass() {
+        positioning.start(grid, links)
+        repeat(60) {
+            sensors.time += 60
+            report(compass(90.0 + if (it % 2 == 0) 10 else -10))
+        }
+        assertTrue(headingError(90.0) < 5, "${headingError(90.0)}")
+    }
+
+    /** The hand goes down with the phone, and it then points backwards. The visitor walks on and turns right later. */
+    @Test
+    fun heading_phoneTakenDown_keepsTheWay() {
+        positioning.start(grid, links)
+        hold(10.0, 0.0)
+        for (tilt in 30 downTo -80 step 10) hold(0.13, 0.0, tilt = tilt.toDouble())
+        hold(3.0, 0.0, tilt = -80.0)
+        assertTrue(headingError(0.0) < 10, "${headingError(0.0)}")
+        for (degrees in 0..90 step 5) hold(0.13, degrees.toDouble(), tilt = -80.0)
+        assertTrue(headingError(90.0) < 15, "${headingError(90.0)}")
+        hold(2.0, 90.0)
+        assertTrue(headingError(90.0) < 5, "${headingError(90.0)}")
+    }
+
+    /** The step sensor often reports late. At a corner the steps before it still belong to the old direction. */
+    @Test
+    fun steps_reportedLate_goWhereTheyWent() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        hold(5.0, 36.92 + 90)
+        val before = sensors.time
+        hold(2.0, 36.92 + 180)
+        repeat(4) { report(Measurement.Step(before - 1_500 + it * 500)) }
+        val point = assertNotNull(positioning.position.value).point
+        assertEquals(20 + 4 * 0.7, point.x, 1.0)
+        assertEquals(50.0, point.y, 1.0)
     }
 
     @Test
     fun countsSteps_withoutPermission_isFalse() {
         sensors.countsSteps = false
-        positioning.start(grid)
+        positioning.start(grid, links)
         assertFalse(positioning.countsSteps.value)
         sensors.countsSteps = true
-        positioning.start(grid)
+        positioning.start(grid, links)
         assertTrue(positioning.countsSteps.value)
     }
 
@@ -157,7 +299,7 @@ class SensorPositioningTest {
     fun pointingDirection_anyTilt_isTheSame() {
         for (tilt in listOf(0.0, 30.0, 60.0, 90.0)) {
             for (heading in listOf(0.0, 77.0, 180.0, 300.0)) {
-                assertEquals(0.0, turnDegrees(heading, pointingDirection(matrix(heading, tilt), 0)), 0.01, "$heading, tilt $tilt")
+                assertEquals(0.0, turnDegrees(heading, Attitude(matrix(heading, tilt), 0).pointing), 0.01, "$heading, tilt $tilt")
             }
         }
     }
@@ -165,19 +307,19 @@ class SensorPositioningTest {
     @Test
     fun pointingDirection_landscape_usesTheUpperEdgeOfTheScreen() {
         // The phone lies flat with its natural top to the west, so the right edge is up on the screen and points north.
-        assertEquals(0.0, turnDegrees(0.0, pointingDirection(matrix(270.0, 0.0), 1)), 0.01)
-        assertEquals(0.0, turnDegrees(0.0, pointingDirection(matrix(90.0, 0.0), 3)), 0.01)
+        assertEquals(0.0, turnDegrees(0.0, Attitude(matrix(270.0, 0.0), 1).pointing), 0.01)
+        assertEquals(0.0, turnDegrees(0.0, Attitude(matrix(90.0, 0.0), 3).pointing), 0.01)
     }
 
     /** Rides up from second 15 on, and says at [tapAt] to be on [tapped]. */
     private fun rideWithTap(tapAt: Int, metres: Double = 7.0, tapped: Level = Level.First): Level {
         sensors.time = 0
-        positioning.start(grid)
+        positioning.start(grid, links)
         positioning.setPosition(start)
         for (second in 0..90) {
             sensors.time = second * 1000L
             val height = ((second - 15) * 0.35).coerceIn(0.0, metres)
-            report(Measurement.Pressure(1013.25 * (1 - height / 44330).pow(5.255)))
+            report(Measurement.Pressure(sensors.time, 1013.25 * (1 - height / 44330).pow(5.255)))
             if (second == tapAt) positioning.setPosition(Position(MapPoint(20.0, 60.0, tapped), 5.0))
         }
         return assertNotNull(positioning.position.value).point.level
@@ -196,13 +338,13 @@ class SensorPositioningTest {
     @Test
     fun pressure_wrongFloorCorrected_countsFromTheRightOne() {
         // The app thought of the first floor, but the visitor is still on the ground floor and starts to go up.
-        positioning.start(grid)
+        positioning.start(grid, links)
         positioning.setPosition(start.copy(point = start.point.copy(level = Level.First)))
         for (second in 0..60) {
             sensors.time = second * 1000L
             if (second == 10) positioning.setPosition(start)
             val height = ((second - 15) * 0.35).coerceIn(0.0, 7.0)
-            report(Measurement.Pressure(1013.25 * (1 - height / 44330).pow(5.255)))
+            report(Measurement.Pressure(sensors.time, 1013.25 * (1 - height / 44330).pow(5.255)))
         }
         assertEquals(Level.First, assertNotNull(positioning.position.value).point.level)
     }

@@ -7,6 +7,7 @@ import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Route
 import app.congressnavi.core.model.RouteStep
+import app.congressnavi.core.positioning.Attitude
 import app.congressnavi.core.positioning.Measurement
 import app.congressnavi.core.positioning.MotionSensors
 import app.congressnavi.core.positioning.SensorPositioning
@@ -22,7 +23,10 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -38,9 +42,13 @@ class WalkTest {
         override fun now() = now
     }
 
-    private inner class Phone(val hasBarometer: Boolean) : MotionSensors {
+    /** With [isReal] the field changes from place to place, steps come late, and the hand with the phone goes down now and then. */
+    private inner class Phone(val hasBarometer: Boolean, val isReal: Boolean, seed: Int) : MotionSensors {
         private var report: (Measurement) -> Unit = {}
-        private val noise = Random(7)
+        private val noise = Random(7 + seed)
+        private var wrongBy = 4.0
+        private var steps = 0
+        private val late = ArrayDeque<Long>()
 
         override fun start(onMeasurement: (Measurement) -> Unit): Boolean {
             report = onMeasurement
@@ -55,15 +63,39 @@ class WalkTest {
 
         fun feel(bearing: Double, altitude: Double) {
             // The top of the plan is not north. The compass is a bit off, as always.
-            val north = bearing + 36.92 + 4
-            report(Measurement.Turn(north))
-            report(Measurement.Compass(north, 49.0, 49.0))
+            if (isReal) wrongBy = wrongBy * 0.972 + noise.nextDouble(-1.0, 1.0) * 4
+            val north = bearing + 36.92
+            val isDown = isReal && steps % 60 in 35..50
+            // Ten times between two steps, as a phone does.
+            for (i in 9 downTo 0) {
+                val at = now() - i * STEP_MILLIS / 10
+                report(Measurement.Turn(at, attitude(north, if (isDown) -80.0 else 45.0)))
+                report(Measurement.Compass(at, north + wrongBy, 49.0, 49.0))
+            }
             // Real sensors tremble by about a decimetre.
             val felt = altitude + noise.nextDouble(-0.2, 0.2)
-            if (hasBarometer) report(Measurement.Pressure(1013.25 * (1 - felt / 44330).pow(5.255)))
+            if (hasBarometer) report(Measurement.Pressure(now(), 1013.25 * (1 - felt / 44330).pow(5.255)))
         }
 
-        fun step() = report(Measurement.Step)
+        /** Held in front of the chest, or down with the upper edge to the floor. */
+        private fun attitude(degrees: Double, tilt: Double): Attitude {
+            val h = degrees * PI / 180
+            val t = tilt * PI / 180
+            return Attitude(
+                floatArrayOf(
+                    cos(h).toFloat(), (sin(h) * cos(t)).toFloat(), (-sin(h) * sin(t)).toFloat(),
+                    (-sin(h)).toFloat(), (cos(h) * cos(t)).toFloat(), (-cos(h) * sin(t)).toFloat(),
+                    0f, sin(t).toFloat(), cos(t).toFloat(),
+                ),
+                screenTurn = 0,
+            )
+        }
+
+        fun step() {
+            steps++
+            late += now()
+            if (!isReal || late.size > 2) report(Measurement.Step(late.removeFirst()))
+        }
     }
 
     @Before
@@ -75,8 +107,8 @@ class WalkTest {
     private class Walk(val reroutes: Int, val sheet: Sheet, val questions: Int, val level: Level?, val metresLeft: Double, val seesButton: Boolean)
 
     /** Walks to [target] along the way that the app showed at the start. Taps on the button at [tapAt] of each change. */
-    private fun TestScope.walk(from: Place, target: Place, hasBarometer: Boolean, tapAt: Double?, seed: Int): Walk {
-        val phone = Phone(hasBarometer)
+    private fun TestScope.walk(from: Place, target: Place, hasBarometer: Boolean, tapAt: Double?, seed: Int, isReal: Boolean = false): Walk {
+        val phone = Phone(hasBarometer, isReal, seed)
         val positioning = SensorPositioning(phone, Random(seed))
         val viewModel = MapViewModel(RealMap.container(), positioning, clock, SavedStateHandle(), main)
         fun content() = viewModel.uiState.value as MapUiState.Content
@@ -172,6 +204,14 @@ class WalkTest {
     @Test
     fun walk_withoutBarometer_waitsForTheTap() = runTest(main) {
         check("no barometer", upstairs) { walk(hackerspace, upstairs, hasBarometer = false, tapAt = 0.95, seed = it) }
+    }
+
+    @Test
+    fun walk_withARealPhone_rarelyNeedsHelp() = runTest(main) {
+        val walks = List(WALKS) { walk(hackerspace, upstairs, hasBarometer = true, tapAt = null, seed = it, isReal = true) }
+        val summary = "real: " + walks.joinToString { "${it.reroutes} new ways, ${it.questions} questions, ${it.metresLeft.toInt()} m left" }
+        println(summary)
+        assertTrue(summary, walks.all { it.level == upstairs.point.level })
     }
 
     private companion object {

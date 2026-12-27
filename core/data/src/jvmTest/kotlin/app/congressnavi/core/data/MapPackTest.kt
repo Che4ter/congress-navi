@@ -62,6 +62,17 @@ class MapPackTest {
         assertTrue(lost.size <= 10, "${lost.map { it.name.de }}")
     }
 
+    /** Rooms behind narrow doors. A way that ends on the wrong side of the wall is several metres off. */
+    @Test
+    fun route_roomsBehindNarrowDoors_endsInside() {
+        val reach = assertNotNull(router.reach(start))
+        for (slug in listOf("presseclub", "press", "south-of-a2", "605", "287", "access", "inspect")) {
+            val place = places.first { it.slug == slug }
+            val end = assertNotNull(reach.routeTo(place.point), slug).points.last()
+            assertTrue(end.planDistanceTo(place.point) < 1.5, "$slug: ${end.planDistanceTo(place.point)}")
+        }
+    }
+
     @Test
     fun start_nextToAnyPlace_isNeverInAPocket() {
         val reach = assertNotNull(router.reach(start))
