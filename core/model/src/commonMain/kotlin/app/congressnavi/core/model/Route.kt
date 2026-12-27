@@ -3,8 +3,14 @@ package app.congressnavi.core.model
 /** How one gets from floor to floor. */
 public enum class LinkKind { Stairs, Escalator, Elevator }
 
-/** Stairs, an escalator or an elevator between two spots. Escalators run only from [from] to [to]. */
-public data class FloorLink(val kind: LinkKind, val from: MapPoint, val to: MapPoint, val metres: Double)
+/** Stairs, an escalator or an elevator between two spots. With [isOneWay], as every escalator, only from [from] to [to]. */
+public data class FloorLink(
+    val kind: LinkKind,
+    val from: MapPoint,
+    val to: MapPoint,
+    val metres: Double,
+    val isOneWay: Boolean = kind == LinkKind.Escalator,
+)
 
 /**
  * Doors that lead only one way, as a line on the plan. Looking along it from [from] to [to], one may cross it from the

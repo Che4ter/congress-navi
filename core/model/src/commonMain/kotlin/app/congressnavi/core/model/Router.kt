@@ -8,7 +8,7 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>, private 
             val to = grid.nearestCell(grid.cellOf(link.to), LINK_SNAP_CELLS) { grid.cost[it] > 0 }
             if (from < 0 || to < 0 || from == to) continue
             getOrPut(from) { mutableListOf() } += Edge(from, to, link.kind, link.metres)
-            if (link.kind != LinkKind.Escalator) getOrPut(to) { mutableListOf() } += Edge(to, from, link.kind, link.metres)
+            if (!link.isOneWay) getOrPut(to) { mutableListOf() } += Edge(to, from, link.kind, link.metres)
         }
     }
 

@@ -320,6 +320,16 @@ class SensorPositioningTest {
         assertTrue(assertNotNull(positioning.position.value).accuracy < 10)
     }
 
+    /** Then the plan lacks the right ones, as it did for a staircase that somebody took at the congress. */
+    @Test
+    fun pressure_onlyStairsFarAway_staysInDoubt() {
+        positioning.start(grid, links)
+        positioning.setPosition(Position(MapPoint(22.0, 80.0, Level.Ground), 15.0))
+        height(15) { 0.0 }
+        height(40) { (it * 0.35).coerceAtMost(7.0) }
+        assertTrue(assertNotNull(positioning.position.value).accuracy > 18)
+    }
+
     @Test
     fun pressure_severalStairsAround_staysInDoubt() {
         val other = FloorLink(LinkKind.Stairs, MapPoint(20.0, 60.0, Level.Ground), MapPoint(20.0, 78.0, Level.First), 20.0)
@@ -344,6 +354,29 @@ class SensorPositioningTest {
         assertEquals(MapPoint(45.0, 60.0, Level.Third), links.climbs(start.point, Level.Third, 20.0).single().end)
         assertEquals(emptyList(), links.climbs(start.point.copy(level = Level.First), Level.Ground, 20.0))
         assertEquals(emptyList(), links.climbs(MapPoint(90.0, 90.0, Level.Ground), Level.First, 20.0))
+    }
+
+    /** Somebody who takes a rest on a landing is still in the same staircase. */
+    @Test
+    fun pressure_staircaseOverAllFloors_endsAtItsLowerEnd() {
+        val staircase = FloorLink(LinkKind.Stairs, MapPoint(60.0, 50.0, Level.Third), MapPoint(62.0, 45.0, Level.Ground), 36.0, isOneWay = true)
+        positioning.start(grid, links + staircase)
+        positioning.setPosition(Position(MapPoint(58.0, 52.0, Level.Third), 5.0))
+        height(15) { 15.0 }
+        for (floor in 6 downTo 1) height(9) { (floor * 2.5 - it * 0.5).coerceAtLeast((floor - 1) * 2.5) }
+        height(10) { 0.0 }
+        val position = assertNotNull(positioning.position.value)
+        assertEquals(Level.Ground, position.point.level)
+        assertEquals(0.0, position.point.planDistanceTo(staircase.to), 2.0)
+        assertTrue(position.accuracy < 15, "$position")
+    }
+
+    @Test
+    fun climbs_staircase_canBeLeftInBetweenButNotAgainstItsDirection() {
+        val top = MapPoint(60.0, 50.0, Level.Third)
+        val staircase = listOf(FloorLink(LinkKind.Stairs, top, MapPoint(62.0, 45.0, Level.Ground), 36.0, isOneWay = true))
+        assertEquals(MapPoint(62.0, 45.0, Level.First), staircase.climbs(top, Level.First, 5.0).single().end)
+        assertEquals(emptyList(), staircase.climbs(top.copy(level = Level.Ground), Level.Third, 20.0))
     }
 
     /** The steps on a ramp are held back until it is clear that it leads to no other floor. */

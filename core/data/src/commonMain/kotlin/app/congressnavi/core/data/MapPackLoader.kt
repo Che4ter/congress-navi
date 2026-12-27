@@ -27,7 +27,10 @@ internal class MapPackLoader {
             version = dto.version,
             floors = floors,
             grid = dto.grid.toModel(steps = floors.mapValues { (_, floor) -> floor.zones[Zone.Stairs].orEmpty() }),
-            links = dto.links.map { FloorLink(LinkKind.entries.first { kind -> kind.name.equals(it.kind, true) }, it.from.toPoint(), it.to.toPoint(), it.metres) },
+            links = dto.links.map {
+                val kind = LinkKind.entries.first { kind -> kind.name.equals(it.kind, true) }
+                FloorLink(kind, it.from.toPoint(), it.to.toPoint(), it.metres, isOneWay = it.oneWay || kind == LinkKind.Escalator)
+            },
             oneWays = dto.oneWays.map { OneWay(it.from.toPoint(), it.to.toPoint()) },
             closedPlaces = dto.closed.toSet(),
         )
@@ -85,7 +88,7 @@ private class LevelDto(val id: Int, val base: Int)
 private class GridDto(val width: Int, val height: Int, val left: Double, val top: Double, val cell: Double, val cells: Map<Int, String>)
 
 @Serializable
-private class LinkDto(val kind: String, val from: List<Double>, val to: List<Double>, val metres: Double)
+private class LinkDto(val kind: String, val from: List<Double>, val to: List<Double>, val metres: Double, val oneWay: Boolean = false)
 
 @Serializable
 private class OneWayDto(val from: List<Double>, val to: List<Double>)

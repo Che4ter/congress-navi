@@ -1,6 +1,7 @@
 package app.congressnavi.core.data
 
 import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.LinkKind
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.PlaceIndex
@@ -117,6 +118,18 @@ class MapPackTest {
     }
 
     /** At the middle entrance the short way touches the glass stairs. */
+    /** c3nav draws this staircase, but only knows the elevators as a way out of the third floor. */
+    @Test
+    fun route_thirdFloorToTheEntrance_takesTheStairsDownButNotUp() {
+        val upstairs = MapPoint(214.0, 335.0, Level.Third)
+        val entrance = MapPoint(215.0, 300.0, Level.Ground)
+        fun kinds(from: MapPoint, to: MapPoint, stepFree: Boolean = false) =
+            checkNotNull(router.reach(from, stepFree)?.routeTo(to)).steps.filterIsInstance<RouteStep.Change>().map { it.kind }
+        assertEquals(listOf(LinkKind.Stairs), kinds(upstairs, entrance))
+        assertTrue(LinkKind.Elevator in kinds(entrance, upstairs))
+        assertTrue(kinds(upstairs, entrance, stepFree = true).all { it == LinkKind.Elevator })
+    }
+
     @Test
     fun route_stepFree_neverCrossesDrawnSteps() {
         val normal = assertNotNull(router.reach(start))
@@ -142,6 +155,8 @@ class MapPackTest {
     /** The escalators at the entrance run both ways. Once those down were missing, and the way back went around by 80 metres. */
     @Test
     fun route_stagesToTheEntrance_isAsShortAsTheWayThere() {
+        // One staircase only leads down, so from the third floor the way back is shorter.
+        val router = Router(pack.grid, pack.links.filterNot { it.kind == LinkKind.Stairs && it.isOneWay }, pack.oneWays)
         val there = assertNotNull(router.reach(start))
         for (slug in listOf("access", "fork", "inspect", "modify", "sendezentrum-stage", "jugendhackt-stage")) {
             val stage = places.first { it.slug == slug }.point
