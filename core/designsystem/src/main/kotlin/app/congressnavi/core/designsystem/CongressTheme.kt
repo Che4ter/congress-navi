@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 
 private val LocalCongressColors = staticCompositionLocalOf { lightColors }
@@ -30,6 +31,8 @@ private val squareShapes = Shapes(
     extraExtraLarge = Square,
 )
 
+private val cyrillic = setOf("ru", "uk")
+
 /** The look of the 40C3, light or dark as the system says. */
 @Composable
 public fun CongressTheme(content: @Composable () -> Unit) {
@@ -39,7 +42,7 @@ public fun CongressTheme(content: @Composable () -> Unit) {
             colorScheme = if (dark) darkScheme else lightScheme,
             motionScheme = MotionScheme.expressive(),
             shapes = squareShapes,
-            typography = congressTypography,
+            typography = if (LocalConfiguration.current.locales[0].language in cyrillic) cyrillicTypography else latinTypography,
         ) {
             // Most of the app draws its own frames instead of a Surface, which would set this.
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content)

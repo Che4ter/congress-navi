@@ -9,6 +9,9 @@ import android.net.Uri
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS
 import android.text.format.DateFormat
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,6 +74,14 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
     val context = LocalContext.current
     fun mayCountSteps() = context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
     var countsSteps by remember { mutableStateOf(mayCountSteps()) }
+    val activity = LocalActivity.current
+    val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        countsSteps = isGranted
+        // Android does not ask a third time, so only its settings help then.
+        if (!isGranted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION) == false) {
+            context.openAppSettings(ACTION_APPLICATION_DETAILS_SETTINGS)
+        }
+    }
     // The visitor may come back from the settings of Android.
     LifecycleResumeEffect(Unit) {
         countsSteps = mayCountSteps()
@@ -101,6 +112,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
             Section(R.string.settings_ways)
             Toggle(stringResource(R.string.settings_step_free), content.settings.stepFree, viewModel::setStepFree)
             Toggle(stringResource(R.string.settings_all_names), content.settings.allNames, viewModel::setAllNames)
+            Toggle(stringResource(R.string.settings_zoom_buttons), content.settings.zoomButtons, viewModel::setZoomButtons)
             Hint(stringResource(R.string.settings_speed, content.settings.walkingSpeed * 3.6))
             FramedButton(stringResource(R.string.settings_speed_reset), viewModel::resetSpeed)
             FramedButton(stringResource(R.string.settings_forget_recent), viewModel::forgetRecent)
@@ -109,7 +121,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
             Hint(stringResource(R.string.settings_position_explain))
             if (!countsSteps) {
                 Hint(stringResource(R.string.settings_steps_denied))
-                FramedButton(stringResource(R.string.settings_steps_allow), { context.openAppSettings(ACTION_APPLICATION_DETAILS_SETTINGS) })
+                FramedButton(stringResource(R.string.settings_steps_allow), { askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) })
             }
 
             Section(R.string.settings_links)

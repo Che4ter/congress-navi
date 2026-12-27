@@ -7,6 +7,7 @@
     <string name="settings_ways">Wege und Karte</string>
     <string name="settings_step_free">Immer ohne Treppen</string>
     <string name="settings_all_names">Namen der Assemblies zeigen</string>
+    <string name="settings_zoom_buttons">Knöpfe zum Zoomen</string>
     <string name="settings_speed">Dein Tempo ist %1$.1f km/h. Die App lernt es beim Gehen.</string>
     <string name="settings_speed_reset">Tempo zurücksetzen</string>
     <string name="settings_forget_recent">Zuletzt gesuchte Orte vergessen</string>

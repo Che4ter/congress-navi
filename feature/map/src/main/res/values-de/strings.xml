@@ -89,6 +89,8 @@
     <string name="map_show_names">Namen der Assemblies zeigen</string>
     <string name="map_hide_names">Namen der Assemblies ausblenden</string>
     <string name="map_pick_level">%1$s, Etage wechseln</string>
+    <string name="map_zoom_in">Vergrössern</string>
+    <string name="map_zoom_out">Verkleinern</string>
     <string name="map_center">Auf mich zentrieren</string>
     <string name="map_straighten">Karte gerade stellen</string>
     <string name="map_turn_along">Karte mit mir drehen</string>
@@ -99,6 +101,11 @@
     <string name="message_closed_after_all">c3nav meldet gerade, dass dieser Ort nicht erreichbar ist.</string>
     <string name="message_not_checked">c3nav ist nicht erreichbar. Der Weg ist nicht geprüft.</string>
     <string name="message_unknown_place">Diesen Ort kennt die App nicht.</string>
+    <string name="message_steps_denied">Ohne Schritte tippst du dich unterwegs mit «Weiter» durch.</string>
+    <string name="steps_title">Schritte zählen?</string>
+    <string name="steps_text">Dann weiss die App, wie weit du bist, und sagt dir von selbst, was als Nächstes kommt. Die Schritte bleiben auf deinem Handy.</string>
+    <string name="steps_yes">Erlauben</string>
+    <string name="steps_no">Ohne weitergehen</string>
     <string name="other_target_title">Ziel wechseln?</string>
     <string name="other_target_text">Neues Ziel ist %1$s.</string>
     <string name="other_target_yes">Wechseln</string>

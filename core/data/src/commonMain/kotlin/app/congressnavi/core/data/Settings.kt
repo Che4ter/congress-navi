@@ -21,6 +21,8 @@ public data class Settings(
     val stepFree: Boolean = false,
     /** Show the names of all assemblies and projects on the map. */
     val allNames: Boolean = false,
+    /** Buttons for people who cannot zoom with two fingers. */
+    val zoomButtons: Boolean = false,
     /** Metres per second. Starts with a leisurely pace and learns on the way. */
     val walkingSpeed: Double = 1.0,
     /** Ids of places, the newest first. */
@@ -56,6 +58,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
                 preferences[QUICK] = settings.quickCategories.joinToString(",") { it.key }
                 preferences[STEP_FREE] = settings.stepFree
                 preferences[ALL_NAMES] = settings.allNames
+                preferences[ZOOM_BUTTONS] = settings.zoomButtons
                 preferences[SPEED] = settings.walkingSpeed
                 preferences[FAVORITES] = settings.favorites.joinToString(",")
                 preferences[RECENT] = settings.recent.joinToString(",")
@@ -69,6 +72,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         quickCategories = PlaceCategory.quickFrom(this[QUICK].orEmpty().split(',')),
         stepFree = this[STEP_FREE] ?: false,
         allNames = this[ALL_NAMES] ?: false,
+        zoomButtons = this[ZOOM_BUTTONS] ?: false,
         walkingSpeed = this[SPEED] ?: Settings().walkingSpeed,
         favorites = this[FAVORITES].ids(),
         recent = this[RECENT].ids(),
@@ -80,6 +84,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         val QUICK = stringPreferencesKey("quick_categories")
         val STEP_FREE = booleanPreferencesKey("step_free")
         val ALL_NAMES = booleanPreferencesKey("all_names")
+        val ZOOM_BUTTONS = booleanPreferencesKey("zoom_buttons")
         val SPEED = doublePreferencesKey("walking_speed")
         val FAVORITES = stringPreferencesKey("favorites")
         val RECENT = stringPreferencesKey("recent")

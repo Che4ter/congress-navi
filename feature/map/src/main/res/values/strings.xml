@@ -88,6 +88,8 @@
     <string name="map_show_names">Show names of assemblies</string>
     <string name="map_hide_names">Hide names of assemblies</string>
     <string name="map_pick_level">%1$s, change level</string>
+    <string name="map_zoom_in">Zoom in</string>
+    <string name="map_zoom_out">Zoom out</string>
     <string name="map_center">Center on me</string>
     <string name="map_straighten">Straighten map</string>
     <string name="map_turn_along">Turn map with me</string>
@@ -98,6 +100,11 @@
     <string name="message_closed_after_all">c3nav just said that there is no way to this place.</string>
     <string name="message_not_checked">c3nav cannot be reached, so nobody checked this way.</string>
     <string name="message_unknown_place">The app does not know this place.</string>
+    <string name="message_steps_denied">Without your steps, tap “Next” on the way.</string>
+    <string name="steps_title">Count your steps?</string>
+    <string name="steps_text">Then the app knows how far you are and tells you by itself what comes next. The steps stay on your phone.</string>
+    <string name="steps_yes">Allow</string>
+    <string name="steps_no">Go on without</string>
     <string name="other_target_title">Change destination?</string>
     <string name="other_target_text">The new destination is %1$s.</string>
     <string name="other_target_yes">Change</string>

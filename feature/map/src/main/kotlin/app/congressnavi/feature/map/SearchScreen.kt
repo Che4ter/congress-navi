@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -89,7 +92,7 @@ internal fun SearchScreen(
             // Taps between the rows must not reach the map below.
             .pointerInput(Unit) {}
             .semantics { isTraversalGroup = true }
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
     ) {
         SearchField(search, onQuery, onClose, { search.results.firstOrNull()?.let(onChoose) }, Modifier.focusRequester(focus))
         HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 2.dp)
@@ -100,7 +103,8 @@ internal fun SearchScreen(
         }
         // Every new question starts at the top. Otherwise the list stays at the row that was first before.
         val list = rememberSaveable(search.query, search.category, saver = LazyListState.Saver) { LazyListState() }
-        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+        val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp + bottom)) {
             if (search.query.isNotBlank() || search.category != null) {
                 items(search.results, key = Place::id) { PlaceRow(it, content.seconds[it.id], onChoose) }
                 return@LazyColumn
