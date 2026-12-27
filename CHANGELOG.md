@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (2026-12-27)
 
 - Give a saved spot a name of your own. The app suggests one, and the pencil in its card changes it later. The search finds it too.
 - The map marks the spot that you opened.
