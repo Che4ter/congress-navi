@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 (2026-12-27)
 
 - Ways lead along the aisles instead of through assemblies, bars and halls, unless the target is in there.
 - A flag at the edge of the map points to the target, and its name is at the bottom of the screen.
