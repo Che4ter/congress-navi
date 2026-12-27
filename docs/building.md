@@ -1,0 +1,30 @@
+# Building
+
+You need JDK 21 and the Android SDK with platform 37.1.
+
+```sh
+./gradlew check              # tests, lint, screenshots
+./gradlew :app:assembleDebug
+```
+
+[tools/map](../tools/map/README.md) rebuilds the map (in German).
+
+## Signing
+
+The keystore is never in the repository. A `keystore.properties` next to it has `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. `storeFile` is relative to that file.
+
+```sh
+./gradlew -Pcongressnavi.keystore.properties=/path/to/keystore.properties :app:assembleRelease
+```
+
+`congressnavi.releases.certificate` in `gradle.properties` is the SHA-256 of the only certificate that releases may have. Without the keystore everything but the release still builds.
+
+## Release
+
+1. Raise `congressnavi` in `gradle/libs.versions.toml`.
+2. Add a section `## <version> (<date>)` to `CHANGELOG.md`. It becomes the text of the release.
+3. Commit, then push the tag `v<version>`.
+
+The [workflow](../.github/workflows/release.yml) runs all checks, builds and signs the APK, verifies its certificate and drafts a release. Publish the draft by hand.
+
+It needs two secrets. `SIGNING_KEYSTORE` is the PKCS12 keystore in Base64, `SIGNING_PROPERTIES` the content of `keystore.properties`. The workflow never runs for pull requests.
