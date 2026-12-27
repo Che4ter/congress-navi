@@ -14,6 +14,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.congressnavi.core.testing.FakeDataContainer
 import app.congressnavi.core.testing.FakePositioning
+import app.congressnavi.core.testing.FakeSignalLog
 import app.congressnavi.core.testing.FakeVenue
 import app.congressnavi.core.testing.FakeWifi
 import app.congressnavi.core.update.Offer
@@ -36,7 +37,7 @@ class UpdatesInAppTest {
 
     @Before
     fun offerAnUpdate() {
-        app.container = AppContainer(FakeDataContainer(), FakePositioning(), FakeVenue(), FakeWifi(), updates, "test")
+        app.container = AppContainer(FakeDataContainer(), FakePositioning(), FakeVenue(), FakeWifi(), updates, FakeSignalLog(), "test")
     }
 
     private fun launch(action: String = Intent.ACTION_MAIN, link: String? = null) =

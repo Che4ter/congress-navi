@@ -34,6 +34,10 @@ Die Tests gehen danach alle Orte ab und vergleichen Wege mit 39 Antworten von c3
 
 c3nav zeigt in den oberen Stockwerken durch jede Lücke die unteren, nur dunkler. Das Script behält dort deshalb nur helle Räume. Der Rest des Gebäudes gilt als geschlossen, und sein Umriss kommt aus `floor-214.webp`.
 
+## Flecken zwischen Stuhlreihen
+
+In den schmalen Lücken zwischen Stühlen und Tischen mischen sich die Farben der Bilder. Das sieht für das Script wie eine geschlossene Fläche aus. `rows.py` entfernt solche Flecken und die Löcher, die sie in Säle und Assemblies reissen. `build_pack.py` ruft es auf, es läuft aber auch allein auf dem fertigen Paket und braucht dann keine Bilder.
+
 ## Was von Hand im Script steht
 
 `DOORS` öffnet Durchgänge, die auf den Bildern wie Wände aussehen. Sie stammen aus Routen von c3nav.
@@ -43,5 +47,6 @@ c3nav zeigt in den oberen Stockwerken durch jede Lücke die unteren, nur dunkler
 Diese Teile von `map-pack.json` bleiben, wie sie sind, und lassen sich von Hand ändern.
 
 - `links` sind Treppen, Rolltreppen und Aufzüge mit Anfang, Ende und Länge in Metern. Sie stammen aus Antworten von `POST /api/v2/routing/route/`.
+- `oneWays` sind Türen, durch die man nur in eine Richtung gehen darf, als Linie. Wer von `from` nach `to` schaut, darf sie nur von rechts nach links überqueren. c3nav kennt sie nicht, sie stammen von Leuten vor Ort.
 - `closed` sind Orte, zu denen c3nav am 26. Dezember keinen Weg kannte.
 - `obstacles` sind Tische und Regale mit ihrer Höhe aus `GET /api/v2/mapdata/obstacles/`.

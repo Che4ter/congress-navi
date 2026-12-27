@@ -35,7 +35,13 @@
     <string name="settings_venue_allow">Standort erlauben</string>
     <string name="settings_position_shared">Die App Taktfahrplan darf deine letzte Position und dein Gehtempo lesen. Andere Apps können das nicht.</string>
     <string name="settings_wifi">Per WLAN orten</string>
-    <string name="settings_wifi_explain">Die App schickt c3nav die Access Points des Kongresses, die dein Handy hört. Das macht sie beim Öffnen, beim Tippen auf den Standortknopf und unterwegs höchstens alle 30 Sekunden. Private Hotspots schickt sie nicht mit.</string>
+    <string name="settings_wifi_explain">Die App schickt c3nav die Access Points des Kongresses, die dein Handy hört. Das macht sie beim Öffnen, beim Tippen auf den Standortknopf und unterwegs höchstens alle 10 Sekunden. Private Hotspots schickt sie nicht mit.</string>
     <string name="settings_wifi_allow">Genauen Standort erlauben</string>
     <string name="settings_privacy_wifi">Mit der WLAN-Ortung erfährt c3nav, wo du ungefähr bist. Es erfährt auch, welches Ziel du mit «%1$s» wählst.</string>
+    <string name="settings_signals">Signalprotokoll</string>
+    <string name="settings_signals_explain">Für eine bessere Ortung kann die App aufschreiben, welche Access Points des Kongresses dein Handy hört, was seine Sensoren messen und wo die App dich vermutet. Im Protokoll steht, wo du durchgelaufen bist. Es bleibt auf diesem Handy, bis du es teilst. Die Aufnahme endet, wenn du die App schliesst, und eine neue ersetzt die alte.</string>
+    <string name="settings_signals_record">Signale aufzeichnen</string>
+    <string name="settings_signals_size">Aufgezeichnet: %1$s</string>
+    <string name="settings_signals_share">Protokoll teilen</string>
+    <string name="settings_signals_delete">Protokoll löschen</string>
 </resources>

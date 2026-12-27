@@ -2,6 +2,7 @@ package app.congressnavi
 
 import app.congressnavi.core.data.DataContainer
 import app.congressnavi.core.positioning.Positioning
+import app.congressnavi.core.positioning.SignalLog
 import app.congressnavi.core.positioning.Venue
 import app.congressnavi.core.positioning.Wifi
 import app.congressnavi.core.update.AppUpdates
@@ -14,6 +15,7 @@ class AppContainer(
     val venue: Venue,
     val wifi: Wifi,
     val updates: AppUpdates,
+    val signals: SignalLog,
     val version: String,
     val clock: Clock = Clock.System,
 )

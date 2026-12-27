@@ -1,0 +1,79 @@
+package app.congressnavi
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import app.congressnavi.core.positioning.FileSignalLog
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+
+@RunWith(RobolectricTestRunner::class)
+class FileSignalLogTest {
+    private val app = ApplicationProvider.getApplicationContext<TestApplication>()
+    private val log = FileSignalLog(File(app.cacheDir, "signals"), "1.2.3", CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
+
+    private fun lines() = runBlocking { File(checkNotNull(log.finish())).readLines().map(::JSONObject) }
+
+    @Test
+    fun write_neverStarted_leavesNothing() {
+        log.write("step", "t" to 1L)
+        assertNull(runBlocking { log.finish() })
+    }
+
+    @Test
+    fun write_started_keepsEveryValue() {
+        log.start()
+        log.write("fix", "x" to 1.23456, "level" to null, "bad" to Double.NaN, "aps" to listOf(mapOf("rssi" to -60, "name" to "a")))
+        val lines = lines()
+        assertEquals(listOf("start", "fix", "stop"), lines.map { it.getString("kind") })
+        assertEquals("1.2.3", lines[0].getString("app"))
+        assertEquals(1.235, lines[1].getDouble("x"), 0.0)
+        assertTrue(lines[1].isNull("level") && lines[1].isNull("bad"))
+        assertEquals(-60, lines[1].getJSONArray("aps").getJSONObject(0).getInt("rssi"))
+        assertFalse(log.state.value.isOn)
+        assertTrue(log.state.value.bytes > 0)
+    }
+
+    @Test
+    fun start_again_replacesTheOldLog() {
+        log.start()
+        log.write("old")
+        log.start()
+        assertFalse(lines().any { it.getString("kind") == "old" })
+        assertEquals(1, File(app.cacheDir, "signals").listFiles()?.size)
+    }
+
+    @Test
+    fun delete_recorded_leavesNothing() {
+        log.start()
+        log.stop()
+        log.delete()
+        assertNull(runBlocking { log.finish() })
+        assertEquals(0L, log.state.value.bytes)
+    }
+
+    @Test
+    fun share_recorded_letsTheOtherAppRead() {
+        log.start()
+        val path = checkNotNull(runBlocking { log.finish() })
+        Robolectric.buildActivity(Activity::class.java).get().shareSignals(path)
+        val send = checkNotNull(shadowOf(app).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+        val uri = checkNotNull(send.clipData?.getItemAt(0)?.uri ?: send.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        assertNotNull(app.contentResolver.openInputStream(uri)?.use { it.readBytes() })
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+}

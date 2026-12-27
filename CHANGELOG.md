@@ -5,6 +5,14 @@
 - The app tells you on the start screen when there is a new version, and installs it if you want. Android asks you once to allow that.
 - For this it asks github.com when you open it, usually once an hour at most. You can turn it off in the settings.
 
+- The way to distribute and fork goes around the building. The doors to the yard only let people out.
+- The way back to the entrance uses the escalators down. They were missing, which cost about 80 metres.
+- On the way your position moves on even without a compass, as long as Wi-Fi finds you.
+- Wi-Fi looks for you every 30 seconds on the way, even after a miss. If you turn off “Wi-Fi scan throttling” in the developer options of Android, it is every 10 seconds.
+- If Wi-Fi finds you after a break, the app no longer asks whether you are still here.
+- The map has no more dark spots between rows of chairs and tables.
+- The settings can record a signal log, to help improve the positioning. It stays on your phone until you share it.
+
 ## 0.6.0 (2026-12-27)
 
 - The app can find you by Wi-Fi. Tap the location button and agree. It sends c3nav the access points of the congress that your phone hears, and c3nav works out where you are.

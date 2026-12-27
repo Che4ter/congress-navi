@@ -28,6 +28,7 @@ import app.congressnavi.core.model.Zone
 import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
 import app.congressnavi.core.positioning.KnownPosition
 import app.congressnavi.core.positioning.Positioning
+import app.congressnavi.core.positioning.SignalLog
 import app.congressnavi.core.positioning.Venue
 import app.congressnavi.core.positioning.Wifi
 import app.congressnavi.core.positioning.WifiScan
@@ -66,6 +67,7 @@ public object TestBuilding {
             FloorLink(LinkKind.Stairs, point(110.0, 435.0), point(120.0, 435.0, Level.First), 12.0),
             FloorLink(LinkKind.Elevator, point(158.0, 402.0), point(158.0, 402.0, Level.First), 4.0),
         ),
+        oneWays = emptyList(),
         closedPlaces = setOf(2),
     )
 
@@ -177,6 +179,8 @@ public class FakeWifi(public var scan: WifiScan = WifiScan.NotAllowed) : Wifi {
     /** How long the phone listens. */
     public var delayMillis: Long = 0
 
+    override var isLimited: Boolean = true
+
     /** How often it listened. */
     public var scans: Int = 0
         private set
@@ -242,6 +246,14 @@ public class FakePositioning : Positioning {
         return true
     }
 
+    /** Where the way leads. */
+    public var expected: Double? = null
+        private set
+
+    override fun expect(direction: Double?) {
+        expected = direction
+    }
+
     override fun forget() {
         position.value = null
     }
@@ -252,5 +264,30 @@ public class FakePositioning : Positioning {
 
     override fun stop() {
         running = false
+    }
+}
+
+/** Keeps the lines in memory. */
+public class FakeSignalLog : SignalLog {
+    override val state: MutableStateFlow<SignalLog.State> = MutableStateFlow(SignalLog.State())
+    public val lines: MutableList<Pair<String, Map<String, Any?>>> = mutableListOf()
+
+    override fun start() {
+        state.value = SignalLog.State(isOn = true)
+    }
+
+    override fun stop() {
+        state.value = state.value.copy(isOn = false)
+    }
+
+    override suspend fun finish(): String? = null
+
+    override fun delete() {
+        lines.clear()
+        state.value = SignalLog.State()
+    }
+
+    override fun write(kind: String, vararg values: Pair<String, Any?>) {
+        if (state.value.isOn) lines += kind to values.toMap()
     }
 }

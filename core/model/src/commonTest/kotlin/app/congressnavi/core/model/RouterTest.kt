@@ -39,6 +39,19 @@ class RouterTest {
         assertTrue(route.points.any { it.planDistanceTo(point(17.75, 2.25)) < 2 }, "${route.points}")
     }
 
+    /** The gap in the wall at x = 20 only leads to the right. */
+    @Test
+    fun routeTo_oneWay_neverGoesBackThroughIt() {
+        val stairs = FloorLink(LinkKind.Stairs, point(10.0, 15.0), point(10.0, 5.0, Level.First), 10.0)
+        val router = Router(House.grid, House.links + stairs, listOf(OneWay(point(20.0, 20.0), point(20.0, 14.0))))
+        val left = point(15.0, 5.0)
+        val right = point(25.0, 5.0)
+        val there = assertNotNull(assertNotNull(router.reach(left)).routeTo(right))
+        assertTrue(there.steps.none { it is RouteStep.Change })
+        val back = assertNotNull(assertNotNull(router.reach(right)).routeTo(left))
+        assertEquals(2, back.steps.count { it is RouteStep.Change })
+    }
+
     @Test
     fun routeTo_upperFloor_usesEscalatorOnlyUpwards() {
         val up = assertNotNull(House.route(point(5.0, 2.0), point(5.0, 18.0, Level.First)))

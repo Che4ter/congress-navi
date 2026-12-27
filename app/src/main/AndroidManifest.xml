@@ -68,6 +68,17 @@
             android:authorities="app.congressnavi.position"
             android:exported="true"
             android:permission="app.congressnavi.permission.READ_POSITION" />
+
+        <!-- Gives the signal log to the one app that the visitor shares it with. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.signals"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/signal_paths" />
+        </provider>
     </application>
 
 </manifest>

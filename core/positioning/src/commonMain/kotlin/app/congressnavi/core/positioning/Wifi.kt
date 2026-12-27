@@ -4,6 +4,9 @@ import app.congressnavi.core.model.AccessPoint
 
 /** Hears the access points of the congress. Private networks around never get out of here. */
 public interface Wifi {
+    /** Android allows only four scans in two minutes, unless somebody turned that off in the developer options. */
+    public val isLimited: Boolean
+
     /**
      * Listens once for a few seconds. c3nav [suggested] access points, by hardware address, that can measure distances
      * without saying so.

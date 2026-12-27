@@ -18,6 +18,9 @@ public class WalkGrid(
 ) {
     internal val floorCells: Int = width * height
 
+    /** What to add to a cell for the ones around it, first the straight ones. */
+    internal val neighbours: IntArray = intArrayOf(1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width)
+
     /** Cost factor per cell of all floors in tenths. 0 is blocked, cells next to a wall and [STEPS] cost more than free ones. */
     internal val cost: ByteArray = ByteArray(floorCells * Level.entries.size)
 

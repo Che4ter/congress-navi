@@ -8,6 +8,7 @@ import app.congressnavi.core.model.MapPack
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.Obstacles
 import app.congressnavi.core.model.Rings
+import app.congressnavi.core.model.OneWay
 import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.Zone
 import kotlinx.serialization.Serializable
@@ -27,6 +28,7 @@ internal class MapPackLoader {
             floors = floors,
             grid = dto.grid.toModel(steps = floors.mapValues { (_, floor) -> floor.zones[Zone.Stairs].orEmpty() }),
             links = dto.links.map { FloorLink(LinkKind.entries.first { kind -> kind.name.equals(it.kind, true) }, it.from.toPoint(), it.to.toPoint(), it.metres) },
+            oneWays = dto.oneWays.map { OneWay(it.from.toPoint(), it.to.toPoint()) },
             closedPlaces = dto.closed.toSet(),
         )
     }
@@ -71,6 +73,7 @@ private class MapPackDto(
     val levels: List<LevelDto>,
     val grid: GridDto,
     val links: List<LinkDto>,
+    val oneWays: List<OneWayDto> = emptyList(),
     val closed: List<Int>,
     val floors: Map<Int, FloorDto>,
 )
@@ -83,6 +86,9 @@ private class GridDto(val width: Int, val height: Int, val left: Double, val top
 
 @Serializable
 private class LinkDto(val kind: String, val from: List<Double>, val to: List<Double>, val metres: Double)
+
+@Serializable
+private class OneWayDto(val from: List<Double>, val to: List<Double>)
 
 @Serializable
 private class FloorDto(val zones: Map<String, List<IntArray>>, val obstacles: List<ObstacleDto>)

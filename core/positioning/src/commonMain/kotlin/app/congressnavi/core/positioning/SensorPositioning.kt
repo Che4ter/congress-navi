@@ -35,6 +35,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     /** Directions of the steps since the air pressure started to change. If it was only a ramp or a door, they count after all. */
     private val held = mutableListOf<Double?>()
+    private var expected: Double? = null
     private var positionSetAt = 0L
     private var lastStep: Long? = null
 
@@ -86,6 +87,10 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         }
         isByWifi = true
         return true
+    }
+
+    override fun expect(direction: Double?) {
+        expected = direction
     }
 
     override fun forget() {
@@ -178,9 +183,13 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         positionState.value = filter.estimate
     }
 
-    private fun PositionFilter.walk(heading: Double?) = when {
-        heading == null -> blur(STEP_METRES) // Walking somewhere unknown makes the circle grow around the same spot.
-        else -> step(heading, STEP_METRES, doubt = if (headings.isGuess) GUESSED_ERROR else 0.0)
+    private fun PositionFilter.walk(heading: Double?) {
+        val ahead = expected
+        when {
+            heading != null -> step(heading, STEP_METRES, doubt = if (headings.isGuess) GUESSED_ERROR else 0.0)
+            ahead != null -> step(ahead, STEP_METRES, doubt = EXPECTED_ERROR)
+            else -> blur(STEP_METRES) // Walking somewhere unknown makes the circle grow around the same spot.
+        }
     }
 
     private fun PositionFilter.blur(metres: Double) {
@@ -240,6 +249,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
         /** In degrees, for steps with the phone in a pocket. */
         const val GUESSED_ERROR = 20.0
+
+        /** In degrees, for steps that only the way gives a direction. */
+        const val EXPECTED_ERROR = 40.0
         const val STAIRS_NEARBY = 25.0
 
         /** So vague that the app asks before it leads anybody from there. */

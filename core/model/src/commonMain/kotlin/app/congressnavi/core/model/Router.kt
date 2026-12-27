@@ -1,7 +1,7 @@
 package app.congressnavi.core.model
 
-/** Finds ways on the [grid] and over the [links] between floors, all on the device. */
-public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
+/** Finds ways on the [grid] and over the [links] between floors, all on the device. Never against [oneWays]. */
+public class Router(private val grid: WalkGrid, links: List<FloorLink>, private val oneWays: List<OneWay> = emptyList()) {
     private val linksByCell: Map<Int, List<Edge>> = buildMap<Int, MutableList<Edge>> {
         for (link in links) {
             val from = grid.nearestCell(grid.cellOf(link.from), LINK_SNAP_CELLS) { grid.cost[it] > 0 }
@@ -9,6 +9,17 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
             if (from < 0 || to < 0 || from == to) continue
             getOrPut(from) { mutableListOf() } += Edge(from, to, link.kind, link.metres)
             if (link.kind != LinkKind.Escalator) getOrPut(to) { mutableListOf() } += Edge(to, from, link.kind, link.metres)
+        }
+    }
+
+    /** The directions into which a cell next to a [OneWay] does not lead, as bits. */
+    private val blocked: Map<Int, Int> = buildMap {
+        for (oneWay in oneWays) grid.line(grid.cellOf(oneWay.from), grid.cellOf(oneWay.to)) { middle ->
+            for (cell in listOf(middle) + grid.neighbours.map { middle + it }) {
+                val bits = grid.neighbours.indices.filter { oneWay.blocks(grid.pointOf(cell), grid.pointOf(cell + grid.neighbours[it])) }
+                if (bits.isNotEmpty()) put(cell, bits.fold(this[cell] ?: 0) { all, bit -> all or (1 shl bit) })
+            }
+            true
         }
     }
 
@@ -68,7 +79,7 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
         val distance = IntArray(grid.cost.size) { UNREACHED }
         val cameFrom = ByteArray(grid.cost.size)
         val linkInto = HashMap<Int, Edge>()
-        val offsets = intArrayOf(1, -1, grid.width, -grid.width, grid.width + 1, grid.width - 1, 1 - grid.width, -1 - grid.width)
+        val offsets = grid.neighbours
         val queue = BucketQueue()
         distance[origin] = 0
         cameFrom[origin] = START
@@ -78,7 +89,9 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
             if (cell < 0) break
             val here = queue.priority
             if (distance[cell] != here) continue
+            val closed = blocked[cell] ?: 0
             for (direction in offsets.indices) {
+                if (closed and (1 shl direction) != 0) continue
                 val next = cell + offsets[direction]
                 val cost = grid.cost[next].toInt()
                 if (cost == 0 || stepFree && cost == WalkGrid.STEPS.toInt() || direction >= 4 && grid.isGap(cell, next)) continue
@@ -101,7 +114,7 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
                 }
             }
         }
-        return Reach(grid, distance, cameFrom, linkInto, offsets)
+        return Reach(grid, distance, cameFrom, linkInto, offsets, oneWays)
     }
 
     internal class Edge(val from: Int, val to: Int, val kind: LinkKind, val metres: Double)
@@ -130,6 +143,7 @@ public class Reach internal constructor(
     private val cameFrom: ByteArray,
     private val linkInto: Map<Int, Router.Edge>,
     private val offsets: IntArray,
+    private val oneWays: List<OneWay>,
 ) {
     /** The length of the way to [target] in metres, or null if there is none. Good for sorting and rough times. */
     public fun metresTo(target: MapPoint): Double? {
@@ -206,12 +220,15 @@ public class Reach internal constructor(
         var from = 0
         while (from < cells.lastIndex) {
             var to = minOf(cells.lastIndex, from + LOOKAHEAD_CELLS)
-            while (to > from + 1 && !grid.line(cells[from], cells[to]) { grid.cost[it] == WalkGrid.FREE }) to--
+            while (to > from + 1 && !isStraight(cells[from], cells[to])) to--
             corners += cells[to]
             from = to
         }
         return corners
     }
+
+    private fun isStraight(from: Int, to: Int) = grid.line(from, to) { grid.cost[it] == WalkGrid.FREE } &&
+        oneWays.none { it.blocks(grid.pointOf(from), grid.pointOf(to)) }
 
     private companion object {
         const val LOOKAHEAD_CELLS = 160

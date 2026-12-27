@@ -35,7 +35,13 @@
     <string name="settings_venue_allow">Permite locația</string>
     <string name="settings_position_shared">Aplicația Taktfahrplan poate citi ultima ta poziție și viteza ta de mers. Nicio altă aplicație nu poate.</string>
     <string name="settings_wifi">Găsește-mă prin Wi-Fi</string>
-    <string name="settings_wifi_explain">Aplicația trimite către c3nav punctele de acces ale congresului pe care le aude telefonul tău: la deschidere, când atingi butonul de poziție și în mers, cel mult o dată la 30 de secunde. Rețelele private nu sunt trimise.</string>
+    <string name="settings_wifi_explain">Aplicația trimite către c3nav punctele de acces ale congresului pe care le aude telefonul tău: la deschidere, când atingi butonul de poziție și în mers, cel mult o dată la 10 secunde. Rețelele private nu sunt trimise.</string>
     <string name="settings_wifi_allow">Permite locația exactă</string>
     <string name="settings_privacy_wifi">Cu localizarea prin Wi-Fi, c3nav află aproximativ unde ești. Află și ce destinație alegi cu „%1$s”.</string>
+    <string name="settings_signals">Jurnal de semnale</string>
+    <string name="settings_signals_explain">Pentru o localizare mai bună, aplicația poate nota ce puncte de acces ale congresului aude telefonul tău, ce măsoară senzorii lui și unde crede aplicația că ești. Jurnalul arată pe unde ai mers. Rămâne pe acest telefon până îl distribui. Înregistrarea se oprește când închizi aplicația, iar una nouă o înlocuiește pe cea veche.</string>
+    <string name="settings_signals_record">Înregistrează semnale</string>
+    <string name="settings_signals_size">Înregistrat: %1$s</string>
+    <string name="settings_signals_share">Distribuie jurnalul</string>
+    <string name="settings_signals_delete">Șterge jurnalul</string>
 </resources>

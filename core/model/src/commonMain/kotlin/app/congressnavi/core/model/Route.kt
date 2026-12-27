@@ -6,6 +6,22 @@ public enum class LinkKind { Stairs, Escalator, Elevator }
 /** Stairs, an escalator or an elevator between two spots. Escalators run only from [from] to [to]. */
 public data class FloorLink(val kind: LinkKind, val from: MapPoint, val to: MapPoint, val metres: Double)
 
+/**
+ * Doors that lead only one way, as a line on the plan. Looking along it from [from] to [to], one may cross it from the
+ * right to the left, but not back.
+ */
+public data class OneWay(val from: MapPoint, val to: MapPoint) {
+    /** True if somebody who walks straight from [start] to [end] would go through against the direction. */
+    public fun blocks(start: MapPoint, end: MapPoint): Boolean {
+        if (start.level != from.level || end.level != from.level) return false
+        val isBack = sideOf(from, to, start) > 0 && sideOf(from, to, end) <= 0
+        return isBack && sideOf(start, end, from) * sideOf(start, end, to) <= 0
+    }
+
+    /** Above zero if [point] is on the left, looking from [a] to [b]. */
+    private fun sideOf(a: MapPoint, b: MapPoint, point: MapPoint) = (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)
+}
+
 /** A part of a route. [first] and [last] are indexes into [Route.points]. */
 public sealed interface RouteStep {
     public val first: Int

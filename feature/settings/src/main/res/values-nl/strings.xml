@@ -35,7 +35,13 @@
     <string name="settings_venue_allow">Locatie toestaan</string>
     <string name="settings_position_shared">De app Taktfahrplan mag je laatste locatie en je looptempo lezen. Andere apps kunnen dat niet.</string>
     <string name="settings_wifi">Vind mij via wifi</string>
-    <string name="settings_wifi_explain">De app stuurt c3nav de accesspoints van het congres die je telefoon hoort: bij het openen, als je op de locatieknop tikt en onderweg, hoogstens elke 30 seconden. Privénetwerken worden niet verstuurd.</string>
+    <string name="settings_wifi_explain">De app stuurt c3nav de accesspoints van het congres die je telefoon hoort: bij het openen, als je op de locatieknop tikt en onderweg, hoogstens elke 10 seconden. Privénetwerken worden niet verstuurd.</string>
     <string name="settings_wifi_allow">Exacte locatie toestaan</string>
     <string name="settings_privacy_wifi">Met wifi-plaatsbepaling hoort c3nav ongeveer waar je bent. Het hoort ook welke bestemming je met ‘%1$s’ kiest.</string>
+    <string name="settings_signals">Signaallogboek</string>
+    <string name="settings_signals_explain">Voor een betere plaatsbepaling kan de app opschrijven welke accesspoints van het congres je telefoon hoort, wat de sensoren meten en waar de app denkt dat je bent. In het logboek staat waar je hebt gelopen. Het blijft op deze telefoon tot je het deelt. De opname stopt als je de app sluit, en een nieuwe vervangt de oude.</string>
+    <string name="settings_signals_record">Signalen opnemen</string>
+    <string name="settings_signals_size">Opgenomen: %1$s</string>
+    <string name="settings_signals_share">Logboek delen</string>
+    <string name="settings_signals_delete">Logboek verwijderen</string>
 </resources>

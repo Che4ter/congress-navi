@@ -65,7 +65,10 @@ import app.congressnavi.core.designsystem.style
 import app.congressnavi.core.model.PlaceCategory
 import java.text.DateFormat
 
-/** Everything that can be changed, on one page. [updates] is the section about new versions of the app. */
+/**
+ * Everything that can be changed, on one page. [updates] is the section about new versions of the app and [signals] the
+ * one about the log for the positioning, see [SignalSettings].
+ */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -73,6 +76,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     updates: @Composable () -> Unit = {},
+    signals: @Composable () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -129,6 +133,8 @@ fun SettingsScreen(
             Hint(stringResource(if (location.isGranted) R.string.settings_venue_allowed else R.string.settings_venue_explain))
             if (!location.isGranted) FramedButton(stringResource(R.string.settings_venue_allow), location.ask)
             Hint(stringResource(R.string.settings_position_shared))
+
+            signals()
 
             Section(R.string.settings_links)
             Hint(stringResource(R.string.settings_links_explain))
@@ -208,7 +214,7 @@ private fun QuickButtons(quick: List<PlaceCategory>, onSet: (Int, PlaceCategory)
 }
 
 @Composable
-private fun Section(title: Int) {
+internal fun Section(title: Int) {
     Text(
         stringResource(title),
         Modifier.padding(top = 18.dp).semantics { heading() },
@@ -217,7 +223,7 @@ private fun Section(title: Int) {
 }
 
 @Composable
-private fun Hint(text: String, modifier: Modifier = Modifier) {
+internal fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 }
 

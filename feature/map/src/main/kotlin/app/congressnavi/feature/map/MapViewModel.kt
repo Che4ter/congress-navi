@@ -92,6 +92,9 @@ class MapViewModel(
     private var hiddenAt: Instant? = null
     private var trustedPause = LONG_PAUSE
 
+    /** When c3nav last found the visitor. */
+    private var wifiAt = Instant.DISTANT_PAST
+
     /** When the position last changed. */
     private var movedAt = Instant.DISTANT_PAST
 
@@ -136,7 +139,7 @@ class MapViewModel(
             pack = data.map()
             val places = data.places.data.value.places
             coroutineScope {
-                launch(compute) { router = Router(pack.grid, pack.links) }
+                launch(compute) { router = Router(pack.grid, pack.links, pack.oneWays) }
                 launch(compute) { stepGrid = pack.grid.withStairs(pack.links.filter { it.kind != LinkKind.Elevator }) }
                 launch(compute) { index = PlaceIndex(places) }
             }
@@ -436,15 +439,22 @@ class MapViewModel(
             if (!startsNow) delay(WIFI_PAUSE)
             while (true) {
                 if (mayHaveMoved()) misses = if (locateByWifi(isAsked = false) == null) 0 else misses + 1
-                delay(minOf(WIFI_PAUSE * (1 shl minOf(misses, 10)), LONGEST_WIFI_PAUSE))
+                delay(wifiPause(misses))
             }
         }
+    }
+
+    /** On the way an old position leads astray, so there a miss is no reason to wait longer. */
+    private fun wifiPause(misses: Int) = when {
+        session == null -> minOf(WIFI_PAUSE * (1 shl minOf(misses, 10)), LONGEST_WIFI_PAUSE)
+        wifi.isLimited -> WIFI_PAUSE
+        else -> QUICK_WIFI_PAUSE
     }
 
     /** Somebody who stands still is still at the same place, but nobody counts steps of somebody who rolls. */
     private fun mayHaveMoved(): Boolean {
         val position = positioning.position.value
-        return content?.isAway != true && (position == null || !followsSteps || position != locatedAt)
+        return content?.isAway != true && (position == null || mustConfirm || !followsSteps || position != locatedAt)
     }
 
     /** Returns null if it worked, otherwise what to tell the visitor. c3nav only gets something if there is Wi-Fi of the congress. */
@@ -468,6 +478,12 @@ class MapViewModel(
         val isTaken = positioning.correct(fix.copy(point = router.nearestStart(fix.point) ?: fix.point), isAsked)
         // Otherwise only the next answer can tell who is right, also for somebody who stands still.
         locatedAt = positioning.position.value.takeIf { isTaken }
+        wifiAt = clock.now()
+        // This answers «Are you still here?» as well.
+        if (isTaken && mustConfirm) {
+            mustConfirm = false
+            positioning.position.value?.let { guide(it) }
+        }
         (content?.sheet as? Sheet.Destination)?.takeIf { it.way == Way.NeedsStart }?.let(::show)
         return null
     }
@@ -645,6 +661,7 @@ class MapViewModel(
         val start = OnTheWay(summary.route.points.first(), position.accuracy, summary.route.metres, clock.now())
         change { copy(level = start.shown.level, sheet = Sheet.Navigation(destination.copy(from = null), summary, start)) }
         guide(position)
+        followByWifi()
     }
 
     private suspend fun guide(position: Position) {
@@ -666,6 +683,9 @@ class MapViewModel(
         val route = sheet.route.route
         // Steps without a direction lead nowhere, so then the visitor taps through the way as well.
         val byHand = !followsSteps || positioning.heading.value == null
+        // Only as long as Wi-Fi checks it. Otherwise the app would confirm itself after a wrong start.
+        val isChecked = !mustConfirm && clock.now() - wifiAt < WIFI_COUNTS_FOR
+        positioning.expect(progress.bearing.takeIf { isChecked && route.steps[progress.step] is RouteStep.Walk })
         change {
             val before = this.sheet as? Sheet.Navigation ?: return@change this
             copy(
@@ -754,6 +774,7 @@ class MapViewModel(
     private fun endSession() {
         if (session == null) return
         session = null
+        positioning.expect(null)
         mustConfirm = false
         saveSpeed()
         timedFor = null
@@ -897,6 +918,10 @@ class MapViewModel(
 
         /** Android allows four scans in two minutes, and c3nav has other visitors too. */
         val WIFI_PAUSE = 30.seconds
+        val QUICK_WIFI_PAUSE = 10.seconds
+
+        /** Three scans. */
+        val WIFI_COUNTS_FOR = 90.seconds
         val LONGEST_WIFI_PAUSE = 5.minutes
         val SHORT_PAUSE = 10.seconds
         val WALKING = 4.seconds

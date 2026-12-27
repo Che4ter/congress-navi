@@ -22,7 +22,7 @@ class MapPackTest {
     private val loader = MapPackLoader()
     private val pack = loader.pack
     private val places = parsePlaces(readResource("$RESOURCES/locations-de.json"), readResource("$RESOURCES/locations-en.json"), loader.levels)
-    private val router = Router(pack.grid, pack.links)
+    private val router = Router(pack.grid, pack.links, pack.oneWays)
     private val start = places.first { it.id == 1674 }.point
 
     @Test
@@ -42,6 +42,15 @@ class MapPackTest {
             val share = areaOf(floor.zones.getValue(Zone.Wall)) / areaOf(floor.zones.getValue(Zone.Inside))
             assertTrue(share in 0.001..0.1, "$level: $share")
         }
+    }
+
+    /** The gaps between rows of chairs once became hundreds of closed areas, see rows.py. */
+    @Test
+    fun closed_hallsWithChairs_haveNoSpotsBetweenTheRows() {
+        val closed = pack.floors.getValue(Level.Ground).zones.getValue(Zone.Closed)
+        assertTrue(closed.size < 100, "${closed.size}")
+        // The seats of «distribute».
+        assertTrue(closed.none { ring -> ring[0] in 452f..500f && ring[1] in 200f..230f })
     }
 
     /** Holes turn the other way round, so they count against the area around them. */
@@ -128,6 +137,31 @@ class MapPackTest {
         assertTrue(nearest.id !in pack.closedPlaces)
         assertEquals(PlaceKind.Wc, nearest.kind)
         assertTrue(assertNotNull(reach.metresTo(nearest.point)) < 200)
+    }
+
+    /** The escalators at the entrance run both ways. Once those down were missing, and the way back went around by 80 metres. */
+    @Test
+    fun route_stagesToTheEntrance_isAsShortAsTheWayThere() {
+        val there = assertNotNull(router.reach(start))
+        for (slug in listOf("access", "fork", "inspect", "modify", "sendezentrum-stage", "jugendhackt-stage")) {
+            val stage = places.first { it.slug == slug }.point
+            val back = assertNotNull(assertNotNull(router.reach(stage)).metresTo(start), slug)
+            assertEquals(assertNotNull(there.metresTo(stage), slug), back, 20.0, slug)
+        }
+    }
+
+    /** The doors between Hall B7 and the yard only let people out, so the way in goes around the building. */
+    @Test
+    fun route_hallB7_entersThroughTheFoyerAndLeavesThroughTheYard() {
+        val outside = MapPoint(452.0, 278.0, Level.Ground)
+        for (slug in listOf("distribute", "fork")) {
+            val stage = places.first { it.slug == slug }.point
+            val into = assertNotNull(assertNotNull(router.reach(outside)).routeTo(stage), slug)
+            val out = assertNotNull(assertNotNull(router.reach(stage)).routeTo(outside), slug)
+            assertTrue(into.points.any { it.x < 400 && it.y < 230 }, "$slug: ${into.points}")
+            assertTrue(out.points.none { it.x < 400 }, "$slug: ${out.points}")
+            assertTrue(into.points.zipWithNext().none { (a, b) -> pack.oneWays.any { it.blocks(a, b) } }, slug)
+        }
     }
 
     @Serializable

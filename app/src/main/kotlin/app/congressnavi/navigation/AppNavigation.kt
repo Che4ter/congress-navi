@@ -2,6 +2,10 @@ package app.congressnavi.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -11,13 +15,17 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.congressnavi.AppContainer
+import app.congressnavi.core.positioning.SignalLog
 import app.congressnavi.feature.map.MapScreen
 import app.congressnavi.feature.map.MapViewModel
 import app.congressnavi.feature.settings.SettingsScreen
 import app.congressnavi.feature.settings.SettingsViewModel
+import app.congressnavi.feature.settings.SignalSettings
 import app.congressnavi.feature.update.UpdateBanner
 import app.congressnavi.feature.update.UpdateSettings
 import app.congressnavi.feature.update.UpdateViewModel
+import app.congressnavi.shareSignals
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /** The map, always at the bottom of the stack. */
@@ -55,8 +63,23 @@ internal fun AppNavigation(container: AppContainer, link: String?, onLinkTaken: 
                     appVersion = container.version,
                     onBack = { backStack.remove(SettingsKey) },
                     updates = { UpdateSettings(viewModel { UpdateViewModel(container.updates) }) },
+                    signals = { Signals(container.signals) },
                 )
             }
         },
+    )
+}
+
+@Composable
+private fun Signals(log: SignalLog) {
+    val state by log.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    SignalSettings(
+        isOn = state.isOn,
+        bytes = state.bytes,
+        onChange = { if (it) log.start() else log.stop() },
+        onShare = { scope.launch { log.finish()?.let(context::shareSignals) } },
+        onDelete = log::delete,
     )
 }

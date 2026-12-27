@@ -15,6 +15,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from rows import without_spots
+
 RESOURCES = Path(__file__).resolve().parents[2] / "core/data/src/commonMain/resources/app/congressnavi/core/data"
 
 # The part of the c3nav map that the pictures show, in metres.
@@ -186,7 +188,8 @@ def main(work):
     pack["grid"]["cells"] = {str(floor): walkable(work, floor) for floor in FLOORS}
     for floor, zones in floors.items():
         # Tables and shelves with their heights stay as they are, see README.md.
-        pack["floors"][str(floor)]["zones"] = {name: [deltas(ring) for ring in shapes] for name, shapes in zones.items()}
+        kept = pack["floors"][str(floor)]
+        kept["zones"] = without_spots({name: [deltas(ring) for ring in shapes] for name, shapes in zones.items()}, kept["obstacles"])
     json.dump(pack, open(file, "w"), separators=(",", ":"))
 
     keep = ("locationtype", "id", "slug", "title", "subtitle", "add_search", "grid_square", "point", "locations")

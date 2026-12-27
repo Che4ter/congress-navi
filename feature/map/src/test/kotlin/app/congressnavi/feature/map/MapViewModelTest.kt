@@ -347,6 +347,61 @@ class MapViewModelTest {
         assertTrue("${data.location.sent.size}", data.location.sent.size in 3..5)
     }
 
+    private fun TestScope.navigateByWifi(data: FakeDataContainer): MapViewModel {
+        standAt(point(105.0, 402.0))
+        return viewModel(data).apply {
+            onVisible()
+            choose(stage)
+            runCurrent()
+            start()
+            runCurrent()
+        }
+    }
+
+    /** On the way one miss may not leave the visitor alone for minutes. */
+    @Test
+    fun wifi_unknownPlaceOnTheWay_asksAsOftenAsBefore() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        navigateByWifi(data)
+        val before = data.location.sent.size
+        advanceTimeBy(121_000)
+        assertEquals(4, data.location.sent.size - before)
+    }
+
+    @Test
+    fun wifi_withoutLimitOnTheWay_asksEveryTenSeconds() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        wifi.isLimited = false
+        navigateByWifi(data)
+        val before = data.location.sent.size
+        advanceTimeBy(31_000)
+        assertEquals(3, data.location.sent.size - before)
+    }
+
+    @Test
+    fun wifi_afterALongPauseOnTheWay_answersWhetherStillHere() = runTest(main) {
+        val viewModel = navigateByWifi(wifiData(Located.Here(Position(point(106.0, 402.0), 4.0))))
+        viewModel.onHidden()
+        now += 60.seconds
+        wifi.delayMillis = 2_000
+        viewModel.onVisible()
+        runCurrent()
+        assertTrue(viewModel.navigation.on.isLost)
+        advanceTimeBy(2_100)
+        assertFalse(viewModel.navigation.on.isLost)
+    }
+
+    /** Without Wi-Fi nobody would notice a wrong start. */
+    @Test
+    fun navigation_steps_followTheWayOnlyWhileWifiChecksIt() = runTest(main) {
+        val viewModel = navigateByWifi(wifiData(Located.Here(Position(point(106.0, 402.0), 4.0))))
+        assertNotNull(positioning.expected)
+        viewModel.close()
+        assertNull(positioning.expected)
+        navigateByWifi(wifiData(Located.Unknown))
+        assertNull(positioning.expected)
+    }
+
     @Test
     fun wifi_hidden_neverListens() = runTest(main) {
         val viewModel = viewModel(wifiData(Located.Unknown))

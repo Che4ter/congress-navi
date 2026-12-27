@@ -55,6 +55,12 @@ public interface Positioning {
      */
     public fun correct(fix: Position, isAsked: Boolean): Boolean
 
+    /**
+     * Where the way leads from here, in degrees on the plan. Steps go there as long as the compass says nothing, because
+     * most people follow the way. Null without a way, then such steps only make the position vague.
+     */
+    public fun expect(direction: Double?)
+
     /** Nobody knows any more where the visitor is, for example because they left. */
     public fun forget()
 

@@ -195,6 +195,7 @@ Drei Fragen muss der Screen ohne Nachdenken beantworten. Wohin drehe ich mich, w
 - Drehungen misst `TYPE_GAME_ROTATION_VECTOR`. Der Sensor nutzt kein Magnetfeld und wird deshalb von Stahl und Stromkabeln in der Halle nicht gestört, kennt aber Norden nicht.
 - Den Bezug zum Plan liefert der Kompass, wenn die Feldstärke höchstens 25% vom erwarteten Wert (rund 49 µT) abweicht. Je besser Stärke und Neigung des Felds passen, desto mehr zählt eine Messung. Zwischen zwei guten Messungen führt der Game Rotation Vector die Richtung weiter.
 - Die Laufrichtung entlang der Route dient nie als Bezug, sonst würde sich die App beim falschen Loslaufen selber bestätigen.
+- Es gibt eine Ausnahme. Sagt der Kompass nichts, folgen die Schritte der Route mit 40 Grad Streuung, solange c3nav die Person in den letzten 90 s per WLAN gefunden hat. Ein falscher Start fällt dann bei der nächsten Ortung auf. Vorher blieb der Punkt in Hallen mit viel Stahl stehen, und nur der Kreis wuchs.
 - Ohne guten Bezug seit 180 s oder ohne Sensor gilt die Richtung als unbekannt. Dann gibt es keinen Drehhinweis, die Karte steht fest, und in der gelben Box steht, dass der Pfeil zur Karte passt und nicht zur Blickrichtung.
 - Hängt das Handy am Arm oder steckt es in der Tasche, zählt die Laufrichtung aus der Lage des Handys. Der Kompass lernt in dieser Zeit nichts dazu.
 
@@ -202,6 +203,7 @@ Drei Fragen muss der Screen ohne Nachdenken beantworten. Wohin drehe ich mich, w
 - **Zwei Positionen:** Die Rohschätzung kommt aus dem Filter und weiss nichts von der Route. Angezeigt wird der nächste Punkt auf der Route, solange die Rohschätzung höchstens 5 m daneben liegt. Die Abweichung misst immer die Rohschätzung.
 - Neu gerechnet wird, wenn die Abweichung länger als 4 s grösser ist als 8 m und als das 1,4-Fache der Genauigkeit.
 - Ab 25 m Genauigkeit rechnet die App nicht mehr von selbst neu. Liegt die Rohschätzung dann länger als 4 s mehr als 8 m daneben, fragt sie «Bist du noch hier?», ab 40 m immer. So schaltet sich das Rerouting nie still ab, und wer sauber auf dem Weg ist, wird nicht gestört.
+- Findet das WLAN die Person nach einer Pause, ist «Bist du noch hier?» damit beantwortet.
 - Findet die App von hier keinen Weg, fragt sie ebenfalls. Dann ist eher der Standort falsch.
 - Der neue Weg kommt aus dem lokalen Routing, ohne Anfrage an c3nav. Die App vibriert und zeigt «Neuer Weg ab hier».
 - Läuft man auf der Route zurück, kommt «Dreh dich um» statt eines neuen Wegs.
@@ -210,7 +212,7 @@ Drei Fragen muss der Screen ohne Nachdenken beantworten. Wohin drehe ich mich, w
 - Auf den letzten Metern gibt es «Ich bin da», weil man das Ziel sieht, bevor die App sicher ist.
 - Höchstens eine Neuberechnung alle 10 s. Danach bietet die App «Ich bin woanders» an, weil dann eher die Ortung falsch ist als der Weg.
 
-Alle Schwellen sind Startwerte und werden vor Ort mit echten Läufen abgestimmt. Die Regeln liegen als reine Logik in `:core:model` und werden mit simulierten Läufen durch die echte Karte getestet, mit falschem Kompass und falscher Schrittlänge. Aufzeichnungen echter Läufe gibt es noch keine.
+Alle Schwellen sind Startwerte und werden vor Ort mit echten Läufen abgestimmt. Die Regeln liegen als reine Logik in `:core:model` und werden mit simulierten Läufen durch die echte Karte getestet, mit falschem Kompass und falscher Schrittlänge. Echte Läufe zeichnet das Signalprotokoll in den Einstellungen auf, eine Zeile JSON pro Messung, Ortung und Antwort von c3nav.
 
 ## Gehzeit und Ankunft
 

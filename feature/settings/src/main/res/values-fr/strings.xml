@@ -35,7 +35,13 @@
     <string name="settings_venue_allow">Autoriser la position</string>
     <string name="settings_position_shared">L’app Taktfahrplan peut lire ta dernière position et ta vitesse de marche. Aucune autre app ne le peut.</string>
     <string name="settings_wifi">Me localiser par Wi-Fi</string>
-    <string name="settings_wifi_explain">L’app envoie à c3nav les points d’accès du congrès que ton téléphone capte, à l’ouverture, quand tu appuies sur le bouton de position et en marchant, toutes les 30 secondes au plus. Les réseaux privés ne sont pas envoyés.</string>
+    <string name="settings_wifi_explain">L’app envoie à c3nav les points d’accès du congrès que ton téléphone capte, à l’ouverture, quand tu appuies sur le bouton de position et en marchant, toutes les 10 secondes au plus. Les réseaux privés ne sont pas envoyés.</string>
     <string name="settings_wifi_allow">Autoriser la position exacte</string>
     <string name="settings_privacy_wifi">Avec la localisation par Wi-Fi, c3nav apprend à peu près où tu es. Il apprend aussi quelle destination tu choisis avec « %1$s ».</string>
+    <string name="settings_signals">Journal des signaux</string>
+    <string name="settings_signals_explain">Pour améliorer la localisation, l’app peut noter quels points d’accès du congrès ton téléphone capte, ce que mesurent ses capteurs et où l’app pense que tu es. Le journal montre où tu es passé·e. Il reste sur ce téléphone jusqu’à ce que tu le partages. L’enregistrement s’arrête quand tu fermes l’app, et un nouveau remplace l’ancien.</string>
+    <string name="settings_signals_record">Enregistrer les signaux</string>
+    <string name="settings_signals_size">Enregistré : %1$s</string>
+    <string name="settings_signals_share">Partager le journal</string>
+    <string name="settings_signals_delete">Supprimer le journal</string>
 </resources>

@@ -30,6 +30,8 @@ public class AndroidWifi(private val context: Context) : Wifi {
     private val location = context.getSystemService(LocationManager::class.java)
     private val ranging: WifiRttManager? = context.getSystemService(WifiRttManager::class.java)
 
+    override val isLimited: Boolean get() = wifi?.isScanThrottleEnabled != false
+
     override suspend fun scan(suggested: Set<String>): WifiScan {
         if (!isAllowed(Manifest.permission.ACCESS_FINE_LOCATION)) return WifiScan.NotAllowed
         val wifi = wifi?.takeIf { it.canScan } ?: return WifiScan.TurnedOff

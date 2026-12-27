@@ -35,7 +35,13 @@
     <string name="settings_venue_allow">Дозволити геопозицію</string>
     <string name="settings_position_shared">Застосунок Taktfahrplan може прочитати твоє останнє місцеположення та швидкість ходьби. Інші застосунки не можуть.</string>
     <string name="settings_wifi">Шукати мене через Wi-Fi</string>
-    <string name="settings_wifi_explain">Застосунок надсилає c3nav точки доступу конгресу, які чує твій телефон: під час відкриття, після натискання кнопки місцеположення й на ходу, щонайбільше раз на 30 секунд. Приватні мережі не надсилаються.</string>
+    <string name="settings_wifi_explain">Застосунок надсилає c3nav точки доступу конгресу, які чує твій телефон: під час відкриття, після натискання кнопки місцеположення й на ходу, щонайбільше раз на 10 секунд. Приватні мережі не надсилаються.</string>
     <string name="settings_wifi_allow">Дозволити точну геопозицію</string>
     <string name="settings_privacy_wifi">Під час пошуку через Wi-Fi c3nav дізнається, де ти приблизно є. Він також дізнається, яку ціль ти вибираєш кнопкою «%1$s».</string>
+    <string name="settings_signals">Журнал сигналів</string>
+    <string name="settings_signals_explain">Щоб покращити визначення місцеположення, застосунок може записувати, які точки доступу конгресу чує твій телефон, що вимірюють його датчики і де, на думку застосунку, ти перебуваєш. З журналу видно, де ти ходиш. Він залишається на цьому телефоні, доки ти ним не поділишся. Запис закінчується, коли ти закриваєш застосунок, а новий замінює старий.</string>
+    <string name="settings_signals_record">Записувати сигнали</string>
+    <string name="settings_signals_size">Записано: %1$s</string>
+    <string name="settings_signals_share">Поділитися журналом</string>
+    <string name="settings_signals_delete">Видалити журнал</string>
 </resources>

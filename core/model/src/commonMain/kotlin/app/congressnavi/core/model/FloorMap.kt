@@ -36,6 +36,8 @@ public class MapPack(
     public val floors: Map<Level, FloorMap>,
     public val grid: WalkGrid,
     public val links: List<FloorLink>,
+    /** Doors that lead only out or only in. c3nav does not know them. */
+    public val oneWays: List<OneWay>,
     /** Places c3nav could not reach when the pack was built. */
     public val closedPlaces: Set<Int>,
 )

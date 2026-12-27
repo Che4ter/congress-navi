@@ -12,6 +12,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -98,6 +99,35 @@ class SensorPositioningTest {
         assertNull(positioning.position.value)
         positioning.setPosition(start)
         assertEquals(start, positioning.position.value)
+    }
+
+    private fun walk(steps: Int) = repeat(steps) {
+        sensors.time += 500
+        report(Measurement.Step(sensors.time))
+    }
+
+    /** Steel in the halls often fools the compass for minutes. */
+    @Test
+    fun step_withoutCompassOnTheWay_followsTheWay() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        positioning.expect(90.0)
+        walk(30)
+        val position = checkNotNull(positioning.position.value)
+        assertTrue(position.point.x - start.point.x in 12.0..22.0, "$position")
+        assertTrue(abs(position.point.y - start.point.y) < 4, "$position")
+    }
+
+    @Test
+    fun step_withoutCompassAndWay_staysAndGetsVague() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        positioning.expect(90.0)
+        positioning.expect(null)
+        walk(30)
+        val position = checkNotNull(positioning.position.value)
+        assertTrue(position.point.planDistanceTo(start.point) < 3, "$position")
+        assertTrue(position.accuracy > 15, "$position")
     }
 
     private val byWifi = Position(MapPoint(28.0, 50.0, Level.Ground), 15.0)

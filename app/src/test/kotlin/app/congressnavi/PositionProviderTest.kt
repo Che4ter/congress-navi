@@ -11,6 +11,7 @@ import app.congressnavi.core.model.Position
 import app.congressnavi.core.testing.FakeDataContainer
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
+import app.congressnavi.core.testing.FakeSignalLog
 import app.congressnavi.core.testing.FakeVenue
 import app.congressnavi.core.testing.FakeWifi
 import kotlin.time.Clock
@@ -35,7 +36,7 @@ class PositionProviderTest {
         val clock = object : Clock {
             override fun now() = now
         }
-        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, FakeVenue(), FakeWifi(), FakeAppUpdates(), "test", clock)
+        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, FakeVenue(), FakeWifi(), FakeAppUpdates(), FakeSignalLog(), "test", clock)
         positioning.position.value = Position(MapPoint(250.5, 300.25, Level.Mezzanine), 6.0)
     }
 
