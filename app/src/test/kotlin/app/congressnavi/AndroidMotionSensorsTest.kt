@@ -74,10 +74,10 @@ class AndroidMotionSensorsTest {
     }
 
     @Test
-    fun compass_onlyJoinedRotation_isBetterThanNone() {
+    fun compass_onlyJoinedRotation_isNoneBecauseNobodyKnowsNorth() {
         val sensors = start(Sensor.TYPE_ROTATION_VECTOR)
         send(sensors[Sensor.TYPE_ROTATION_VECTOR], *flat(90.0))
-        assertTrue(abs(turnDegrees(90.0, compass.single().degrees)) < 5)
+        assertEquals(0, compass.size)
     }
 
     /** Only this tells from a log whether a phone lacks a sensor or keeps quiet. */
@@ -98,11 +98,10 @@ class AndroidMotionSensorsTest {
 
     @Test
     fun compass_readyMade_countsAlone() {
-        val sensors = start(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, Sensor.TYPE_MAGNETIC_FIELD, Sensor.TYPE_ROTATION_VECTOR)
+        val sensors = start(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, Sensor.TYPE_MAGNETIC_FIELD)
         send(sensors[Sensor.TYPE_GAME_ROTATION_VECTOR], *flat(0.0))
         send(sensors[Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR], *flat(90.0))
         send(sensors[Sensor.TYPE_MAGNETIC_FIELD], *fieldAt(90.0))
-        send(sensors[Sensor.TYPE_ROTATION_VECTOR], *flat(90.0))
         assertEquals(1, compass.size)
     }
 }

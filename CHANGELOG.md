@@ -5,7 +5,7 @@
 - The app shows roughly where you are at once if Android heard the Wi-Fi of the congress shortly before. The exact search follows.
 - On the way it measures the distance to access points between two scans, so the position is right more often.
 - There is a staircase from the third floor down to the entrance. The app only knew the elevators there.
-- The direction has more sources, because the one in 0.10.0 did not help on a Pixel 10 Pro. The signal log tells which sensors the phone has and which stay quiet.
+- The compass can also use the raw magnetic field. The signal log tells which sensors the phone has and which stay quiet.
 - After stairs, an escalator or an elevator the app knows better where you are.
 - Assemblies with their own program have the button for the schedule too.
 - What is new in an update opens with a tap. Before it was cut after two lines.

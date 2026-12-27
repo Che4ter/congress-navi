@@ -36,7 +36,6 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
         register(events, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
         register(events, Sensor.TYPE_MAGNETIC_FIELD, SensorManager.SENSOR_DELAY_UI)
         register(events, Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED, SensorManager.SENSOR_DELAY_UI)
-        register(events, Sensor.TYPE_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
         register(events, Sensor.TYPE_PRESSURE, SensorManager.SENSOR_DELAY_NORMAL)
         val allowed = context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         return allowed && register(events, Sensor.TYPE_STEP_DETECTOR, SensorManager.SENSOR_DELAY_FASTEST)
@@ -92,11 +91,6 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
                     if (own != null && isBest(Source.RawField, at)) report(compass(own, event, at, error = null))
                 }
                 Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR -> if (isBest(Source.ReadyMade, at)) report(compass(rotation(event), event, at, errorOf(event)))
-                // It also counts the gyroscope, so it hides how good the field is. That is better than no direction at all.
-                Sensor.TYPE_ROTATION_VECTOR -> if (isBest(Source.Joined, at)) {
-                    val expected = field.fieldStrength / NANOTESLA_PER_MICROTESLA
-                    report(compass(rotation(event), event, at, errorOf(event)).copy(field = expected, dipError = 0.0))
-                }
             }
         }
 
@@ -140,8 +134,11 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
     }
 
-    /** Where a compass can come from, the best one first. */
-    private enum class Source { ReadyMade, Field, RawField, Joined }
+    /**
+     * Where a compass can come from, the best one first. The usual rotation vector is not among them. If the magnetometer
+     * is quiet, it only makes up a north, and a wrong direction is worse than none.
+     */
+    private enum class Source { ReadyMade, Field, RawField }
 
     private companion object {
         val NAMES = mapOf(
@@ -149,7 +146,6 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
             Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR to "compass",
             Sensor.TYPE_MAGNETIC_FIELD to "field",
             Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED to "raw field",
-            Sensor.TYPE_ROTATION_VECTOR to "joined",
             Sensor.TYPE_PRESSURE to "pressure",
             Sensor.TYPE_STEP_DETECTOR to "step",
         )
