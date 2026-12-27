@@ -26,9 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.CongressIcons
@@ -37,6 +37,7 @@ import app.congressnavi.core.designsystem.FrameWidth
 import app.congressnavi.core.designsystem.TouchSize
 import app.congressnavi.core.designsystem.framed
 import app.congressnavi.core.model.RouteStep
+import app.congressnavi.core.model.TurnHint
 
 /** The yellow box that says what to do now. A tap shows all steps. */
 @Composable
@@ -109,16 +110,16 @@ private fun Instruction(navigation: Sheet.Navigation, step: RouteStep) {
     val goal = when {
         on.landmark != null -> stringResource(R.string.towards_place, on.landmark.name.text())
         next != null -> next.towards()
-        else -> stringResource(R.string.towards_target, navigation.destination.place.name.text())
+        else -> stringResource(R.string.towards_target, navigation.destination.place.title())
     }
     when {
         on.isLost -> Text(stringResource(R.string.navigation_lost), spoken, ink, style = title)
         step is RouteStep.Change -> Text(step.text(), spoken, ink, style = title)
         on.turn != null -> {
             val turn = when (on.turn) {
-                Turn.Left -> R.string.turn_left
-                Turn.Right -> R.string.turn_right
-                Turn.Around -> R.string.turn_around
+                TurnHint.Left -> R.string.turn_left
+                TurnHint.Right -> R.string.turn_right
+                TurnHint.Around -> R.string.turn_around
             }
             Text(stringResource(turn), spoken, ink, style = MaterialTheme.typography.headlineSmall)
             Text(goal, color = ink, style = MaterialTheme.typography.labelLarge)
@@ -168,7 +169,7 @@ private fun Steps(navigation: Sheet.Navigation, onWrongPosition: () -> Unit) {
             val step = steps[i]
             StepRow(if (step is RouteStep.Change) step.kind.icon else CongressIcons.Walk, navigation.route.stepText(i))
         }
-        StepRow(CongressIcons.Flag, navigation.destination.place.name.text())
+        StepRow(CongressIcons.Flag, navigation.destination.place.title())
         BlackButton(CongressIcons.WrongLocation, stringResource(R.string.navigation_elsewhere), onWrongPosition)
     }
 }

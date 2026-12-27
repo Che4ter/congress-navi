@@ -62,7 +62,7 @@ private fun parseLocations(json: String): List<LocationDto> = c3navJson.decodeFr
 private val kindByGroup = listOf(
     297 to PlaceKind.AccessibleWc,
     293 to PlaceKind.Wc,
-    829 to PlaceKind.Hall,
+    829 to PlaceKind.Stage,
     937 to PlaceKind.Bar,
     882 to PlaceKind.Bar,
     1087 to PlaceKind.Food,

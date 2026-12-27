@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 
 class GuidanceTest {
     @Test
-    fun turnHint_smallAngle_isAhead() = assertEquals(TurnHint.Ahead, TurnHint.of(heading = 350.0, bearing = 24.0))
+    fun turnHint_smallAngle_isAhead() = assertNull(TurnHint.of(heading = 350.0, bearing = 24.0))
 
     @Test
     fun turnHint_largerAngle_namesTheSide() {

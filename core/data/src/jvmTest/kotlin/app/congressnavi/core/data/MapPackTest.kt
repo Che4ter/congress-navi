@@ -6,7 +6,7 @@ import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Router
 import app.congressnavi.core.model.Zone
-import app.congressnavi.core.model.placesOf
+import app.congressnavi.core.model.nearestOf
 import app.congressnavi.core.model.PlaceIndex
 import kotlinx.serialization.Serializable
 import kotlin.test.Test
@@ -38,7 +38,7 @@ class MapPackTest {
         assertTrue(places.size > 950, "${places.size}")
         for (kind in PlaceKind.entries) assertTrue(count.getOrDefault(kind, 0) > 0, "$kind in $count")
         assertTrue(count.getValue(PlaceKind.Assembly) > 500)
-        assertEquals(5, count.getValue(PlaceKind.Hall))
+        assertEquals(5, count.getValue(PlaceKind.Stage))
     }
 
     @Test
@@ -87,10 +87,11 @@ class MapPackTest {
 
     @Test
     fun nearest_closedPlace_isSkipped() {
-        val nearest = placesOf(PlaceCategory.Wc, places, pack.closedPlaces, stepFree = false, reach = router.reach(start)).first()
-        assertTrue(nearest.place.id !in pack.closedPlaces)
-        assertEquals(PlaceKind.Wc, nearest.place.kind)
-        assertTrue(assertNotNull(nearest.metres) < 200)
+        val reach = assertNotNull(router.reach(start))
+        val nearest = assertNotNull(nearestOf(PlaceCategory.Wc, places, pack.closedPlaces, stepFree = false, reach = reach))
+        assertTrue(nearest.id !in pack.closedPlaces)
+        assertEquals(PlaceKind.Wc, nearest.kind)
+        assertTrue(assertNotNull(reach.metresTo(nearest.point)) < 200)
     }
 
     @Serializable

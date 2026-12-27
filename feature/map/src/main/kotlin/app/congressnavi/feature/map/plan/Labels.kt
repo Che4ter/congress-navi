@@ -53,7 +53,7 @@ private val named = setOf(PlaceKind.Assembly, PlaceKind.Habitat, PlaceKind.Proje
 /** From which zoom in dp per metre a kind is worth its space. */
 private val PlaceKind.fromZoom: Double
     get() = when (this) {
-        PlaceKind.Building, PlaceKind.Hall -> 0.0
+        PlaceKind.Building, PlaceKind.Stage -> 0.0
         PlaceKind.Bar, PlaceKind.FirstAid -> 1.6
         PlaceKind.Wc, PlaceKind.AccessibleWc -> 2.4
         PlaceKind.Food -> 2.5
@@ -68,7 +68,7 @@ private val PlaceKind.fromZoom: Double
 private val PlaceKind.rank: Int
     get() = when (this) {
         PlaceKind.Building -> 0
-        PlaceKind.Hall -> 1
+        PlaceKind.Stage -> 1
         PlaceKind.Bar -> 2
         PlaceKind.Food, PlaceKind.FirstAid, PlaceKind.Sessions -> 3
         PlaceKind.Help -> 4
@@ -87,7 +87,7 @@ private fun LabelRules.styleFor(kind: PlaceKind, zoom: Double): LabelStyle? {
     val from = when {
         kinds != null -> if (kind in kinds) 0.0 else null
         navigating -> null
-        kind == PlaceKind.Hall || kind == PlaceKind.Bar -> kind.fromZoom
+        kind == PlaceKind.Stage || kind == PlaceKind.Bar -> kind.fromZoom
         else -> kind.fromZoom * 1.9
     }
     return when {

@@ -9,6 +9,7 @@ import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.Route
+import app.congressnavi.core.model.TurnHint
 import kotlin.time.Instant
 
 /** The whole screen. */
@@ -36,9 +37,21 @@ sealed interface MapUiState {
         val favorites: List<Place> get() = settings.favorites.mapNotNull(::place)
         val recent: List<Place> get() = (settings.recent - settings.favorites.toSet()).mapNotNull(::place)
 
+        /** The way on the map, planned or under way. */
+        val route: Route? get() = when (sheet) {
+            is Sheet.Navigation -> sheet.route.route
+            is Sheet.Destination -> (sheet.way as? Way.Found)?.summary?.route
+            else -> null
+        }
+
         private fun place(id: Int) = places.firstOrNull { it.id == id }
     }
 }
+
+internal const val SPOT = -1
+
+/** A bare point from a link. Its name and hall belong to the place next to it, and c3nav does not know it. */
+internal val Place.isSpot: Boolean get() = id == SPOT
 
 /** What the lower part of the screen shows. */
 sealed interface Sheet {
@@ -51,7 +64,7 @@ sealed interface Sheet {
         val category: PlaceCategory? = null,
         val stepFree: Boolean = false,
         /** Start of the way, if a link asked for another one than the position. */
-        val from: Origin? = null,
+        val from: Place? = null,
         val startsAt: Instant? = null,
         /** The visitor was already on the way and only corrected the position, so it goes on by itself. */
         val resumes: Boolean = false,
@@ -65,9 +78,6 @@ sealed interface Sheet {
 
     data class Arrived(val place: Place) : Sheet
 }
-
-/** Where a way starts. */
-data class Origin(val name: LocalizedText?, val point: MapPoint)
 
 /** The way of a [Sheet.Destination]. */
 sealed interface Way {
@@ -95,28 +105,26 @@ data class RouteSummary(val route: Route, val halls: List<List<LocalizedText>>)
 
 /** The changing part of a navigation. */
 data class OnTheWay(
-    val step: Int,
     val shown: MapPoint,
     val accuracy: Double,
-    val metresToChange: Double,
     val metresLeft: Double,
-    val secondsLeft: Double,
     val arrival: Instant,
+    val step: Int = 0,
+    val metresToChange: Double = 0.0,
+    val secondsLeft: Double = 0.0,
     /** Direction to go on the plan. */
-    val bearing: Double?,
-    val turn: Turn?,
-    val landmark: Place?,
+    val bearing: Double? = null,
+    val turn: TurnHint? = null,
+    val landmark: Place? = null,
     /** Nobody counts steps, so the visitor taps through the way. */
-    val byHand: Boolean,
+    val byHand: Boolean = false,
     /** The position is too vague to guide anybody. */
-    val isLost: Boolean,
+    val isLost: Boolean = false,
     /** The target or the stairs are so close that the visitor may be there before the app knows. */
-    val isClose: Boolean,
+    val isClose: Boolean = false,
     /** Points of the route behind the visitor. */
-    val walkedTo: Int,
+    val walkedTo: Int = 0,
 )
-
-enum class Turn { Left, Right, Around }
 
 /** The search over the whole screen. */
 data class Search(

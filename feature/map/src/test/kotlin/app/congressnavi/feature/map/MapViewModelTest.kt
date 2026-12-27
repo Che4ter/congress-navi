@@ -1,6 +1,7 @@
 package app.congressnavi.feature.map
 
 import androidx.lifecycle.SavedStateHandle
+import app.congressnavi.core.data.ClosedPlaces
 import app.congressnavi.core.data.Reachability
 import app.congressnavi.core.data.Settings
 import app.congressnavi.core.model.Level
@@ -11,17 +12,22 @@ import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.RouteStep
+import app.congressnavi.core.model.TurnHint
 import app.congressnavi.core.testing.FakeDataContainer
 import app.congressnavi.core.testing.FakePlaceRepository
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
 import app.congressnavi.core.testing.TestBuilding
 import app.congressnavi.core.testing.TestBuilding.point
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -34,10 +40,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTest {
@@ -182,7 +184,7 @@ class MapViewModelTest {
     fun start_facingAway_saysTurnAround() = runTest(main) {
         positioning.heading.value = 270.0
         val viewModel = navigateTo(corner)
-        assertEquals(Turn.Around, viewModel.navigation.on.turn)
+        assertEquals(TurnHint.Around, viewModel.navigation.on.turn)
 
         positioning.heading.value = 80.0
         runCurrent()
@@ -553,7 +555,7 @@ class MapViewModelTest {
         viewModel.start()
         runCurrent()
         assertTrue(viewModel.content.sheet is Sheet.Navigation)
-        data.reachability.closedWithoutStairs.value = setOf(bar.id)
+        data.reachability.closed.value = ClosedPlaces(withoutStairs = setOf(bar.id))
         runCurrent()
         assertEquals(Event.Kind.ClosedAfterAll, viewModel.content.event?.kind)
     }
@@ -567,7 +569,7 @@ class MapViewModelTest {
         runCurrent()
         val first = viewModel.destination.place
         viewModel.close()
-        data.reachability.closedWithoutStairs.value = setOf(first.id)
+        data.reachability.closed.value = ClosedPlaces(withoutStairs = setOf(first.id))
         runCurrent()
         viewModel.openCategory(PlaceCategory.Wc)
         runCurrent()
@@ -597,7 +599,7 @@ class MapViewModelTest {
     fun category_likelyClosedPlace_isSkippedButCanBeChosen() = runTest(main) {
         standAt(point(139.0, 404.0))
         val data = FakeDataContainer()
-        data.reachability.likelyClosed.value = setOf(3)
+        data.reachability.closed.value = data.reachability.closed.value.copy(likely = setOf(3))
         val viewModel = viewModel(data)
         assertFalse(3 in viewModel.content.seconds)
         viewModel.openCategory(PlaceCategory.Wc)
@@ -663,7 +665,8 @@ class MapViewModelTest {
         val viewModel = viewModel(data)
         viewModel.openLink("https://40c3.c3nav.de/l/c:0:147.0:430.0/")
         runCurrent()
-        assertEquals("Punkt bei DDoS Bar", viewModel.destination.place.name.de)
+        assertTrue(viewModel.destination.place.isSpot)
+        assertEquals(bar.name, viewModel.destination.place.name)
         viewModel.start()
         runCurrent()
         assertTrue(viewModel.content.sheet is Sheet.Navigation)

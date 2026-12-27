@@ -120,12 +120,12 @@ internal fun DestinationSheet(
     val way = destination.way
     Column {
         TitleBar(
-            title = category?.label() ?: place.name.text(),
+            title = category?.label() ?: place.title(),
             color = style.color,
             onColor = CongressTheme.colors.onMe,
             titleModifier = Modifier.semantics { heading() },
         ) {
-            if (place.id > 0) {
+            if (!place.isSpot) {
                 PlainIconButton(
                     icon = if (isFavorite) CongressIcons.StarFilled else CongressIcons.Star,
                     description = stringResource(if (isFavorite) R.string.place_unstar else R.string.place_star),
@@ -143,7 +143,7 @@ internal fun DestinationSheet(
                         Text(stringResource(R.string.place_arrival, way.arrival.clockText()), style = MaterialTheme.typography.labelLarge)
                         destination.startsAt?.let { Text(startText(way.arrival, it), style = MaterialTheme.typography.labelLarge) }
                     }
-                    if (category != null) Text(place.name.text(), style = MaterialTheme.typography.bodyMedium)
+                    if (category != null) Text(place.title(), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         text = if (category == null) place.details() else place.where(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,8 +151,8 @@ internal fun DestinationSheet(
                     )
                 }
             }
-            destination.from?.name?.let {
-                Text(stringResource(R.string.place_from, it.text()), style = MaterialTheme.typography.labelLarge)
+            destination.from?.let {
+                Text(stringResource(R.string.place_from, it.title()), style = MaterialTheme.typography.labelLarge)
             }
             when (way) {
                 Way.Searching -> Spacer(Modifier.height(TouchSize * 2))
@@ -267,7 +267,7 @@ internal fun PickPositionSheet(
         }
         Column(Modifier.padding(SheetPadding), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (place in nearby) FramedButton(place.name.text(), { onPick(place) }, icon = place.kind.style.icon)
+                for (place in nearby) FramedButton(place.title(), { onPick(place) }, icon = place.kind.style.icon)
                 FramedButton(stringResource(R.string.position_other), onSearch, icon = CongressIcons.Search)
             }
             FramedButton(stringResource(R.string.position_share), onShare, Modifier.fillMaxWidth(), CongressIcons.Share)
@@ -310,7 +310,7 @@ internal fun ArrivedSheet(place: Place, onDone: () -> Unit) {
                     },
                     style = MaterialTheme.typography.displaySmall,
                 )
-                Text(place.name.text(), color = LocalContentColor.current)
+                Text(place.title(), color = LocalContentColor.current)
             }
         }
         MainButton(stringResource(R.string.arrived_done), onDone)

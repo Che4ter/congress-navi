@@ -52,7 +52,14 @@ public fun findMapLink(text: String): MapLink? =
 public fun Place.webLink(): String = "https://$WEB_HOST/l/$slug/"
 
 /** The address of this spot in c3nav, for sharing where somebody is. */
-public fun MapPoint.webLink(): String = "https://$WEB_HOST/l/c:${level.shortName.lowercase()}:${x.toPlan()}:${y.toPlan()}/"
+public fun MapPoint.webLink(): String = "https://$WEB_HOST/l/$slug/"
+
+/** How c3nav names a spot without a place. */
+public val MapPoint.slug: String get() = "c:${level.shortName.lowercase()}:${x.toPlan()}:${y.toPlan()}"
+
+/** The address of this place in this app, as [parseMapLink] reads it. */
+public fun Place.ownLink(stepFree: Boolean, startsAt: Long?): String =
+    "$LINK_SCHEME://to/$slug?free=${if (stepFree) 1 else 0}" + startsAt?.let { "&start=$it" }.orEmpty()
 
 /** Two digits after the point, written the same in every language. */
 private fun Double.toPlan(): String = (kotlin.math.round(this * 100) / 100).toString()

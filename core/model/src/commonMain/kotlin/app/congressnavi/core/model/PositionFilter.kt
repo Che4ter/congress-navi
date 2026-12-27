@@ -1,6 +1,5 @@
 package app.congressnavi.core.model
 
-import kotlin.math.exp
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -8,7 +7,7 @@ import kotlin.random.Random
 public data class Position(val point: MapPoint, val accuracy: Double)
 
 /**
- * Keeps track of a visitor from steps, directions and occasional fixes. It moves many guesses at once and drops those
+ * Keeps track of a visitor from steps and directions. It moves many guesses at once and drops those
  * that walk through walls, so that corners correct small errors. It knows nothing about routes.
  */
 public class PositionFilter(private val grid: WalkGrid, start: Position, private val random: Random = Random.Default) {
@@ -16,7 +15,6 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
 
     private var level = start.point.level
     private var guesses = scatter(start)
-    private var farFixes = 0
 
     /** The middle of all guesses and how far they spread. */
     public val estimate: Position
@@ -31,7 +29,6 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
     public fun reset(position: Position) {
         level = position.point.level
         guesses = scatter(position)
-        farFixes = 0
     }
 
     /** One step of [metres] in the direction [bearing] on the plan. If the direction is a guess, [doubt] is its error in degrees. */
@@ -64,26 +61,6 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
         stride = stride,
     )
 
-    /** A measured position, for example from Wi-Fi. A single fix far away is ignored, a second one is believed. */
-    public fun fix(position: Position) {
-        val now = estimate
-        val far = position.point.level != level ||
-            now.point.planDistanceTo(position.point) > FAR_FACTOR * (now.accuracy + position.accuracy)
-        if (far) {
-            farFixes++
-            if (farFixes >= 2) reset(position)
-            return
-        }
-        farFixes = 0
-        val width = 2 * position.accuracy * position.accuracy
-        val weights = guesses.map { guess ->
-            val dx = guess.x - position.point.x
-            val dy = guess.y - position.point.y
-            exp(-(dx * dx + dy * dy) / width)
-        }
-        guesses = resample(guesses, weights)
-    }
-
     private fun scatter(position: Position): List<Guess> {
         val radius = ((position.accuracy - MIN_ACCURACY) / SPREAD_FACTOR).coerceAtLeast(0.3) / sqrt(2.0)
         return List(COUNT) {
@@ -96,18 +73,11 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
         }
     }
 
-    private fun resample(from: List<Guess>, weights: List<Double>? = null): List<Guess> {
-        val total = weights?.sum() ?: 0.0
-        if (weights != null && total <= 1e-9) return guesses
-        val step = if (weights == null) from.size.toDouble() / COUNT else total / COUNT
-        var position = random.nextDouble() * step
-        var index = 0
-        var sum = weights?.first() ?: 1.0
-        return List(COUNT) {
-            while (position > sum && index < from.lastIndex) sum += weights?.get(++index) ?: 1.0.also { index++ }
-            position += step
-            from[index]
-        }
+    /** As many guesses as before, evenly taken from those that are left. */
+    private fun resample(from: List<Guess>): List<Guess> {
+        val step = from.size.toDouble() / COUNT
+        val start = random.nextDouble() * step
+        return List(COUNT) { from[minOf((start + it * step).toInt(), from.lastIndex)] }
     }
 
     private fun gaussian(): Double {
@@ -136,6 +106,5 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
         /** First a normal step, then more and more to the side. */
         val STEP_TURNS = listOf(6.0, 25.0, 50.0, 70.0)
         const val STEP_STRIDE = 0.1
-        const val FAR_FACTOR = 1.5
     }
 }

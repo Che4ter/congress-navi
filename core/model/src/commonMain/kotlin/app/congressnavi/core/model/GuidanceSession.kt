@@ -68,7 +68,7 @@ public class GuidanceSession(
 
     private fun facesAhead(progress: Progress, heading: Double?): Boolean {
         val bearing = progress.bearing
-        return heading != null && bearing != null && route.steps[progress.step] is RouteStep.Walk && TurnHint.of(heading, bearing) == TurnHint.Ahead
+        return heading != null && bearing != null && route.steps[progress.step] is RouteStep.Walk && TurnHint.of(heading, bearing) == null
     }
 
     /** At the start every wrong direction counts. Later only walking back does, because people look around. */
@@ -76,7 +76,7 @@ public class GuidanceSession(
         val bearing = progress.bearing
         if (heading == null || bearing == null || route.steps[progress.step] is RouteStep.Change) return null
         val hint = TurnHint.of(heading, bearing)
-        if (hint == TurnHint.Ahead) {
+        if (hint == null) {
             isStarting = false
             farthest = progress.along
             return null

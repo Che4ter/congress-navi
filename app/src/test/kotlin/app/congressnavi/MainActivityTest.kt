@@ -16,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -39,6 +40,23 @@ class MainActivityTest {
     @Test
     fun link_ofC3nav_opensThePlace() {
         ActivityScenario.launch<MainActivity>(view("https://40c3.c3nav.de/l/stage/")).use {
+            waitFor("Stage")
+            composeRule.onNode(hasText("Stage") and isHeading()).assertIsDisplayed()
+        }
+    }
+
+    /** The oldest Android the app runs on has another way to go back. */
+    @Test
+    @Config(sdk = [34])
+    fun link_onTheOldestAndroid_opensThePlace() {
+        ActivityScenario.launch<MainActivity>(view("https://40c3.c3nav.de/l/stage/")).use { waitFor("Stage") }
+    }
+
+    @Test
+    fun link_afterARotation_staysOpen() {
+        ActivityScenario.launch<MainActivity>(view("https://40c3.c3nav.de/l/stage/")).use {
+            waitFor("Stage")
+            it.recreate()
             waitFor("Stage")
             composeRule.onNode(hasText("Stage") and isHeading()).assertIsDisplayed()
         }

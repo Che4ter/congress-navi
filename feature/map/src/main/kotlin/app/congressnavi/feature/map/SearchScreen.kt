@@ -221,7 +221,7 @@ private fun PlaceRow(place: Place, seconds: Double?, onChoose: (Place) -> Unit) 
         ) {
             PlaceIcon(place.kind.style)
             Column(Modifier.weight(1f)) {
-                Text(place.name.text(), style = MaterialTheme.typography.labelLarge)
+                Text(place.title(), style = MaterialTheme.typography.labelLarge)
                 Text(place.details(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             if (seconds != null) {

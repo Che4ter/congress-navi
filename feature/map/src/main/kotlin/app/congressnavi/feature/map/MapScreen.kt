@@ -339,7 +339,7 @@ private fun Content(
     content.otherTarget?.let { target ->
         QuestionDialog(
             title = stringResource(R.string.other_target_title),
-            text = stringResource(R.string.other_target_text, target.place.name.text()),
+            text = stringResource(R.string.other_target_text, target.place.title()),
             yes = stringResource(R.string.other_target_yes),
             no = stringResource(R.string.other_target_no),
             onAnswer = viewModel::changeTarget,
@@ -389,7 +389,7 @@ private fun PlanLayers(
                     navigating = navigation != null,
                     allNames = content.settings.allNames,
                 ),
-                route = navigation?.route?.route ?: (destination?.way as? Way.Found)?.summary?.route,
+                route = content.route,
                 walkedTo = navigation?.on?.walkedTo ?: 0,
                 me = navigation?.on?.let { Me(it.shown, it.accuracy, it.bearing) } ?: content.position?.asMe(),
             ),
@@ -703,9 +703,7 @@ private fun LevelButton(level: Level, onClick: () -> Unit) {
 @Composable
 private fun LevelPicker(content: MapUiState.Content, onLevel: (Level) -> Unit, modifier: Modifier = Modifier) {
     val colors = CongressTheme.colors
-    val route = (content.sheet as? Sheet.Destination)?.way.let { it as? Way.Found }?.summary?.route
-        ?: (content.sheet as? Sheet.Navigation)?.route?.route
-    val onRoute = route?.points?.mapTo(HashSet()) { it.level }.orEmpty()
+    val onRoute = content.route?.points?.mapTo(HashSet()) { it.level }.orEmpty()
     val here = content.position?.point?.level
     // The list may be too tall for a small phone. Then it begins at the end where the current floor is.
     val scroll = rememberScrollState(if (content.level < Level.Second) Int.MAX_VALUE else 0)

@@ -15,7 +15,7 @@ public data class PlaceStyle(@DrawableRes val icon: Int, val color: Color)
 public val PlaceKind.style: PlaceStyle
     get() = when (this) {
         PlaceKind.Building -> PlaceStyle(CongressIcons.Door, Palette.White)
-        PlaceKind.Hall -> PlaceStyle(CongressIcons.Mic, Palette.Blue)
+        PlaceKind.Stage -> PlaceStyle(CongressIcons.Mic, Palette.Blue)
         PlaceKind.Bar -> PlaceStyle(CongressIcons.LocalBar, Palette.Violet)
         PlaceKind.Food -> PlaceStyle(CongressIcons.Restaurant, Palette.Orange)
         PlaceKind.FirstAid -> PlaceStyle(CongressIcons.Medical, Palette.Pink)
@@ -40,7 +40,7 @@ public val PlaceCategory.style: PlaceStyle
         PlaceCategory.Wc -> PlaceKind.Wc
         PlaceCategory.Food -> PlaceKind.Food
         PlaceCategory.Bar -> PlaceKind.Bar
-        PlaceCategory.Halls -> PlaceKind.Hall
+        PlaceCategory.Halls -> PlaceKind.Stage
         PlaceCategory.Sessions -> PlaceKind.Sessions
         PlaceCategory.AccessibleWc -> PlaceKind.AccessibleWc
         PlaceCategory.FirstAid -> PlaceKind.FirstAid

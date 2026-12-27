@@ -35,16 +35,28 @@ public enum class Reachability {
     Unknown,
 }
 
+/** What is known about places without a way, for the current map. */
+public data class ClosedPlaces(
+    val always: Set<Int> = emptySet(),
+    /** Nobody can reach these without stairs. With stairs they may be fine. */
+    val withoutStairs: Set<Int> = emptySet(),
+    /** These had no way in an older map. Better do not suggest them, but [ReachabilityRepository.check] may find out more. */
+    val likely: Set<Int> = emptySet(),
+) {
+    /** Whether c3nav surely knows no way to this place. */
+    public fun isClosed(id: Int, stepFree: Boolean): Boolean = id in always || stepFree && id in withoutStairs
+
+    /** All places that are not worth a suggestion. */
+    public fun refused(stepFree: Boolean): Set<Int> = always + likely + if (stepFree) withoutStairs else emptySet()
+
+    /** Also with this answer. */
+    public fun plus(id: Int, stepFree: Boolean): ClosedPlaces =
+        if (stepFree) copy(withoutStairs = withoutStairs + id) else copy(always = always + id)
+}
+
 /** Knows which places are closed. The map on the device has no doors, only c3nav does. */
 public interface ReachabilityRepository {
-    /** Places without a way, as c3nav says for the current map. */
-    public val closed: Flow<Set<Int>>
-
-    /** Places that nobody can reach without stairs, as c3nav says for the current map. */
-    public val closedWithoutStairs: Flow<Set<Int>>
-
-    /** Places that had no way in an older map. Better do not suggest them, but [check] may find out more. */
-    public val likelyClosed: Flow<Set<Int>>
+    public val closed: Flow<ClosedPlaces>
 
     /**
      * Asks c3nav once per place, options and map version. The question always starts at the same place of the map, so
@@ -64,24 +76,22 @@ internal class C3navReachabilityRepository(
     private val lock = Mutex()
     private val running = HashMap<Pair<String, Key>, Deferred<Boolean?>>()
 
-    override val closed: Flow<Set<Int>> = combine(answers(), places.data) { answers, data ->
-        answers.refused(data.version, stepFree = false) + if (data.version == packVersion()) closedInPack() else emptySet()
-    }.distinctUntilChanged()
-
-    override val closedWithoutStairs: Flow<Set<Int>> =
-        combine(answers(), places.data) { answers, data -> answers.refused(data.version, stepFree = true) }.distinctUntilChanged()
-
-    override val likelyClosed: Flow<Set<Int>> = combine(answers(), places.data) { answers, data ->
-        if (data.version == packVersion()) return@combine emptySet()
-        val current = answers.takeIf { it.version == data.version }?.byKey.orEmpty()
-        closedInPack().filterTo(mutableSetOf()) { Key(it, stepFree = false) !in current }
+    override val closed: Flow<ClosedPlaces> = combine(answers(), places.data) { answers, data ->
+        val known = answers.of(data.version)
+        fun refused(stepFree: Boolean) = known.filter { (key, open) -> !open && key.stepFree == stepFree }.keys.mapTo(mutableSetOf()) { it.place }
+        val isPackCurrent = data.version == packVersion()
+        ClosedPlaces(
+            always = refused(stepFree = false) + if (isPackCurrent) closedInPack() else emptySet(),
+            withoutStairs = refused(stepFree = true),
+            likely = if (isPackCurrent) emptySet() else closedInPack().filterTo(mutableSetOf()) { Key(it, stepFree = false) !in known },
+        )
     }.distinctUntilChanged()
 
     override suspend fun check(placeId: Int, stepFree: Boolean): Reachability {
         val version = places.data.value.version
         if (version == packVersion() && placeId in closedInPack()) return Reachability.Closed
         val key = Key(placeId, stepFree)
-        val known = answers().first().takeIf { it.version == version }?.byKey?.get(key)
+        val known = answers().first().of(version)[key]
         val open = known ?: withTimeoutOrNull(PATIENCE) { ask(version, key).await() }
         return when (open) {
             true -> Reachability.Open
@@ -112,7 +122,7 @@ internal class C3navReachabilityRepository(
      */
     private suspend fun canBelieve(version: String, place: Int): Boolean {
         val control = Key(if (place == CONTROL_PLACE) OTHER_CONTROL_PLACE else CONTROL_PLACE, stepFree = false)
-        answers().first().takeIf { it.version == version }?.byKey?.get(control)?.let { return it }
+        answers().first().of(version)[control]?.let { return it }
         return client.hasRoute(REFERENCE_PLACE, control.place, control.stepFree).also { if (it) remember(version, control, true) }
     }
 
@@ -121,7 +131,7 @@ internal class C3navReachabilityRepository(
         if (version != places.data.value.version) return
         try {
             store.edit { preferences ->
-                val old = preferences[ANSWERS].toAnswers().takeIf { it.version == version }?.byKey.orEmpty()
+                val old = preferences[ANSWERS].toAnswers().of(version)
                 preferences[ANSWERS] = Answers(version, old + (key to open)).toText()
             }
         } catch (_: IOException) {
@@ -134,10 +144,8 @@ internal class C3navReachabilityRepository(
     private data class Key(val place: Int, val stepFree: Boolean)
 
     private class Answers(val version: String, val byKey: Map<Key, Boolean>) {
-        fun refused(version: String, stepFree: Boolean): Set<Int> {
-            if (version != this.version) return emptySet()
-            return byKey.entries.filter { (key, open) -> !open && key.stepFree == stepFree }.mapTo(mutableSetOf()) { it.key.place }
-        }
+        /** Answers for another version of the map do not count. */
+        fun of(version: String): Map<Key, Boolean> = if (version == this.version) byKey else emptyMap()
 
         fun toText() = version + byKey.entries.joinToString("") { (key, open) -> " ${key.place}:${key.stepFree}:$open" }
     }
