@@ -1,0 +1,207 @@
+package app.congressnavi.feature.map
+
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import app.congressnavi.core.data.Settings
+import app.congressnavi.core.designsystem.CongressTheme
+import app.congressnavi.core.model.PlaceCategory
+import app.congressnavi.core.model.Position
+import app.congressnavi.core.testing.FakePositioning
+import app.congressnavi.core.testing.FakeSettingsRepository
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziATFAccessibilityCheckOptions
+import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker
+import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker.CheckLevel
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.checkRoboAccessibility
+import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
+import kotlinx.coroutines.Dispatchers
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** Every state of the screen with the real map. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "de-w411dp-h891dp-420dpi")
+class MapScreenshotTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val positioning = FakePositioning()
+    private val settings = FakeSettingsRepository(Settings(favorites = listOf(HACKERSPACE)))
+    private val clock = object : Clock {
+        override fun now() = Instant.parse("2026-12-27T13:37:00Z")
+    }
+
+    @Before
+    fun setUp() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ACTIVITY_RECOGNITION)
+    }
+
+    @Test
+    fun home_firstStart() = capture {}
+
+    @Test
+    fun home_withPosition() = capture { standAt(HACKERSPACE) }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-420dpi")
+    fun home_withPosition_dark() = capture { standAt(HACKERSPACE) }
+
+    @Test
+    fun home_allNames() = capture {
+        standAt(HACKERSPACE)
+        it.toggleNames()
+    }
+
+    @Test
+    fun destination_category() = capture {
+        standAt(HACKERSPACE)
+        it.openCategory(PlaceCategory.Wc)
+    }
+
+    @Test
+    fun destination_otherFloor() = capture {
+        standAt(HACKERSPACE)
+        it.choose(hall)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-420dpi")
+    fun destination_otherFloor_dark() = capture {
+        standAt(HACKERSPACE)
+        it.choose(hall)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun destination_fontScale200() = capture {
+        standAt(HACKERSPACE)
+        it.choose(hall)
+    }
+
+    @Test
+    fun destination_withoutPosition() = capture { it.choose(hall) }
+
+    @Test
+    fun navigation_facingAway() = capture {
+        positioning.heading.value = 200.0
+        standAt(HACKERSPACE)
+        it.choose(hall)
+        composeRule.waitForIdle()
+        it.start()
+    }
+
+    @Test
+    fun navigation_aligned() = capture { walkTo(it) }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-420dpi")
+    fun navigation_aligned_dark() = capture { walkTo(it) }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun navigation_fontScale200() = capture { walkTo(it) }
+
+    @Test
+    @Config(qualifiers = "de-w891dp-h411dp-420dpi")
+    fun navigation_landscape() = capture { walkTo(it) }
+
+    @Test
+    fun navigation_steps() = capture {
+        walkTo(it)
+        composeRule.waitForIdle()
+        composeRule.onNode(hasClickAction() and hasText("Richtung", substring = true)).performClick()
+    }
+
+    @Test
+    fun pickPosition() = capture {
+        standAt(HACKERSPACE)
+        it.correctPosition()
+    }
+
+    @Test
+    fun arrived() = capture {
+        standAt(HACKERSPACE)
+        it.choose(hall)
+        composeRule.waitForIdle()
+        it.start()
+        composeRule.waitForIdle()
+        while ((it.uiState.value as MapUiState.Content).sheet is Sheet.Navigation) {
+            it.confirmStep()
+            composeRule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun search_empty() = capture {
+        standAt(HACKERSPACE)
+        it.openSearch()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-420dpi")
+    fun search_results() = capture {
+        standAt(HACKERSPACE)
+        it.openSearch()
+        composeRule.waitForIdle()
+        it.search("bar")
+    }
+
+    @Test
+    fun search_nothing() = capture {
+        it.openSearch()
+        it.search("xyzzy")
+    }
+
+    private val hall = RealMap.place("inspect")
+
+    private fun walkTo(viewModel: MapViewModel) {
+        standAt(HACKERSPACE)
+        viewModel.choose(hall)
+        composeRule.waitForIdle()
+        viewModel.start()
+        composeRule.waitForIdle()
+        val route = ((viewModel.uiState.value as MapUiState.Content).sheet as Sheet.Navigation)
+        positioning.heading.value = route.on.bearing
+    }
+
+    private fun standAt(id: Int) {
+        positioning.position.value = Position(RealMap.places.first { it.id == id }.point, 4.0)
+        composeRule.waitForIdle()
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
+    private fun capture(before: (MapViewModel) -> Unit) {
+        val viewModel = MapViewModel(RealMap.container(settings), positioning, clock, compute = Dispatchers.Unconfined)
+        composeRule.setContent {
+            CongressTheme { MapScreen(viewModel, onSettings = {}, onEditQuick = {}, drawing = Dispatchers.Unconfined) }
+        }
+        composeRule.waitForIdle()
+        before(viewModel)
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage()
+        composeRule.onRoot().checkRoboAccessibility(
+            RoborazziATFAccessibilityCheckOptions(
+                checker = RoborazziATFAccessibilityChecker(preset = AccessibilityCheckPreset.LATEST),
+                failureLevel = CheckLevel.Warning,
+            ),
+        )
+    }
+
+    private companion object {
+        const val HACKERSPACE = 1674
+    }
+}

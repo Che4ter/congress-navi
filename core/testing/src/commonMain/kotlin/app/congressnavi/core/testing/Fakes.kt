@@ -90,8 +90,8 @@ public object TestBuilding {
 }
 
 /** Places that never change by themselves. */
-public class FakePlaceRepository(places: List<Place> = TestBuilding.places) : PlaceRepository {
-    private val loaded = PlaceData(places, "test")
+public class FakePlaceRepository(places: List<Place> = TestBuilding.places, version: String = "test") : PlaceRepository {
+    private val loaded = PlaceData(places, version)
     private val state = MutableStateFlow(PlaceData())
     override val data: StateFlow<PlaceData> = state
 

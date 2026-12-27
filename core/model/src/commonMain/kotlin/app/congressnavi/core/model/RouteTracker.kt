@@ -97,7 +97,8 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
         val next = distances.indexOfFirst { it >= metres }.takeIf { it > 0 } ?: return if (metres <= 0) route.points.first() else route.points.last()
         val a = route.points[next - 1]
         val b = route.points[next]
-        if (a.level != b.level || distances[next] == distances[next - 1]) return a
+        if (distances[next] == metres) return b
+        if (a.level != b.level) return a
         val part = (metres - distances[next - 1]) / (distances[next] - distances[next - 1])
         return MapPoint(a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part, a.level)
     }

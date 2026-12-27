@@ -3,7 +3,9 @@ package app.congressnavi.core.designsystem
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
@@ -38,8 +40,10 @@ public fun CongressTheme(content: @Composable () -> Unit) {
             motionScheme = MotionScheme.expressive(),
             shapes = squareShapes,
             typography = congressTypography,
-            content = content,
-        )
+        ) {
+            // Most of the app draws its own frames instead of a Surface, which would set this.
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content)
+        }
     }
 }
 
