@@ -25,6 +25,20 @@ class RouterTest {
         assertTrue(route.points.zipWithNext().all { (a, b) -> House.grid.isClear(a, b) })
     }
 
+    /** A thin wall across the grid only blocks cells that touch at their corners. */
+    @Test
+    fun routeTo_thinDiagonalWall_isNotCrossed() {
+        val grid = WalkGrid(40, 40, left = 0.0, top = 20.0, cellSize = 0.5, walkable = mapOf(
+            Level.Ground to BooleanArray(40 * 40) { it % 40 != it / 40 || it % 40 == 35 },
+        ))
+        val below = point(3.0, 10.0)
+        val above = point(10.0, 17.0)
+        assertFalse(grid.isClear(below, above))
+        assertFalse(grid.isClear(above, below))
+        val route = assertNotNull(assertNotNull(Router(grid, emptyList()).reach(below)).routeTo(above))
+        assertTrue(route.points.any { it.planDistanceTo(point(17.75, 2.25)) < 2 }, "${route.points}")
+    }
+
     @Test
     fun routeTo_upperFloor_usesEscalatorOnlyUpwards() {
         val up = assertNotNull(House.route(point(5.0, 2.0), point(5.0, 18.0, Level.First)))

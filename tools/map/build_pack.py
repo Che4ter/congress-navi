@@ -26,6 +26,13 @@ UNITS = 20
 # floor: picture, pixels per metre
 FLOORS = {2: ("floor-2.webp", 8), 213: ("floor-213.png", 4), 214: ("floor-214.webp", 8), 215: ("floor-215.png", 4), 216: ("floor-216.png", 4)}
 
+# Ways through walls, tables or closed areas that the pictures do not show, floor: (x, y) from and to in metres.
+# They come from routes of c3nav.
+DOORS = {
+    2: [(253.2, 175.3, 257.6, 169.2), (429.2, 170.0, 424.6, 166.8)],  # to the southeast corner outside, room 287
+    216: [(227.8, 350.1, 235.1, 357.8), (235.1, 357.8, 233.3, 360.2)],  # press club
+}
+
 # What the colours of c3nav mean. Names that appear twice have two shades.
 COLOURS = [
     ("out", "#dcdcdc"), ("floor", "#efefef"), ("asm", "#e6e6e6"), ("tab", "#b7b7b7"), ("blk", "#aaaaaa"), ("tab", "#cccccc"),
@@ -112,6 +119,10 @@ def walkable(work, floor):
     share = blocked[: h * size, : w * size].reshape(h, size, w, size).mean((1, 3))
     free = (share < 0.3)[:HEIGHT, :WIDTH]
     assert free.shape == (HEIGHT, WIDTH), free.shape
+    free = free.astype(np.uint8)
+    for x1, y1, x2, y2 in DOORS.get(floor, []):
+        ends = [(int((x - LEFT) / CELL), int((TOP - y) / CELL)) for x, y in ((x1, y1), (x2, y2))]
+        cv2.line(free, *ends, 1, thickness=3)
     return base64.b64encode(zlib.compress(np.packbits(free).tobytes(), 9)).decode()
 
 

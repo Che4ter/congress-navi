@@ -40,6 +40,9 @@ public interface ReachabilityRepository {
     /** Places without a way, as c3nav says for the current map. */
     public val closed: Flow<Set<Int>>
 
+    /** Places that nobody can reach without stairs, as c3nav says for the current map. */
+    public val closedWithoutStairs: Flow<Set<Int>>
+
     /** Places that had no way in an older map. Better do not suggest them, but [check] may find out more. */
     public val likelyClosed: Flow<Set<Int>>
 
@@ -62,11 +65,11 @@ internal class C3navReachabilityRepository(
     private val running = HashMap<Pair<String, Key>, Deferred<Boolean?>>()
 
     override val closed: Flow<Set<Int>> = combine(answers(), places.data) { answers, data ->
-        val current = answers.takeIf { it.version == data.version }?.byKey.orEmpty()
-        val closedNow = current.filterValues { open -> !open }.keys.filter { !it.stepFree }.map { it.place }.toSet()
-        val known = if (data.version == packVersion()) closedInPack() else emptySet()
-        closedNow + known
+        answers.refused(data.version, stepFree = false) + if (data.version == packVersion()) closedInPack() else emptySet()
     }.distinctUntilChanged()
+
+    override val closedWithoutStairs: Flow<Set<Int>> =
+        combine(answers(), places.data) { answers, data -> answers.refused(data.version, stepFree = true) }.distinctUntilChanged()
 
     override val likelyClosed: Flow<Set<Int>> = combine(answers(), places.data) { answers, data ->
         if (data.version == packVersion()) return@combine emptySet()
@@ -118,6 +121,11 @@ internal class C3navReachabilityRepository(
     private data class Key(val place: Int, val stepFree: Boolean)
 
     private class Answers(val version: String, val byKey: Map<Key, Boolean>) {
+        fun refused(version: String, stepFree: Boolean): Set<Int> {
+            if (version != this.version) return emptySet()
+            return byKey.entries.filter { (key, open) -> !open && key.stepFree == stepFree }.mapTo(mutableSetOf()) { it.key.place }
+        }
+
         fun toText() = version + byKey.entries.joinToString("") { (key, open) -> " ${key.place}:${key.stepFree}:$open" }
     }
 

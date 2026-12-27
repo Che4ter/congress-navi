@@ -55,7 +55,7 @@ public class GuidanceSession(
             secondsLeft = secondsLeft,
             arrival = steadyArrival(now + secondsLeft.seconds),
             leftChangeAt = route.steps.subList(stepBefore, maxOf(stepBefore, progress.step)).filterIsInstance<RouteStep.Change>().lastOrNull()?.let(tracker::pointBehind),
-            isAligned = turnBefore != null && turn == null && heading != null && progress.decision == Decision.Keep,
+            isAligned = turnBefore != null && facesAhead(progress, heading) && progress.decision == Decision.Keep,
         )
     }
 
@@ -64,6 +64,11 @@ public class GuidanceSession(
         isStarting = false
         hasJumped = true
         return tracker.confirmStep().also { if (currentStep < route.steps.lastIndex) currentStep++ }
+    }
+
+    private fun facesAhead(progress: Progress, heading: Double?): Boolean {
+        val bearing = progress.bearing
+        return heading != null && bearing != null && route.steps[progress.step] is RouteStep.Walk && TurnHint.of(heading, bearing) == TurnHint.Ahead
     }
 
     /** At the start every wrong direction counts. Later only walking back does, because people look around. */

@@ -82,6 +82,12 @@ public class WalkGrid(
         )
     }
 
+    /** True if two walls touch between these diagonal neighbours. A thin wall across the grid looks like this. */
+    internal fun isGap(from: Int, to: Int): Boolean {
+        val column = to % floorCells % width - from % floorCells % width
+        return cost[from + column] <= 0 && cost[to - column] <= 0
+    }
+
     /** The closest cell on the same floor that [accepts], at most [radius] cells away, or -1. */
     internal inline fun nearestCell(cell: Int, radius: Int, accepts: (Int) -> Boolean): Int {
         val offset = cell / floorCells * floorCells
@@ -102,7 +108,7 @@ public class WalkGrid(
         return best
     }
 
-    /** True if every cell on the straight line [accepts]. Both cells must be on the same floor. */
+    /** True if every cell on the straight line [accepts] and no gap is squeezed through. Both cells must be on the same floor. */
     internal inline fun line(from: Int, to: Int, accepts: (Int) -> Boolean): Boolean {
         val offset = from / floorCells * floorCells
         val x0 = (from - offset) % width
@@ -110,10 +116,15 @@ public class WalkGrid(
         val x1 = (to - offset) % width
         val y1 = (to - offset) / width
         val steps = maxOf(kotlin.math.abs(x1 - x0), kotlin.math.abs(y1 - y0))
+        var beforeX = x0
+        var beforeY = y0
         for (i in 0..steps) {
             val x = x0 + ((x1 - x0) * i + steps / 2).floorDiv(maxOf(steps, 1))
             val y = y0 + ((y1 - y0) * i + steps / 2).floorDiv(maxOf(steps, 1))
             if (!accepts(offset + y * width + x)) return false
+            if (x != beforeX && y != beforeY && !accepts(offset + beforeY * width + x) && !accepts(offset + y * width + beforeX)) return false
+            beforeX = x
+            beforeY = y
         }
         return true
     }

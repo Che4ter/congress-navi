@@ -20,6 +20,7 @@ import app.congressnavi.core.testing.TestBuilding.point
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -524,6 +525,58 @@ class MapViewModelTest {
         runCurrent()
         assertEquals(Event.Kind.ClosedAfterAll, viewModel.content.event?.kind)
         assertTrue(viewModel.content.sheet is Sheet.Navigation)
+    }
+
+    @Test
+    fun navigation_lateAnswerSaysNoWayWithoutStairs_tellsTheVisitor() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val data = FakeDataContainer()
+        val viewModel = viewModel(data)
+        viewModel.choose(bar)
+        runCurrent()
+        viewModel.toggleStepFree()
+        runCurrent()
+        viewModel.start()
+        runCurrent()
+        assertTrue(viewModel.content.sheet is Sheet.Navigation)
+        data.reachability.closedWithoutStairs.value = setOf(bar.id)
+        runCurrent()
+        assertEquals(Event.Kind.ClosedAfterAll, viewModel.content.event?.kind)
+    }
+
+    @Test
+    fun category_refusedWithoutStairsEarlier_isSkipped() = runTest(main) {
+        standAt(point(105.0, 414.0))
+        val data = FakeDataContainer(settings = FakeSettingsRepository(Settings(stepFree = true)))
+        val viewModel = viewModel(data)
+        viewModel.openCategory(PlaceCategory.Wc)
+        runCurrent()
+        val first = viewModel.destination.place
+        viewModel.close()
+        data.reachability.closedWithoutStairs.value = setOf(first.id)
+        runCurrent()
+        viewModel.openCategory(PlaceCategory.Wc)
+        runCurrent()
+        assertTrue((viewModel.content.sheet as? Sheet.Destination)?.place != first)
+    }
+
+    @Test
+    fun start_listOpenedWhileChecking_doesNotLeadOff() = runTest(main) {
+        standAt(point(105.0, 414.0))
+        val data = FakeDataContainer()
+        val viewModel = viewModel(data)
+        viewModel.openCategory(PlaceCategory.Wc)
+        runCurrent()
+        data.reachability.delayMillis = 2_000
+        viewModel.start()
+        runCurrent()
+        assertTrue((viewModel.destination.way as Way.Found).isChecking)
+        viewModel.listCategory(PlaceCategory.Wc)
+        advanceTimeBy(3_000)
+        assertFalse((viewModel.destination.way as Way.Found).isChecking)
+        viewModel.choose(bar)
+        runCurrent()
+        assertEquals(bar, viewModel.destination.place)
     }
 
     @Test
