@@ -16,6 +16,7 @@ import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker.CheckLeve
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.checkRoboAccessibility
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +48,13 @@ class SettingsScreenshotTest {
     @Config(qualifiers = "de-w411dp-h891dp-420dpi", fontScale = 2f)
     fun settings_fontScale200() = capture()
 
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-420dpi")
+    fun learned_light() = capture(R.string.settings_learn_forget) { data ->
+        data.settings.update { it.copy(wifiPositioning = true, learnsPlaces = true) }
+        data.fingerprints.count.value = 12
+    }
+
     /** The instruction for shared links is further down. */
     @Test
     @Config(qualifiers = "de-w411dp-h700dp-420dpi")
@@ -61,8 +69,10 @@ class SettingsScreenshotTest {
     fun links_french_fontScale200() = capture(R.string.settings_links_open)
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
-    private fun capture(@StringRes scrollTo: Int? = null) {
-        val viewModel = SettingsViewModel(FakeDataContainer())
+    private fun capture(@StringRes scrollTo: Int? = null, before: suspend (FakeDataContainer) -> Unit = {}) {
+        val data = FakeDataContainer()
+        runBlocking { before(data) }
+        val viewModel = SettingsViewModel(data)
         composeRule.setContent { CongressTheme { SettingsScreen(viewModel, "1.2.3", onBack = {}) } }
         composeRule.waitForIdle()
         scrollTo?.let {

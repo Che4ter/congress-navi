@@ -40,6 +40,10 @@
     <string name="settings_position_shared">Приложение Taktfahrplan может прочитать твоё последнее местоположение и скорость ходьбы. Другие приложения не могут.</string>
     <string name="settings_wifi">Искать меня по Wi-Fi</string>
     <string name="settings_wifi_explain">Приложение отправляет c3nav точки доступа конгресса, которые слышит твой телефон: при открытии, при нажатии на кнопку местоположения и на ходу, не чаще раза в 10 секунд. Частные сети не отправляются.</string>
+    <string name="settings_learn">Запоминать места (эксперимент)</string>
+    <string name="settings_learn_explain">Если нажать «%1$s» и указать, где ты, приложение запомнит, какие точки доступа слышит там твой телефон. Потом оно само узнает место и его этаж. Чем чаще ты исправляешь, тем лучше оно работает. Это остаётся на твоём телефоне.</string>
+    <string name="settings_learn_count">Запомненные места: %1$d</string>
+    <string name="settings_learn_forget">Забыть эти места</string>
     <string name="settings_wifi_allow">Разрешить точную геопозицию</string>
     <string name="settings_privacy_wifi">При поиске по Wi-Fi c3nav узнаёт, где ты примерно находишься. Ещё он узнаёт, какую цель ты выбираешь кнопкой «%1$s».</string>
     <string name="settings_signals">Журнал сигналов</string>

@@ -40,6 +40,10 @@
     <string name="settings_position_shared">L’app Taktfahrplan peut lire ta dernière position et ta vitesse de marche. Aucune autre app ne le peut.</string>
     <string name="settings_wifi">Me localiser par Wi-Fi</string>
     <string name="settings_wifi_explain">L’app envoie à c3nav les points d’accès du congrès que ton téléphone capte, à l’ouverture, quand tu appuies sur le bouton de position et en marchant, toutes les 10 secondes au plus. Les réseaux privés ne sont pas envoyés.</string>
+    <string name="settings_learn">Apprendre les lieux (expérimental)</string>
+    <string name="settings_learn_explain">Si tu touches « %1$s » et indiques où tu es, l’app retient quels points d’accès ton téléphone y capte. Plus tard, elle reconnaît elle-même le lieu et son étage. Plus tu corriges, mieux ça marche. Tout reste sur ton téléphone.</string>
+    <string name="settings_learn_count">Lieux appris : %1$d</string>
+    <string name="settings_learn_forget">Oublier les lieux appris</string>
     <string name="settings_wifi_allow">Autoriser la position exacte</string>
     <string name="settings_privacy_wifi">Avec la localisation par Wi-Fi, c3nav apprend à peu près où tu es. Il apprend aussi quelle destination tu choisis avec « %1$s ».</string>
     <string name="settings_signals">Journal des signaux</string>

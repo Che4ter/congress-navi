@@ -166,7 +166,7 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 - RTT zählt bei c3nav erst ab drei Access Points mit Distanz und bekannter Position (`_pre_locate_range` in `locator.py`). Mit weniger mittelt der Server die Positionen der lautesten Access Points, und die Etage ist die des lautesten.
 - **GSM:** Eine Zelle deckt ganze Hallen ab, und fürs Netz des Kongresses braucht es dessen SIM. **DECT:** Handys haben kein DECT-Funkteil. Beides scheidet aus.
 - **Overlays:** Öffentlich ist genau eines, «ISDN Zugangspunkte» mit 6 Punkten. Für die Ortung nützt es nichts.
-- **Idee für später:** Die App könnte Abdrücke des WLANs selber lernen, immer wenn jemand seinen Standort bestätigt. Das ginge ohne c3nav und ohne Backend, braucht aber die Standort-Berechtigung und einen Test vor Ort.
+- **Orte lernen (experimentell, aus):** Setzt jemand seinen Standort selber, merkt sich die App die Access Points dort mit Signalstärke pro Band und RTT-Distanz. Klingt ein späterer Scan ähnlich, zählt dieser Ort samt Etage statt der Antwort von c3nav. Klingen zwei Orte gleich, gilt c3nav. Die Schwellen in `Fingerprints.kt` sind Startwerte. c3nav wird weiterhin gefragt, damit das Signalprotokoll beide Antworten vergleichen kann.
 - **Folge:** Korrektur von Hand und Schrittzähler kommen zuerst. WLAN und RTT verbessern das Ergebnis, die App hängt aber nicht davon ab.
 
 **Begehbare Fläche als Filter:** Das Raster aus «Lokales Routing» sagt, wo man überhaupt laufen kann. Ein Partikelfilter verwirft Positionen, die durch Wände oder gesperrte Zonen führen. So korrigieren Schritte und Richtung ihren Fehler an jeder Ecke selber.

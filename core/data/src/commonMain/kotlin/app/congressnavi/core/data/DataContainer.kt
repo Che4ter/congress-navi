@@ -25,6 +25,7 @@ public interface DataContainer {
     public val settings: SettingsRepository
     public val reachability: ReachabilityRepository
     public val location: LocationRepository
+    public val fingerprints: FingerprintRepository
 
     /** The map. The first call takes some hundred milliseconds. */
     public suspend fun map(): MapPack
@@ -74,6 +75,9 @@ internal class RealDataContainer(
     )
 
     override val location: LocationRepository = C3navLocationRepository(client, levels = { loader.levels })
+
+    // The name is not in data_extraction_rules.xml, so it stays on this phone.
+    override val fingerprints: FingerprintRepository = FileFingerprintRepository(files, directory / "learned-places.json", Dispatchers.IO)
 
     override suspend fun map(): MapPack = withContext(Dispatchers.IO) { loader.pack }
 

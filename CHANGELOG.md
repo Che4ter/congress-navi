@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Experimental, off by default: the app learns places. Say where you are with “Wrong?”, and it recognises that place and its floor by Wi-Fi the next time. You find it in the settings.
+
 ## 0.6.3 (2026-12-27)
 
 - If you search for a place on another floor, the map switches to that floor.

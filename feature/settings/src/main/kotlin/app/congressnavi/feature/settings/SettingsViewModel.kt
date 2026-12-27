@@ -20,6 +20,8 @@ data class SettingsUiState(
     /** When c3nav last said that the places are up to date. */
     val confirmedAt: Instant? = null,
     val refresh: Refresh = Refresh.Idle,
+    /** How many places the phone recognises by itself. */
+    val learnedPlaces: Int = 0,
 )
 
 /** The state of the button that asks c3nav for new places. */
@@ -30,8 +32,8 @@ class SettingsViewModel(private val data: DataContainer) : ViewModel() {
     private val refresh = MutableStateFlow(Refresh.Idle)
 
     /** Null until the settings are read. */
-    val uiState: StateFlow<SettingsUiState?> = combine(data.settings.settings, data.places.data, refresh) { settings, places, refresh ->
-        SettingsUiState(settings, places.confirmedAt, refresh)
+    val uiState: StateFlow<SettingsUiState?> = combine(data.settings.settings, data.places.data, refresh, data.fingerprints.count) { settings, places, refresh, learned ->
+        SettingsUiState(settings, places.confirmedAt, refresh, learned)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Puts [category] on the button [index] of the start screen. If it is on another one, the two swap. */
@@ -54,6 +56,12 @@ class SettingsViewModel(private val data: DataContainer) : ViewModel() {
     fun setOnWheels(on: Boolean) = update { it.copy(onWheels = on) }
 
     fun setWifiPositioning(on: Boolean) = update { it.copy(wifiPositioning = on) }
+
+    fun setLearnsPlaces(on: Boolean) = update { it.copy(learnsPlaces = on) }
+
+    fun forgetLearnedPlaces() {
+        viewModelScope.launch { data.fingerprints.forget() }
+    }
 
     fun setSimpleFont(on: Boolean) = update { it.copy(simpleFont = on) }
 

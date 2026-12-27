@@ -9,6 +9,7 @@ import app.congressnavi.core.data.Located
 import app.congressnavi.core.data.Reachability
 import app.congressnavi.core.data.addRecent
 import app.congressnavi.core.data.toggleFavorite
+import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.Decision
 import app.congressnavi.core.model.Guidance
 import app.congressnavi.core.model.GuidanceSession
@@ -123,11 +124,17 @@ class MapViewModel(
     /** The position right after Wi-Fi corrected it. As long as it is the same, nobody walked. */
     private var locatedAt: Position? = null
 
+    /** What the phone last heard. */
+    private var lastHeard: Heard? = null
+    private var learning: Job? = null
+
     /** The visitor chose a position although the app knows that they are somewhere else. */
     private var insists = false
 
     /** Where the way on the card starts. */
     private var wayFrom: MapPoint? = null
+
+    private class Heard(val accessPoints: List<AccessPoint>, val at: Instant)
 
     private data class TimesFor(val point: MapPoint, val stepFree: Boolean, val speed: Double, val closed: Set<Int>, val places: List<Place>)
 
@@ -481,7 +488,10 @@ class MapViewModel(
             WifiScan.Busy -> return if (wifi.isLimited) Event.Kind.WifiThrottled else Event.Kind.WifiBusy
         }
         if (heard.isEmpty()) return Event.Kind.WifiNone
-        val fix = when (val answer = data.location.locate(heard)) {
+        lastHeard = Heard(heard, clock.now())
+        // Also asks c3nav where the phone knows better, so that a log can compare the two.
+        val answer = data.location.locate(heard)
+        val fix = recognise(heard) ?: when (answer) {
             is Located.Here -> answer.position
             Located.Unknown -> return Event.Kind.WifiUnknown
             Located.Failed -> return Event.Kind.WifiFailed
@@ -501,6 +511,22 @@ class MapViewModel(
         }
         (content?.sheet as? Sheet.Destination)?.takeIf { it.way == Way.NeedsStart }?.let(::show)
         return null
+    }
+
+    private val learnsPlaces: Boolean get() = content?.settings?.run { learnsPlaces && wifiPositioning == true } == true
+
+    private suspend fun recognise(heard: List<AccessPoint>): Position? = if (learnsPlaces) data.fingerprints.recognise(heard) else null
+
+    /** Remembers what the phone hears where the visitor says that they are. */
+    private fun learn(position: Position) {
+        learning?.cancel()
+        if (!learnsPlaces) return
+        learning = viewModelScope.launch {
+            val heard = lastHeard?.takeIf { clock.now() - it.at < STILL_HERE }?.accessPoints
+                ?: (wifi.scan(data.location.suggested) as? WifiScan.Heard)?.accessPoints
+            // Somebody who walked on meanwhile heard something of another place.
+            if (heard != null && positioning.position.value?.point == position.point) data.fingerprints.learn(position, heard)
+        }
     }
 
     /** Whether Android makes the app wait between two scans. Somebody can end that in the settings of Android. */
@@ -564,7 +590,9 @@ class MapViewModel(
         insists = content?.isAway == true || venueCheck?.isActive == true
         // An answer for the time before does not count any more.
         locating?.cancel()
-        place(Position(router.nearestStart(place.point) ?: place.point, if (place.kind == PlaceKind.Stage) IN_HALL_METRES else NEXT_TO_METRES))
+        val position = Position(router.nearestStart(place.point) ?: place.point, if (place.kind == PlaceKind.Stage) IN_HALL_METRES else NEXT_TO_METRES)
+        place(position)
+        learn(position)
         change { copy(search = null, level = place.point.level, event = event(Event.Kind.PositionSet)) }
         when {
             back != null -> show(back.copy(from = null))
@@ -925,6 +953,9 @@ class MapViewModel(
         const val MOST_QUERY = 60
         const val NEARBY = 8
         const val NEXT_TO_METRES = 4.0
+
+        /** Nobody gets far in that time. */
+        val STILL_HERE = 10.seconds
         const val IN_HALL_METRES = 12.0
         const val AFTER_CHANGE_METRES = 5.0
         const val CLOSE_METRES = 10.0

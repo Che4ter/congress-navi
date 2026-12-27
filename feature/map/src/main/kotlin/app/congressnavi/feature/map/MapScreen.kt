@@ -618,7 +618,8 @@ internal fun QuestionDialog(
     AlertDialog(
         onDismissRequest = onDismiss ?: { onAnswer(false) },
         title = { Text(title) },
-        text = { Text(text) },
+        // With a large font a long text needs more than there is.
+        text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton({ onAnswer(true) }) { Text(yes) } },
         dismissButton = { TextButton({ onAnswer(false) }) { Text(no) } },
     )
