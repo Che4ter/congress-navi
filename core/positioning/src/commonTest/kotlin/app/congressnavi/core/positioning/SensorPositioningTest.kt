@@ -171,6 +171,19 @@ class SensorPositioningTest {
         assertEquals(Level.First, positioning.position.value?.point?.level)
     }
 
+    /** Somebody who had the app closed for ten minutes may be anywhere, so the old position is no argument. */
+    @Test
+    fun correct_farAwayAfterALongPause_countsAtOnce() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        positioning.stop()
+        sensors.time += 10 * 60_000
+        positioning.start(grid, links)
+        val far = Position(MapPoint(80.0, 50.0, Level.First), 15.0)
+        assertTrue(positioning.correct(far, isAsked = false))
+        assertEquals(far, positioning.position.value)
+    }
+
     @Test
     fun correct_farAwayButAsked_countsAtOnce() {
         positioning.setPosition(start)

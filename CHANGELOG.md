@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When you open the app after a while in another place, it takes the position from Wi-Fi at once. Before it kept the old one.
+
 ## 0.9.0 (2026-12-27)
 
 - Give a saved spot a name of your own. The app suggests one, and the pencil in its card changes it later. The search finds it too.

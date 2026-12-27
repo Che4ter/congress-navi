@@ -45,6 +45,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     /** How many positions from Wi-Fi in a row cannot be true if the steps are right. */
     private var contradictions = 0
 
+    /** After a long pause the visitor may be anywhere, so the old position does not speak against a new one. */
+    private var isOutdated = false
+
     private class ChosenFloor(val before: Level, val level: Level, val at: Long, val whileClimbing: Boolean)
 
     override val position: StateFlow<Position?> = positionState.asStateFlow()
@@ -64,6 +67,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     override fun setPosition(position: Position) {
         rememberChosenFloor(position.point.level)
         contradictions = 0
+        isOutdated = false
         isByWifi = false
         positionState.value = position
         filter?.reset(position)
@@ -77,12 +81,13 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val filter = filter
         if (filter?.correct(fix) == true) {
             contradictions = 0
+            isOutdated = false
             positionSetAt = sensors.now()
             positionState.value = filter.estimate
         } else {
             // The floor is easy to get wrong through an open hall, and the air pressure knows it well.
             val enough = if (fix.point.level == positionState.value?.point?.level) 2 else 3
-            if (filter != null && !isAsked && ++contradictions < enough) return false
+            if (filter != null && !isAsked && !isOutdated && ++contradictions < enough) return false
             setPosition(fix)
         }
         isByWifi = true
@@ -117,6 +122,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             val vague = known.afterPause((stopped?.let { sensors.now() - it } ?: 0).milliseconds, wasWalking)
             filter = PositionFilter(grid, vague, random)
             positionState.value = vague
+            isOutdated = isOutdated || vague.accuracy >= MOST_VAGUE
         }
         stoppedAt = null
         countsStepsState.value = sensors.start(::onMeasurement)
