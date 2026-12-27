@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 (2026-12-27)
 
 - The app shows roughly where you are at once if Android heard the Wi-Fi of the congress shortly before. The exact search follows.
 - On the way it measures the distance to access points between two scans, so the position is right more often.
