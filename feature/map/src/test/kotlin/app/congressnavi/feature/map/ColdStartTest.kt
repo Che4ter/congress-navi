@@ -3,19 +3,20 @@ package app.congressnavi.feature.map
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.testing.FakePositioning
+import app.congressnavi.core.testing.FakeVenue
+import kotlin.time.Clock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import kotlin.time.Clock
 
 /** Runs on the main thread of Android, which goes on at once where the test dispatchers wait for their turn. */
 @RunWith(RobolectricTestRunner::class)
 class ColdStartTest {
     private fun openAtStart(saved: SavedStateHandle): Sheet.Destination {
-        val viewModel = MapViewModel(RealMap.container(), FakePositioning(), Clock.System, saved)
+        val viewModel = MapViewModel(RealMap.container(), FakePositioning(), FakeVenue(), Clock.System, saved)
         viewModel.openLink("https://40c3.c3nav.de/r/1674/uptime-bar/")
         val deadline = System.nanoTime() + 20_000_000_000
         while (System.nanoTime() < deadline) {

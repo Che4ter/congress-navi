@@ -61,7 +61,7 @@ internal fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
             val spoken = (where + stringResource(R.string.position_accuracy_spoken, metres)).joinToString(", ")
             Text(
                 text = if (position == null) {
-                    stringResource(R.string.position_ask_hint)
+                    stringResource(if (content.isAway) R.string.position_away else R.string.position_ask_hint)
                 } else {
                     (where + stringResource(R.string.position_accuracy, metres)).joinToString(", ")
                 },

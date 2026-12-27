@@ -17,6 +17,7 @@ import app.congressnavi.core.testing.FakeDataContainer
 import app.congressnavi.core.testing.FakePlaceRepository
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
+import app.congressnavi.core.testing.FakeVenue
 import app.congressnavi.core.testing.TestBuilding
 import app.congressnavi.core.testing.TestBuilding.point
 import kotlin.time.Clock
@@ -45,6 +46,7 @@ import org.junit.Test
 class MapViewModelTest {
     private val main = StandardTestDispatcher()
     private val positioning = FakePositioning()
+    private val venue = FakeVenue()
     private var now = Instant.parse("2026-12-27T13:37:00Z")
     private val clock = object : Clock {
         override fun now() = now
@@ -69,7 +71,7 @@ class MapViewModelTest {
     private fun TestScope.viewModel(
         data: FakeDataContainer = FakeDataContainer(),
         saved: SavedStateHandle = SavedStateHandle(),
-    ) = MapViewModel(data, positioning, clock, saved, main).also { runCurrent() }
+    ) = MapViewModel(data, positioning, venue, clock, saved, main).also { runCurrent() }
 
     private val MapViewModel.content get() = uiState.value as MapUiState.Content
     private val MapViewModel.destination get() = content.sheet as Sheet.Destination
@@ -137,6 +139,59 @@ class MapViewModelTest {
         runCurrent()
         assertEquals(bar, viewModel.destination.place)
         assertEquals(Way.NeedsStart, viewModel.destination.way)
+    }
+
+    @Test
+    fun venue_away_forgetsThePositionAndSaysSo() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.choose(bar)
+        runCurrent()
+        venue.away = true
+        viewModel.onVisible()
+        runCurrent()
+        assertNull(viewModel.content.position)
+        assertTrue(viewModel.content.isAway)
+        assertEquals(Event.Kind.Away, viewModel.content.event?.kind)
+        assertEquals(Way.NeedsStart, viewModel.destination.way)
+    }
+
+    /** Somebody at home may still want to know how far it is from the stage to the bar. */
+    @Test
+    fun venue_awayButChosenAgain_keepsThePosition() = runTest(main) {
+        venue.away = true
+        val viewModel = viewModel()
+        viewModel.onVisible()
+        runCurrent()
+        viewModel.standAt(corner)
+        viewModel.onHidden()
+        viewModel.onVisible()
+        runCurrent()
+        assertNotNull(viewModel.content.position)
+    }
+
+    @Test
+    fun venue_chosenWhileAndroidStillLooks_keepsThePosition() = runTest(main) {
+        venue.away = true
+        venue.delayMillis = 5_000
+        val viewModel = viewModel()
+        viewModel.onVisible()
+        runCurrent()
+        viewModel.standAt(corner)
+        advanceTimeBy(6_000)
+        runCurrent()
+        assertTrue(viewModel.content.isAway)
+        assertNotNull(viewModel.content.position)
+    }
+
+    @Test
+    fun venue_awayWhileNavigating_goesOn() = runTest(main) {
+        val viewModel = navigateTo(bar)
+        venue.away = true
+        viewModel.onVisible()
+        runCurrent()
+        assertTrue(viewModel.content.sheet is Sheet.Navigation)
+        assertNotNull(viewModel.content.position)
     }
 
     @Test
@@ -413,7 +468,7 @@ class MapViewModelTest {
     @Test
     fun visible_whileLoading_refreshesAndListens() = runTest(main) {
         val data = FakeDataContainer()
-        val viewModel = MapViewModel(data, positioning, clock, SavedStateHandle(), main)
+        val viewModel = MapViewModel(data, positioning, venue, clock, SavedStateHandle(), main)
         viewModel.onVisible()
         runCurrent()
         assertTrue(positioning.running)

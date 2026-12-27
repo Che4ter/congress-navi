@@ -30,5 +30,8 @@
     <string name="settings_on_wheels_hint">De app telt dan geen stappen. Onderweg tik je op ‘%1$s’.</string>
     <string name="settings_simple_font">Eenvoudig lettertype</string>
     <string name="settings_turns_along">Kaart onderweg met mij meedraaien</string>
+    <string name="settings_venue_explain">Bij het openen kan de app controleren of je op het congres bent. Zo niet, dan vergeet ze je locatie. De geschatte locatie is genoeg.</string>
+    <string name="settings_venue_allowed">Bij het openen controleert de app met je geschatte locatie of je op het congres bent. Zo niet, dan vergeet ze je locatie.</string>
+    <string name="settings_venue_allow">Locatie toestaan</string>
     <string name="settings_position_shared">De app Taktfahrplan mag je laatste locatie en je looptempo lezen. Andere apps kunnen dat niet.</string>
 </resources>

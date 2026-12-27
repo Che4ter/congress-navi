@@ -26,6 +26,8 @@ sealed interface MapUiState {
         val position: Position? = null,
         /** The closest place with a name, to say where the visitor is. */
         val nearby: Place? = null,
+        /** The phone is surely not at the congress. */
+        val isAway: Boolean = false,
         /** Walking time in seconds by place. Places without a known way are missing. */
         val seconds: Map<Int, Double> = emptyMap(),
         val sheet: Sheet = Sheet.Home,
@@ -151,5 +153,5 @@ data class Focus(val id: Int, val points: List<MapPoint>)
 
 /** Something that happens once, with a short text or a vibration. */
 data class Event(val id: Int, val kind: Kind) {
-    enum class Kind { PositionSet, Rerouted, Aligned, Arrived, ClosedNextOne, ClosedAfterAll, NotChecked, UnknownPlace, StepsDenied }
+    enum class Kind { PositionSet, Rerouted, Aligned, Arrived, ClosedNextOne, ClosedAfterAll, NotChecked, UnknownPlace, StepsDenied, Away }
 }

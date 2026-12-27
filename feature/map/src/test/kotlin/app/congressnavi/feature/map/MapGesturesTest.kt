@@ -29,6 +29,7 @@ import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
+import app.congressnavi.core.testing.FakeVenue
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -54,7 +55,7 @@ class MapGesturesTest {
 
     @Before
     fun showCard() {
-        viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
+        viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, FakeVenue(), Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             CongressTheme { MapScreen(viewModel, onSettings = {}, drawing = Dispatchers.Unconfined) }

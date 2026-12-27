@@ -64,6 +64,8 @@
     <string name="position_title">Wat is er naast je?</string>
     <string name="position_explain">Zoek een assembly, een zaal of een wc die je ziet of kent. Je locatie blijft op je telefoon.</string>
     <string name="position_other">Iets anders</string>
+    <string name="position_away">Je bent niet op het congres.</string>
+    <string name="message_away">Je bent niet op het congres. Je locatie is gewist.</string>
     <string name="position_forget">Ik ben er niet</string>
     <string name="position_share">Locatie delen</string>
     <string name="navigation_arrival">om %1$s</string>

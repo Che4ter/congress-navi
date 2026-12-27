@@ -37,7 +37,7 @@ internal fun AppNavigation(container: AppContainer, link: String?, onLinkTaken: 
         entryProvider = entryProvider {
             entry<MapKey> {
                 val viewModel = viewModel {
-                    MapViewModel(container.data, container.positioning, container.clock, createSavedStateHandle())
+                    MapViewModel(container.data, container.positioning, container.venue, container.clock, createSavedStateHandle())
                 }
                 LaunchedEffect(link) {
                     if (link == null) return@LaunchedEffect

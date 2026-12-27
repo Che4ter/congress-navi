@@ -9,7 +9,7 @@ Aufbau, Module und Entscheide stehen im [Design](docs/superpowers/specs/2026-12-
 ## Regeln
 
 - Abhängigkeiten zeigen nur nach unten (UI, data und positioning, model). Kein Feature hängt von einem anderen Feature ab.
-- Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt. Er steht in keiner Anfrage und in keinem Log. Auf dem Handy liest ihn nur Taktfahrplan über den `PositionProvider`.
+- Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt. Er steht in keiner Anfrage und in keinem Log. Auf dem Handy liest ihn nur Taktfahrplan über den `PositionProvider`. Der Standort von Android dient nur der Frage, ob jemand am Kongress ist, und wird nie gespeichert.
 - c3nav wird geschont. Anfragen gibt es nur beim Öffnen der App (höchstens alle 15 Minuten), bei «Jetzt abgleichen» und bei «Los». Es gibt keine automatischen Wiederholungen.
 - Versionen stehen nur in `gradle/libs.versions.toml`. Neue Plugins zusätzlich in `build.gradle.kts` mit `apply false` eintragen, sonst laden Module sie doppelt.
 - Farben, Schriften und Icons kommen aus `:core:designsystem`. Rohe Farbwerte stehen nur dort.
@@ -39,4 +39,5 @@ Aufbau, Module und Entscheide stehen im [Design](docs/superpowers/specs/2026-12-
 - Compose-Tests brauchen die Regeln aus `androidx.compose.ui.test.junit4.v2`. Die alten sind deprecated und brechen den Build.
 - In `:app` ersetzt `TestApplication` die echte Application (`app/src/test/resources/robolectric.properties`).
 - Ein Screenshot ändert sich nur mit Absicht. Danach das Modul mit `recordRoborazziDebug` neu aufnehmen und das Bild ansehen.
+- Was man in der App merkt, kommt auf Englisch und kurz in `CHANGELOG.md`. Signieren und Releases stehen in [building.md](docs/building.md). Signiert wird nur in GitHub Actions, Keys und Passwörter kommen nie ins Repo oder in einen Log.
 - Die Karte neu bauen geht mit `tools/map`, siehe [Anleitung](tools/map/README.md).

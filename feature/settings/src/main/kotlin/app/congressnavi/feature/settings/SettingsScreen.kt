@@ -70,21 +70,8 @@ import java.text.DateFormat
 fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    fun mayCountSteps() = context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
-    var countsSteps by remember { mutableStateOf(mayCountSteps()) }
-    val activity = LocalActivity.current
-    val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-        countsSteps = isGranted
-        // Android does not ask a third time, so only its settings help then.
-        if (!isGranted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION) == false) {
-            context.openAppSettings(ACTION_APPLICATION_DETAILS_SETTINGS)
-        }
-    }
-    // The visitor may come back from the settings of Android.
-    LifecycleResumeEffect(Unit) {
-        countsSteps = mayCountSteps()
-        onPauseOrDispose {}
-    }
+    val steps = rememberPermission(Manifest.permission.ACTIVITY_RECOGNITION)
+    val location = rememberPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
     Column(
         modifier
             .fillMaxSize()
@@ -123,10 +110,12 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
 
             Section(R.string.settings_position)
             Hint(stringResource(R.string.settings_position_explain, stringResource(DesignR.string.common_wrong_position)))
-            if (!countsSteps) {
+            if (!steps.isGranted) {
                 Hint(stringResource(R.string.settings_steps_denied, stringResource(DesignR.string.common_next)))
-                FramedButton(stringResource(R.string.settings_steps_allow), { askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) })
+                FramedButton(stringResource(R.string.settings_steps_allow), steps.ask)
             }
+            Hint(stringResource(if (location.isGranted) R.string.settings_venue_allowed else R.string.settings_venue_explain))
+            if (!location.isGranted) FramedButton(stringResource(R.string.settings_venue_allow), location.ask)
             Hint(stringResource(R.string.settings_position_shared))
 
             Section(R.string.settings_links)
@@ -154,6 +143,27 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
             Hint(stringResource(R.string.settings_licences))
         }
     }
+}
+
+private class Permission(val isGranted: Boolean, val ask: () -> Unit)
+
+@Composable
+private fun rememberPermission(name: String): Permission {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    fun isAllowed() = context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
+    var isGranted by remember { mutableStateOf(isAllowed()) }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        isGranted = it
+        // Android does not ask a third time, so only its settings help then.
+        if (!it && activity?.shouldShowRequestPermissionRationale(name) == false) context.openAppSettings(ACTION_APPLICATION_DETAILS_SETTINGS)
+    }
+    // The visitor may come back from the settings of Android.
+    LifecycleResumeEffect(Unit) {
+        isGranted = isAllowed()
+        onPauseOrDispose {}
+    }
+    return Permission(isGranted) { request.launch(name) }
 }
 
 /** The four buttons as they are on the start screen. A tap picks one, a second tap below gives it a new category. */

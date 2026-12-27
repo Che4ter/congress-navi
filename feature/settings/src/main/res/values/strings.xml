@@ -30,5 +30,8 @@
     <string name="settings_on_wheels_hint">The app then counts no steps. On the way you tap “%1$s”.</string>
     <string name="settings_simple_font">Simple font</string>
     <string name="settings_turns_along">Turn the map with me on the way</string>
+    <string name="settings_venue_explain">When you open it, the app can check whether you are at the congress. If not, it forgets your position. The approximate location is enough.</string>
+    <string name="settings_venue_allowed">When you open it, the app checks with your approximate location whether you are at the congress. If not, it forgets your position.</string>
+    <string name="settings_venue_allow">Allow location</string>
     <string name="settings_position_shared">The app Taktfahrplan may read your last position and your walking speed. No other app can.</string>
 </resources>
