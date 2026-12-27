@@ -19,3 +19,4 @@ keystore.properties
 
 # Agent work files
 .superpowers/
+__pycache__/
