@@ -72,11 +72,11 @@ public class FloorDetector {
         const val WEATHER_SECONDS = 60.0
         const val SAME_FLOOR = 1.2
         const val ONE_FLOOR = 2.3
-        const val WINDOW_MILLIS = 3_000L
+        const val WINDOW_MILLIS = 2_000L
         const val SAMPLE_MILLIS = 200L
 
         /** An escalator makes twice as much in the same time. */
-        const val STEADY_METRES = 0.4
+        const val STEADY_METRES = 0.25
         const val SETTLED_MILLIS = 10_000L
     }
 }

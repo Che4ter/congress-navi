@@ -40,6 +40,7 @@ class WalkTest {
 
     private inner class Phone(val hasBarometer: Boolean) : MotionSensors {
         private var report: (Measurement) -> Unit = {}
+        private val noise = Random(7)
 
         override fun start(onMeasurement: (Measurement) -> Unit): Boolean {
             report = onMeasurement
@@ -57,7 +58,9 @@ class WalkTest {
             val north = bearing + 36.92 + 4
             report(Measurement.Turn(north))
             report(Measurement.Compass(north, 49.0, 49.0))
-            if (hasBarometer) report(Measurement.Pressure(1013.25 * (1 - altitude / 44330).pow(5.255)))
+            // Real sensors tremble by about a decimetre.
+            val felt = altitude + noise.nextDouble(-0.2, 0.2)
+            if (hasBarometer) report(Measurement.Pressure(1013.25 * (1 - felt / 44330).pow(5.255)))
         }
 
         fun step() = report(Measurement.Step)
@@ -172,7 +175,7 @@ class WalkTest {
     }
 
     private companion object {
-        const val WALKS = 8
+        const val WALKS = 16
         const val STEP = 0.7
         const val STEP_MILLIS = 550
     }

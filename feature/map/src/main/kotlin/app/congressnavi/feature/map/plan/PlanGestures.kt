@@ -31,7 +31,9 @@ internal suspend fun PointerInputScope.planGestures(state: MapCameraState, onMov
         while (true) {
             val event = awaitPointerEvent()
             val pressed = event.changes.count { it.pressed }
-            if (pressed == 0 || event.changes.any { it.isConsumed }) break
+            // The system took over, for example for its back gesture, so this was no tap.
+            if (event.changes.any { it.isConsumed }) return@awaitEachGesture
+            if (pressed == 0) break
             fingers = maxOf(fingers, pressed)
             val pan = event.calculatePan()
             val turn = event.calculateRotation()

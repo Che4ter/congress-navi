@@ -139,10 +139,10 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 |---|---|
 | Korrektur von Hand | «Stimmt nicht» zeigt die nächsten Orte. Ein Tipp setzt die Position. Funktioniert ohne Netz und ohne WLAN-Ortung. |
 | Schritte und Richtung | Schrittdetektor, bis 2 s verzögert. Bewegung zwischen zwei Fixes. Der Filter kennt die Route nicht, siehe «Falsch gelaufen». |
-| Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat |
+| Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat. Ein Etagenwechsel zählt erst, wenn die Höhe 2 s ruhig bleibt, weil die Sensoren um einige Dezimeter zittern. Solange sie sich ändert, bewegt sich der Standort nicht waagrecht. |
 | WLAN-Scan | absoluter Fix über `POST /positioning/locate/`. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. |
 | WLAN RTT | Distanz zu Access Points, falls Handy und Access Point es können. c3nav nimmt `distance` entgegen. |
-| Filter | verwirft Sprünge, die niemand laufen kann, und mittelt den Rest. Der Kreis wächst mit jedem Schritt ohne Fix. In der Simulation (80 Wege, Kompass bis rund 12 Grad und Schritte bis rund 25% falsch) liegt der Fehler im Median bei 4 m und in 90% der Fälle unter 13 m. |
+| Filter | verwirft Sprünge, die niemand laufen kann, und mittelt den Rest. Der Kreis wächst mit jedem Schritt ohne Fix. Treppen und Rolltreppen gelten für ihn als begehbar, sonst liefe er dort in eine Wand. In der Simulation (80 Wege, Kompass bis rund 12 Grad und Schritte bis rund 25% falsch) liegt der Fehler im Median bei 4 m und in 90% der Fälle unter 13 m. |
 
 **Stand der Schnittstelle am 26.12.**
 - Leere Messung ergibt HTTP 200 ohne Position. Ein erfundener Access Point ergibt HTTP 500, ebenso `/positioning/locate-test/`. Ob echte Access Points funktionieren, ist nicht geprüft.
@@ -185,7 +185,7 @@ Drei Fragen muss der Screen ohne Nachdenken beantworten. Wohin drehe ich mich, w
 - Findet die App von hier keinen Weg, fragt sie ebenfalls. Dann ist eher der Standort falsch.
 - Der neue Weg kommt aus dem lokalen Routing, ohne Anfrage an c3nav. Die App vibriert und zeigt «Neuer Weg ab hier».
 - Läuft man auf der Route zurück, kommt «Dreh dich um» statt eines neuen Wegs.
-- **Etagenwechsel:** Bei Treppe, Rolltreppe und Aufzug steht in der gelben Box ein Knopf, zum Beispiel «Bin im 1. OG». Er setzt den Standort ans Ende der Verbindung. Mit Luftdrucksensor geschieht das von selbst, der Knopf bleibt. Er erscheint schon in der Nähe der Treppe, und ein gemeldeter Etagenwechsel gilt bis 40 m davor, weil Schritte nie genau sind. Tippt man schon auf der Rolltreppe, zählt der Luftdrucksensor dieselbe Etage nicht noch einmal.
+- **Etagenwechsel:** Bei Treppe, Rolltreppe und Aufzug steht in der gelben Box ein Knopf, zum Beispiel «Bin im 1. OG». Er setzt den Standort ans Ende der Verbindung. Ein paar Stufen innerhalb einer Etage sind kein eigener Schritt. Mit Luftdrucksensor geschieht das von selbst, der Knopf bleibt. Er erscheint schon in der Nähe der Treppe, und ein gemeldeter Etagenwechsel gilt bis 40 m davor, weil Schritte nie genau sind. Tippt man schon auf der Rolltreppe, zählt der Luftdrucksensor dieselbe Etage nicht noch einmal.
 - Ohne Schrittsensor, ohne Berechtigung oder ohne brauchbaren Kompass heisst der Knopf auf jeder Etappe «Weiter».
 - Auf den letzten Metern gibt es «Ich bin da», weil man das Ziel sieht, bevor die App sicher ist.
 - Höchstens eine Neuberechnung alle 10 s. Danach bietet die App «Ich bin woanders» an, weil dann eher die Ortung falsch ist als der Weg.
@@ -255,7 +255,7 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 | Kartenpaket | liegt in der APK, die App lädt keine Kacheln. Vor einer öffentlichen Verteilung braucht es das Einverständnis von c3nav. |
 | Route | höchstens eine Prüfung pro Ziel, Optionen und Kartenversion. Alles andere rechnet das Handy. |
 | Ortung | nur im Vordergrund und nur in Bewegung, höchstens alle 30 s |
-| Fehler | Backoff pro Endpunkt, weil `locate` auf unbekannte Access Points mit 500 antwortet. Ein abgelaufener Gast-Key (401, 403) wird einmal erneuert. Bei 429 und 5xx warten mit Backoff und Zufall, `Retry-After` beachten. Keine parallelen Wiederholungen. |
+| Fehler | Backoff pro Endpunkt, weil `locate` auf unbekannte Access Points mit 500 antwortet. Ein abgelaufener Gast-Key (401, 403) wird einmal erneuert. Bei 429 und 5xx warten mit Backoff und Zufall, `Retry-After` beachten, auch nach einem Neustart der App. Nur «Unreachable location.» und «No route found.» heissen, dass ein Ort zu ist. Alles andere ist keine Antwort. Keine parallelen Wiederholungen. |
 
 ## Verbindung mit Taktfahrplan
 
@@ -283,7 +283,7 @@ c3nav sieht Anfragen für die Ortsliste und die Prüfung von Zielen, bei eingesc
 ## Accessibility, Layout, Tests
 
 - Jeder Flow geht ohne Karte. Suche, Ortsdetail und die Etappenliste sind für TalkBack vollständig.
-- Compact zuerst. Ab Medium steht das Sheet neben der Karte.
+- Compact zuerst. Ab 840 dp Breite, im Querformat ab 600 dp, steht das Sheet neben der Karte. Schmaler bliebe für die Karte zu wenig Platz.
 - Kartengeometrie, Router, Führung, Link-Parser, Suche und Etappen als JVM-Tests gegen echte Antworten. Screens mit Roborazzi hell, dunkel, breit und mit Schrift 200%.
 - Drehen, Pinch-Gefühl, Vibration und Ortung lassen sich nur auf einem echten Gerät prüfen.
 

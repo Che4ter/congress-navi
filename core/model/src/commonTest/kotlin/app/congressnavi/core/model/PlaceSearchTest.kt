@@ -13,7 +13,7 @@ class PlaceSearchTest {
         place("Küche für alle", PlaceKind.Food, grid = "12K"),
     )
 
-    private fun search(query: String) = searchPlaces(places, query) { it.point.x }.map { it.name.de }
+    private fun search(query: String) = PlaceIndex(places).search(query) { it.point.x }.map { it.name.de }
 
     @Test
     fun search_bar_listsBarsFirst() =

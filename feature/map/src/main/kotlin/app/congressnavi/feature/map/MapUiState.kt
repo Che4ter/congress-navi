@@ -131,8 +131,8 @@ data class Search(
     val thenCategory: PlaceCategory? = null,
 )
 
-/** The new target of a link, by its name if the app knows it. */
-data class OtherTarget(val link: String, val place: Place?)
+/** The new target of a link. */
+data class OtherTarget(val link: String, val place: Place)
 
 /** Where the map should look. Each new [id] moves it once. */
 data class Focus(val id: Int, val points: List<MapPoint>)

@@ -7,7 +7,7 @@ import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Router
 import app.congressnavi.core.model.Zone
 import app.congressnavi.core.model.placesOf
-import app.congressnavi.core.model.searchPlaces
+import app.congressnavi.core.model.PlaceIndex
 import kotlinx.serialization.Serializable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,8 +43,16 @@ class MapPackTest {
 
     @Test
     fun search_bar_listsRealBarsFirst() {
-        val found = searchPlaces(places, "bar") { it.point.planDistanceTo(start) }.take(6)
+        val found = PlaceIndex(places).search("bar") { it.point.planDistanceTo(start) }.take(6)
         assertTrue(found.all { it.kind == PlaceKind.Bar }, "${found.map { it.name.de }}")
+    }
+
+    @Test
+    fun search_hall_listsTheHallFirst() {
+        for (hall in listOf("A1", "b2", "Halle A1", "hall b2")) {
+            val first = PlaceIndex(places).search(hall) { null }.first()
+            assertEquals(PlaceKind.Building, first.kind, "$hall: ${first.name.de}")
+        }
     }
 
     @Test

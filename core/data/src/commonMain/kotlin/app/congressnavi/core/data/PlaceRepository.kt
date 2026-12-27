@@ -26,6 +26,7 @@ import okio.Path
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** All places and how fresh they are. */
@@ -48,7 +49,10 @@ public interface PlaceRepository {
     /** Reads the places from the device. */
     public suspend fun load()
 
-    /** Asks c3nav for a newer version, at most every 15 minutes, or every minute if somebody asked for it with [force]. */
+    /**
+     * Asks c3nav for a newer version, at most every 15 minutes, or every minute if somebody asked for it with [force].
+     * In between the last result counts.
+     */
     public suspend fun refresh(force: Boolean = false): RefreshResult
 }
 
@@ -65,6 +69,7 @@ internal class C3navPlaceRepository(
     private val state = MutableStateFlow(PlaceData())
     private val lock = Mutex()
     private var askedAt: Instant? = null
+    private var hasFailed = false
 
     /** A version whose places are unusable. Loading them again and again would not help. */
     private var brokenVersion: String? = null
@@ -81,11 +86,18 @@ internal class C3navPlaceRepository(
         state.value = data.copy(confirmedAt = confirmed)
     }
 
-    override suspend fun refresh(force: Boolean): RefreshResult = lock.withLock {
+    override suspend fun refresh(force: Boolean): RefreshResult = lock.withLock { refreshLocked(force) }
+
+    private suspend fun refreshLocked(force: Boolean): RefreshResult {
         loadLocked()
         val now = clock.now()
-        if (askedAt?.let { now - it < if (force) SHORT_PAUSE else PAUSE } == true) return RefreshResult.Unchanged
+        val pause = if (!force) PAUSE else if (hasFailed) RETRY_PAUSE else SHORT_PAUSE
+        if (askedAt?.let { now - it < pause } == true) return if (hasFailed) RefreshResult.Failed else RefreshResult.Unchanged
         askedAt = now
+        return ask(now, force).also { hasFailed = it == RefreshResult.Failed }
+    }
+
+    private suspend fun ask(now: Instant, force: Boolean): RefreshResult {
         try {
             val version = client.mapVersion()
             if (version == state.value.version) {
@@ -103,13 +115,13 @@ internal class C3navPlaceRepository(
             brokenVersion = null
             state.value = PlaceData(places, version, now)
             storeConfirmation(version, now)
-            RefreshResult.Updated
+            return RefreshResult.Updated
         } catch (_: C3navException) {
             brokenVersion = null
-            RefreshResult.Failed
+            return RefreshResult.Failed
         } catch (_: IllegalArgumentException) {
             // The answer was no list of places. Better keep the old ones.
-            RefreshResult.Failed
+            return RefreshResult.Failed
         }
     }
 
@@ -169,6 +181,9 @@ internal class C3navPlaceRepository(
         val CONFIRMED = stringPreferencesKey("places_confirmed")
         val PAUSE = 15.minutes
         val SHORT_PAUSE = 1.minutes
+
+        /** For somebody who just got back into the network. An overloaded server has its own pause, see Pauses. */
+        val RETRY_PAUSE = 10.seconds
 
         /** Far below the real number, but enough to notice an empty or cut answer. */
         const val FEWEST_PLACES = 100

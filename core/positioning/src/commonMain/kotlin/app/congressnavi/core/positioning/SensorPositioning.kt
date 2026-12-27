@@ -28,6 +28,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     /** The last floor that the visitor chose, as long as the air pressure may still report the same change. */
     private var chosen: ChosenFloor? = null
 
+    /** When the first step on the current stairs was. */
+    private var climbingSince: Long? = null
+
     private class ChosenFloor(val before: Level, val level: Level, val at: Long, val whileClimbing: Boolean)
 
     override val position: StateFlow<Position?> = positionState.asStateFlow()
@@ -95,17 +98,24 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     private fun onStep(now: Long) {
         val filter = filter ?: return
-        // Somebody who already said to be upstairs, but is still on the way, does not get further by these steps.
-        if (floors.isClimbing && chosen?.let { now - it.at < RIDE_MILLIS } == true) return
+        if (!floors.isClimbing) climbingSince = null
+        val isOnStairs = floors.isClimbing && now - (climbingSince ?: now.also { climbingSince = it }) < RIDE_MILLIS
         val heading = headings.heading(now)
-        if (heading != null) {
-            filter.step(heading, STEP_METRES)
-        } else {
+        when {
+            // Somebody who already said to be upstairs, but is still on the way, does not get further by these steps.
+            isOnStairs && chosen?.let { now - it.at < RIDE_MILLIS } == true -> return
+            // Stairs are not on the grid of a floor, so there these steps would only lead into a wall.
+            isOnStairs -> filter.blur(STEP_METRES / 2)
+            heading != null -> filter.step(heading, STEP_METRES)
             // Walking somewhere unknown makes the circle grow around the same spot.
-            val before = filter.estimate
-            filter.reset(before.copy(accuracy = minOf(before.accuracy + STEP_METRES, MOST_VAGUE)))
+            else -> filter.blur(STEP_METRES)
         }
         positionState.value = filter.estimate
+    }
+
+    private fun PositionFilter.blur(metres: Double) {
+        val before = estimate
+        reset(before.copy(accuracy = minOf(before.accuracy + metres, MOST_VAGUE)))
     }
 
     private fun rememberChosenFloor(level: Level) {

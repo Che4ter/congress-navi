@@ -17,7 +17,7 @@ import kotlin.time.Instant
 /** What the settings show. */
 data class SettingsUiState(
     val settings: Settings,
-    /** When c3nav last said that the places are up to date, since the start of the app. */
+    /** When c3nav last said that the places are up to date. */
     val confirmedAt: Instant? = null,
     val refresh: Refresh = Refresh.Idle,
 )

@@ -27,7 +27,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -67,12 +70,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -162,6 +168,19 @@ private fun Content(
     val turns = turnsAlong && hasCompass
     val shown = remember { ShownLabels() }
 
+    // Whatever the visitor looked at before, the way begins with them in the middle.
+    LaunchedEffect(navigation != null) { if (navigation != null) isMoved = false }
+    val hasCard = content.sheet is Sheet.Destination
+    LaunchedEffect(hasCard) {
+        while (hasCard) {
+            delay(ARRIVAL_MILLIS)
+            viewModel.refreshArrival()
+        }
+    }
+    val message = rememberMessage(content.event)
+    // The search covers everything, also for a screen reader.
+    val below = if (content.search != null) Modifier.clearAndSetSemantics {} else Modifier
+
     CameraMoves(content, camera, heading, isFollowing = navigation != null && !isMoved, turns = turns, onFocus = { isMoved = false })
     ScreenEvents(content.event, keepsOn = navigation != null)
     // On the way the back button leaves the app, so that nobody ends the navigation by accident.
@@ -191,6 +210,7 @@ private fun Content(
             drawing = drawing,
             modifier = Modifier
                 .fillMaxSize()
+                .then(below)
                 .onGloballyPositioned { map = it }
                 .pointerInput(camera) {
                     planGestures(camera, onMove = { isMoved = true }) { tap ->
@@ -207,13 +227,16 @@ private fun Content(
         )
 
         val sheetWidth = 380.dp
-        val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+        // Without the keyboard, so that the map does not jump when the search closes.
+        val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        val sides = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
         TopBoxes(
             content = content,
             camera = camera,
             heading = heading,
             viewModel = viewModel,
-            modifier = Modifier
+            message = message.takeIf { content.search == null },
+            modifier = below
                 .align(Alignment.TopEnd)
                 .then(if (isWide) Modifier.width(maxWidth - sheetWidth) else Modifier.fillMaxWidth())
                 .windowInsetsPadding(sides)
@@ -227,6 +250,7 @@ private fun Content(
             isTurned = isTurned,
             turnsAlong = turns,
             camera = camera,
+            maxHeight = (if (isWide || sheet == null) maxHeight else with(density) { sheet.top.toDp() }) - bars.asPaddingValues().calculateTopPadding() - 24.dp,
             onLevel = {
                 viewModel.showLevel(it)
                 isMoved = true
@@ -240,9 +264,9 @@ private fun Content(
                     if (navigation == null) camera.animateTo(camera.at(position.point, maxOf(camera.zoom, 6.0)))
                 }
             },
-            modifier = Modifier
+            modifier = below
                 .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + if (isWide) WindowInsetsSides.Bottom else WindowInsetsSides.End))
+                .windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal + if (isWide) WindowInsetsSides.Bottom else WindowInsetsSides.End))
                 .offset { IntOffset(0, if (isWide || sheet == null) 0 else (sheet.top - sizePx.height).roundToInt()) }
                 .padding(12.dp)
                 .covers(Part.Side),
@@ -252,20 +276,21 @@ private fun Content(
             viewModel = viewModel,
             onEditQuick = onEditQuick,
             modifier = if (isWide) {
-                Modifier.align(Alignment.TopStart).width(sheetWidth).fillMaxHeight().covers(Part.Sheet)
+                below.align(Alignment.TopStart).width(sheetWidth).fillMaxHeight().covers(Part.Sheet)
             } else {
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f).covers(Part.Sheet)
+                below.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f).covers(Part.Sheet)
             },
             insets = if (isWide) {
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+                bars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
             } else {
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             },
         )
         content.search?.let { search ->
             SearchScreen(
                 content = content,
                 search = search,
+                message = message,
                 onQuery = viewModel::search,
                 onChoose = viewModel::choose,
                 onCategory = viewModel::openCategory,
@@ -399,6 +424,7 @@ private fun TopBoxes(
     camera: MapCameraState,
     heading: State<Double?>,
     viewModel: MapViewModel,
+    message: Int?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -417,13 +443,22 @@ private fun TopBoxes(
             )
             else -> Unit
         }
-        Message(content.event)
+        if (message != null) Message(message)
     }
 }
 
 @Composable
 private fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
     val position = content.position
+    val isLarge = LocalDensity.current.fontScale > 1.3f
+    val wrong = @Composable {
+        Text(
+            text = stringResource(R.string.position_wrong),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            textDecoration = TextDecoration.Underline,
+        )
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -439,7 +474,7 @@ private fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
             Text(
                 text = if (position == null) stringResource(R.string.position_ask) else content.nearby?.name?.text() ?: stringResource(R.string.position_known),
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
+                maxLines = if (isLarge) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -454,23 +489,18 @@ private fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
+                maxLines = if (isLarge) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (position != null && isLarge) wrong()
         }
-        if (position != null) {
-            Text(
-                text = stringResource(R.string.position_wrong),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-                textDecoration = TextDecoration.Underline,
-            )
-        }
+        if (position != null && !isLarge) wrong()
     }
 }
 
+/** The text of the last [event] as long as it is new. */
 @Composable
-private fun Message(event: Event?) {
+private fun rememberMessage(event: Event?): Int? {
     var seen by rememberSaveable { mutableIntStateOf(0) }
     // An event without a text leaves the current message alone.
     var shown by remember { mutableStateOf<Event?>(null) }
@@ -483,10 +513,14 @@ private fun Message(event: Event?) {
         delay(MESSAGE_MILLIS)
         shown = null
     }
-    val text = shown?.kind?.message ?: return
+    return shown?.kind?.message
+}
+
+@Composable
+internal fun Message(text: Int, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(text),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.inverseSurface)
             .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -508,6 +542,7 @@ private val Event.Kind.message: Int?
     }
 
 private const val MESSAGE_MILLIS = 4_000L
+private const val ARRIVAL_MILLIS = 20_000L
 
 /** Names, floors, direction and the way back to the visitor. */
 @Composable
@@ -517,6 +552,7 @@ private fun SideButtons(
     isTurned: Boolean,
     turnsAlong: Boolean,
     camera: MapCameraState,
+    maxHeight: Dp,
     onLevel: (Level) -> Unit,
     onNames: () -> Unit,
     onTurn: () -> Unit,
@@ -524,13 +560,26 @@ private fun SideButtons(
     modifier: Modifier = Modifier,
 ) {
     val isNavigating = content.sheet is Sheet.Navigation
+    var picksLevel by rememberSaveable { mutableStateOf(false) }
+    if (picksLevel) {
+        // All floors need the whole height of a small phone.
+        LevelPicker(
+            content = content,
+            onLevel = {
+                picksLevel = false
+                onLevel(it)
+            },
+            modifier = modifier.heightIn(max = maxHeight),
+        )
+        return
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
         FramedIconButton(
             icon = if (content.settings.allNames) CongressIcons.LabelFilled else CongressIcons.Label,
             description = stringResource(if (content.settings.allNames) R.string.map_hide_names else R.string.map_show_names),
             onClick = onNames,
         )
-        LevelPicker(content, onLevel)
+        LevelButton(content.level) { picksLevel = true }
         if (isNavigating || isTurned) {
             FramedIconButton(
                 icon = CongressIcons.Navigation,
@@ -546,40 +595,39 @@ private fun SideButtons(
     }
 }
 
-/** One button with the current floor. A tap shows all of them, with marks for the way and the visitor. */
 @Composable
-private fun LevelPicker(content: MapUiState.Content, onLevel: (Level) -> Unit) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
-    val colors = CongressTheme.colors
-    val pickLabel = stringResource(R.string.map_pick_level, content.level.label())
-    if (!isOpen) {
-        Box(
-            modifier = Modifier
-                .size(TouchSize)
-                .framed()
-                .clickable(role = Role.Button) { isOpen = true }
-                .semantics { contentDescription = pickLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(content.level.shortLabel(), style = MaterialTheme.typography.headlineSmall)
-        }
-        return
+private fun LevelButton(level: Level, onClick: () -> Unit) {
+    val pickLabel = stringResource(R.string.map_pick_level, level.label())
+    Box(
+        modifier = Modifier
+            .size(TouchSize)
+            .framed()
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = pickLabel },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(level.shortLabel(), style = MaterialTheme.typography.headlineSmall)
     }
+}
+
+/** All floors, with marks for the way and the visitor. */
+@Composable
+private fun LevelPicker(content: MapUiState.Content, onLevel: (Level) -> Unit, modifier: Modifier = Modifier) {
+    val colors = CongressTheme.colors
     val route = (content.sheet as? Sheet.Destination)?.way.let { it as? Way.Found }?.summary?.route
         ?: (content.sheet as? Sheet.Navigation)?.route?.route
     val onRoute = route?.points?.mapTo(HashSet()) { it.level }.orEmpty()
     val here = content.position?.point?.level
-    Column(Modifier.width(190.dp).framed()) {
+    // The list may be too tall for a small phone. Then it begins at the end where the current floor is.
+    val scroll = rememberScrollState(if (content.level < Level.Second) Int.MAX_VALUE else 0)
+    Column(modifier.width(190.dp).framed().verticalScroll(scroll)) {
         for (level in Level.entries.reversed()) {
             val isShown = level == content.level
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (isShown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background.copy(alpha = 0f))
-                    .clickable(role = Role.Button) {
-                        isOpen = false
-                        onLevel(level)
-                    }
+                    .clickable(role = Role.Button) { onLevel(level) }
                     .semantics { selected = isShown }
                     .defaultMinSize(minHeight = TouchSize)
                     .padding(end = 12.dp),
@@ -616,7 +664,8 @@ private fun SheetArea(
         modifier
             .background(MaterialTheme.colorScheme.background)
             // Taps between the buttons must not reach the map below.
-            .clickable(interactionSource = null, indication = null) {},
+            .pointerInput(Unit) {}
+            .semantics { isTraversalGroup = true },
     ) {
         HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
         Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(insets)) {
@@ -661,7 +710,7 @@ private fun OtherTargetDialog(target: OtherTarget, onAnswer: (Boolean) -> Unit) 
     AlertDialog(
         onDismissRequest = { onAnswer(false) },
         title = { Text(stringResource(R.string.other_target_title)) },
-        text = { Text(target.place?.let { stringResource(R.string.other_target_text, it.name.text()) } ?: stringResource(R.string.message_unknown_place)) },
+        text = { Text(stringResource(R.string.other_target_text, target.place.name.text())) },
         confirmButton = { TextButton({ onAnswer(true) }) { Text(stringResource(R.string.other_target_yes)) } },
         dismissButton = { TextButton({ onAnswer(false) }) { Text(stringResource(R.string.other_target_no)) } },
     )
