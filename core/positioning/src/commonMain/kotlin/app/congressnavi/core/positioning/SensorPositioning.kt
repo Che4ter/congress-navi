@@ -33,6 +33,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     /** Starts again on every floor. */
     private var norths: NorthFinder? = null
     private var stoppedAt: Long? = null
+
+    /** When the app last knew all steps, if there was a long pause after it. The steps since then began somewhere else. */
+    private var knownUntil: Long? = null
     private var running = false
 
     /** The last floor that the visitor chose, as long as the air pressure may still report the same change. */
@@ -84,7 +87,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val position = positionState.value ?: return null
         val counts = followsSteps && countsStepsState.value
         // While steps count, a visitor without any is still at the same place.
-        val seenAt = if (counts) stoppedAt ?: sensors.now() else positionSetAt
+        val seenAt = if (counts) knownUntil ?: stoppedAt ?: sensors.now() else positionSetAt
         val age = (sensors.now() - seenAt).milliseconds
         if (age > FORGET_POSITION_AFTER) return null
         return KnownPosition(position, age, bySteps = counts && lastStep.let { it != null && it > positionSetAt }, byWifi = isByWifi)
@@ -96,6 +99,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val at = sensors.now() - known.age.inWholeMilliseconds
         if (known.bySteps) lastStep = at + 1
         startAt(known.position, at, known.byWifi)
+        if (known.age > FREE_PAUSE) knownUntil = at
     }
 
     /** Whoever hears about the new position may ask for [lastKnown] at once, so that has to be right before. */
@@ -105,6 +109,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         isOutdated = false
         isByWifi = byWifi
         positionSetAt = at
+        knownUntil = null
         positionState.value = position
         filter?.reset(position)
         if (filter == null) filter = grid?.let { PositionFilter(it, position, random) }
@@ -122,6 +127,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             contradiction = null
             isOutdated = false
             positionSetAt = sensors.now()
+            knownUntil = null
             isByWifi = true
             positionState.value = filter.estimate
             arrive(fix)
@@ -183,6 +189,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         contradiction = null
         chosen = null
         climbingSince = null
+        knownUntil = null
         held.clear()
     }
 
@@ -199,7 +206,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         if (known != null) {
             val stopped = stoppedAt
             val wasWalking = stopped != null && lastStep?.let { stopped - it < WALKING_MILLIS } == true
-            val vague = known.afterPause((stopped?.let { sensors.now() - it } ?: 0).milliseconds, wasWalking)
+            val pause = (stopped?.let { sensors.now() - it } ?: 0).milliseconds
+            if (pause > FREE_PAUSE) knownUntil = knownUntil ?: stopped
+            val vague = known.afterPause(pause, wasWalking)
             filter = PositionFilter(grid, vague, random)
             positionState.value = vague
             isOutdated = isOutdated || vague.accuracy >= MOST_VAGUE

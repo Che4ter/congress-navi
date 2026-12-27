@@ -221,6 +221,51 @@ class SensorPositioningTest {
         assertNull(positioning.lastKnown(followsSteps = false))
     }
 
+    /** Taktfahrplan took it for a new position as soon as the app counted steps again. */
+    @Test
+    fun restore_oldPositionWhileStepsCount_staysOld() {
+        sensors.time = 3_600_000
+        positioning.restore(KnownPosition(start, 10.minutes, bySteps = true))
+        positioning.start(grid, links)
+        assertEquals(10.minutes, positioning.lastKnown(followsSteps = true)?.age)
+        sensors.time += 6 * 60_000
+        assertNull(positioning.lastKnown(followsSteps = true))
+    }
+
+    @Test
+    fun lastKnown_afterAPause_isOldUntilSomebodyKnowsBetter() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        fun pause(millis: Long) {
+            positioning.stop()
+            sensors.time += millis
+            positioning.start(grid, links)
+        }
+        fun age() = positioning.lastKnown(followsSteps = true)?.age
+        pause(10 * 60_000)
+        assertEquals(10.minutes, age())
+        sensors.time += 60_000
+        pause(60_000)
+        assertEquals(12.minutes, age())
+        positioning.correct(start, isAsked = false)
+        assertEquals(Duration.ZERO, age())
+        pause(60_000)
+        positioning.setPosition(start)
+        assertEquals(Duration.ZERO, age())
+    }
+
+    /** A look at another app does not matter. */
+    @Test
+    fun lastKnown_afterAShortPause_isStillNew() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        positioning.stop()
+        sensors.time += 30_000
+        positioning.start(grid, links)
+        sensors.time += 20 * 60_000
+        assertEquals(Duration.ZERO, positioning.lastKnown(followsSteps = true)?.age)
+    }
+
     /** Somebody asked for the first position on the escalator, and then the rest of the ride led them to the second floor. */
     @Test
     fun correct_firstPositionDuringTheRide_staysOnThatFloor() {

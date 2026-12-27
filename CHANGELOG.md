@@ -5,13 +5,14 @@
 - On stairs and escalators your position waits at their end until you get there. Before it was already some metres ahead.
 - On stairs up to level 1 the app shows level 1 from halfway on. Before it showed the mezzanine until you were up.
 - If you take stairs that are not on the way, the app finds a new way at once. Before the instruction could already go on behind the right ones.
+- After a break a position stays old for Taktfahrplan until Wi-Fi finds you or you confirm the place. Before it counted as new once the app was open again.
 
 ## 0.13.1 (2026-12-27)
 
 - The map has two more escalators that c3nav does not use, up in Hall B2 and down in Hall A4.
 - If Wi-Fi hears during a ride that you are on other stairs, the app moves you there.
 - If you ask for your position on an escalator, the rest of the ride no longer counts as another floor.
-- A position that comes back with the app after Android closed it keeps its age, also for Taktfahrplan.
+- A position that comes back with the app after Android closed it keeps its age until you open the app again.
 
 ## 0.13.0 (2026-12-27)
 

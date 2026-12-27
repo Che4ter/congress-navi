@@ -28,7 +28,9 @@ public data class KnownPosition(val position: Position, val age: Duration, val b
 internal const val MOST_VAGUE: Double = 60.0
 private const val STROLL_SPEED = 0.5
 private const val WALKING_SPEED = 1.3
-private val FREE_PAUSE = 30.seconds
+
+/** So long nobody gets far from where they stood. */
+internal val FREE_PAUSE = 30.seconds
 
 /** Knows where the visitor is and where they look. Lives in memory only and never leaves the device. All calls come from the main thread. */
 public interface Positioning {
@@ -45,7 +47,8 @@ public interface Positioning {
     public val countsSteps: StateFlow<Boolean>
 
     /**
-     * The last position for somebody who does not follow it, or null after [FORGET_POSITION_AFTER]. Without
+     * The last position for somebody who does not follow it, or null after [FORGET_POSITION_AFTER]. After a pause its
+     * age counts from there on, until the visitor or Wi-Fi tells a new one. Without
      * [followsSteps] only what the visitor said counts, for example because they roll.
      */
     public fun lastKnown(followsSteps: Boolean): KnownPosition?
