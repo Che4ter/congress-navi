@@ -1,0 +1,653 @@
+package app.congressnavi.feature.map
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.congressnavi.core.designsystem.Barbara
+import app.congressnavi.core.designsystem.CongressIcons
+import app.congressnavi.core.designsystem.CongressTheme
+import app.congressnavi.core.designsystem.FramedIconButton
+import app.congressnavi.core.designsystem.TouchSize
+import app.congressnavi.core.designsystem.framed
+import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.turnDegrees
+import app.congressnavi.core.model.webLink
+import app.congressnavi.feature.map.plan.FloorPlan
+import app.congressnavi.feature.map.plan.LabelRules
+import app.congressnavi.feature.map.plan.MapCameraState
+import app.congressnavi.feature.map.plan.Me
+import app.congressnavi.feature.map.plan.Overlay
+import app.congressnavi.feature.map.plan.PlanOverlay
+import app.congressnavi.feature.map.plan.ShownLabels
+import app.congressnavi.feature.map.plan.asMe
+import app.congressnavi.feature.map.plan.placeAt
+import app.congressnavi.feature.map.plan.planGestures
+import app.congressnavi.feature.map.plan.rememberLabelPainter
+import app.congressnavi.feature.map.plan.rememberMapCameraState
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.roundToInt
+
+/** The map with everything on it. [onSettings] and [onEditQuick] lead to the settings. */
+@Composable
+fun MapScreen(
+    viewModel: MapViewModel,
+    onSettings: () -> Unit,
+    onEditQuick: () -> Unit,
+    modifier: Modifier = Modifier,
+    drawing: CoroutineDispatcher = rememberDrawingDispatcher(),
+) {
+    LifecycleStartEffect(viewModel) {
+        viewModel.onVisible()
+        onStopOrDispose { viewModel.onHidden() }
+    }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val heading = viewModel.heading.collectAsStateWithLifecycle()
+    when (val content = state) {
+        MapUiState.Loading -> Box(modifier.fillMaxSize().background(CongressTheme.colors.map.outside), Alignment.Center) {
+            Barbara(Modifier.size(96.dp))
+        }
+        is MapUiState.Content -> Content(content, heading, viewModel, onSettings, onEditQuick, drawing, modifier)
+    }
+}
+
+/** One thread is enough for the floor, and a painter works on one picture at a time. */
+@Composable
+private fun rememberDrawingDispatcher(): CoroutineDispatcher = remember { Dispatchers.Default.limitedParallelism(1) }
+
+/** Parts of the screen that cover the map. */
+private enum class Part { Top, Side, Sheet }
+
+@Composable
+private fun Content(
+    content: MapUiState.Content,
+    heading: State<Double?>,
+    viewModel: MapViewModel,
+    onSettings: () -> Unit,
+    onEditQuick: () -> Unit,
+    drawing: CoroutineDispatcher,
+    modifier: Modifier = Modifier,
+) {
+    val camera = rememberMapCameraState()
+    val navigation = content.sheet as? Sheet.Navigation
+    val parts = remember { mutableStateMapOf<Part, Rect>() }
+    var map by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var isMoved by rememberSaveable { mutableStateOf(false) }
+    var turnsAlong by rememberSaveable { mutableStateOf(true) }
+    // Without a compass nobody knows how to turn the map.
+    val turns = turnsAlong && heading.value != null
+    val shown = remember { ShownLabels() }
+
+    CameraMoves(content, camera, heading, isFollowing = navigation != null && !isMoved, turns = turns, onFocus = { isMoved = false })
+    ScreenEvents(content.event, keepsOn = navigation != null)
+    // On the way the back button leaves the app, so that nobody ends the navigation by accident.
+    BackHandler(content.sheet != Sheet.Home && navigation == null) { viewModel.close() }
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val isWide = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxHeight < 520.dp)
+        val density = LocalDensity.current
+        val sizePx = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+        fun Modifier.covers(part: Part) = onGloballyPositioned { at -> map?.takeIf { it.isAttached }?.let { parts[part] = it.localBoundingBoxOf(at) } }
+
+        LaunchedEffect(isWide, sizePx, content.sheet::class) { if (content.sheet == Sheet.Home) parts.remove(Part.Sheet) }
+        val top = parts[Part.Top]?.bottom ?: 0f
+        val sheet = parts[Part.Sheet]
+        LaunchedEffect(top, sheet, sizePx, isWide, turns, navigation != null) {
+            camera.size = sizePx
+            val free = if (isWide) Rect(sheet?.right ?: 0f, top, sizePx.width, sizePx.height) else Rect(0f, top, sizePx.width, sheet?.top ?: sizePx.height)
+            camera.layOut(free, looksAhead = navigation != null && turns)
+        }
+
+        PlanLayers(
+            content = content,
+            camera = camera,
+            heading = heading,
+            covered = { parts.values.toList() },
+            shown = shown,
+            drawing = drawing,
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { map = it }
+                .pointerInput(camera) {
+                    planGestures(camera, onMove = { isMoved = true }) { tap ->
+                        val now = viewModel.uiState.value as? MapUiState.Content ?: return@planGestures
+                        val place = placeAt(tap, shown.labels, now.places, now.level, 24.dp.toPx()) { camera.project(it.point) }
+                        when (now.sheet) {
+                            is Sheet.Navigation, is Sheet.Arrived -> Unit
+                            is Sheet.PickPosition -> place?.let(viewModel::standAt)
+                            Sheet.Home -> place?.let(viewModel::choose)
+                            is Sheet.Destination -> if (place != null) viewModel.choose(place) else viewModel.close()
+                        }
+                    }
+                },
+        )
+
+        val sheetWidth = 380.dp
+        val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+        TopBoxes(
+            content = content,
+            camera = camera,
+            heading = heading,
+            viewModel = viewModel,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .then(if (isWide) Modifier.width(maxWidth - sheetWidth) else Modifier.fillMaxWidth())
+                .windowInsetsPadding(sides)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .covers(Part.Top),
+        )
+        SideButtons(
+            content = content,
+            isMoved = isMoved,
+            isTurned = abs(turnDegrees(camera.camera.up, 0.0)) > 2,
+            turnsAlong = turns,
+            camera = camera,
+            onLevel = {
+                viewModel.showLevel(it)
+                isMoved = true
+            },
+            onNames = viewModel::toggleNames,
+            onTurn = { if (navigation != null) turnsAlong = !turnsAlong else camera.animateTo(camera.camera.copy(up = 0.0)) },
+            onCenter = {
+                isMoved = false
+                content.position?.let { position ->
+                    viewModel.showLevel(position.point.level)
+                    if (navigation == null) camera.animateTo(camera.at(position.point, maxOf(camera.zoom, 6.0)))
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + if (isWide) WindowInsetsSides.Bottom else WindowInsetsSides.End))
+                .offset { IntOffset(0, if (isWide || sheet == null) 0 else (sheet.top - sizePx.height).roundToInt()) }
+                .padding(12.dp)
+                .covers(Part.Side),
+        )
+        SheetArea(
+            content = content,
+            viewModel = viewModel,
+            onEditQuick = onEditQuick,
+            modifier = if (isWide) {
+                Modifier.align(Alignment.TopStart).width(sheetWidth).fillMaxHeight().covers(Part.Sheet)
+            } else {
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f).covers(Part.Sheet)
+            },
+            insets = if (isWide) {
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+            } else {
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            },
+        )
+        content.search?.let { search ->
+            SearchScreen(
+                content = content,
+                search = search,
+                onQuery = viewModel::search,
+                onChoose = viewModel::choose,
+                onCategory = viewModel::openCategory,
+                onSettings = onSettings,
+                onClose = viewModel::closeSearch,
+            )
+        }
+    }
+    content.otherTarget?.let { OtherTargetDialog(it, viewModel::changeTarget) }
+}
+
+@Composable
+private fun PlanLayers(
+    content: MapUiState.Content,
+    camera: MapCameraState,
+    heading: State<Double?>,
+    covered: () -> List<Rect>,
+    shown: ShownLabels,
+    drawing: CoroutineDispatcher,
+    modifier: Modifier = Modifier,
+) {
+    val sheet = content.sheet
+    val navigation = sheet as? Sheet.Navigation
+    val destination = navigation?.destination ?: sheet as? Sheet.Destination
+    val description = stringResource(R.string.map_description, content.level.label())
+    Box(modifier.semantics { contentDescription = description }) {
+        FloorPlan(camera, content.floors[content.level], drawing, Modifier.fillMaxSize())
+        PlanOverlay(
+            state = camera,
+            overlay = Overlay(
+                level = content.level,
+                places = content.places,
+                rules = LabelRules(
+                    level = content.level,
+                    selected = destination?.place ?: (sheet as? Sheet.Arrived)?.place,
+                    landmark = navigation?.on?.landmark,
+                    kinds = destination?.category?.kinds?.takeIf { navigation == null },
+                    navigating = navigation != null,
+                    allNames = content.settings.allNames,
+                ),
+                route = navigation?.route?.route ?: (destination?.way as? Way.Found)?.summary?.route,
+                walkedTo = navigation?.on?.walkedTo ?: 0,
+                me = navigation?.on?.let { Me(it.shown, it.accuracy, it.bearing) } ?: content.position?.asMe(),
+            ),
+            heading = { heading.value },
+            covered = covered,
+            labels = rememberLabelPainter(appLanguage()),
+            shown = shown,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/** Moves the camera to what is new, or along with the visitor. */
+@Composable
+private fun CameraMoves(
+    content: MapUiState.Content,
+    camera: MapCameraState,
+    heading: State<Double?>,
+    isFollowing: Boolean,
+    turns: Boolean,
+    onFocus: () -> Unit,
+) {
+    var lastFocus by rememberSaveable { mutableIntStateOf(0) }
+    val focus = content.focus
+    LaunchedEffect(focus?.id) {
+        if (focus == null || focus.points.isEmpty() || focus.id <= lastFocus) return@LaunchedEffect
+        // The sheet has to get its new size first, because the map uses the rest.
+        repeat(2) { withFrameNanos {} }
+        lastFocus = focus.id
+        onFocus()
+        camera.animateTo(if (focus.points.size == 1) camera.at(focus.points.first(), PLACE_ZOOM) else camera.fitting(focus.points))
+    }
+    val current by rememberUpdatedState(content)
+    LaunchedEffect(isFollowing, turns) {
+        if (!isFollowing) return@LaunchedEffect
+        camera.stop()
+        var up = camera.camera.up
+        snapshotFlow {
+            val shown = (current.sheet as? Sheet.Navigation)?.on?.shown
+            val wanted = if (turns) heading.value ?: up else 0.0
+            if (abs(turnDegrees(up, wanted)) > QUIET_DEGREES || !turns) up = wanted
+            shown?.let { camera.at(it, NAVIGATION_ZOOM).copy(up = up) }
+        }.collectLatest { target ->
+            if (target == null) return@collectLatest
+            var last = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                val part = 1 - exp((last - now) / 1e9 * FOLLOW_SPEED)
+                last = now
+                val next = camera.camera.towards(target, part)
+                val isThere = abs(turnDegrees(next.up, target.up)) < 0.1 && maxOf(abs(next.x - target.x), abs(next.y - target.y)) * target.scale < 0.5 &&
+                    abs(next.scale / target.scale - 1) < 0.002
+                camera.jumpTo(if (isThere) target else next)
+                if (isThere) break
+            }
+        }
+    }
+}
+
+private const val PLACE_ZOOM = 6.0
+private const val NAVIGATION_ZOOM = 8.0
+private const val FOLLOW_SPEED = 5.0
+private const val QUIET_DEGREES = 3.0
+
+/** Vibrations, and a screen that stays on during the navigation. */
+@Composable
+private fun ScreenEvents(event: Event?, keepsOn: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, keepsOn) {
+        view.keepScreenOn = keepsOn
+        onDispose { view.keepScreenOn = false }
+    }
+    var felt by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(event?.id) {
+        if (event == null || event.id <= felt) return@LaunchedEffect
+        felt = event.id
+        when (event.kind) {
+            Event.Kind.Aligned -> view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            Event.Kind.Rerouted -> view.performHapticFeedback(HapticFeedbackConstants.REJECT)
+            Event.Kind.Arrived -> view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            else -> Unit
+        }
+    }
+}
+
+/** The position or the instruction, and below it short messages. */
+@Composable
+private fun TopBoxes(
+    content: MapUiState.Content,
+    camera: MapCameraState,
+    heading: State<Double?>,
+    viewModel: MapViewModel,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (val sheet = content.sheet) {
+            Sheet.Home -> PositionBox(content, viewModel::correctPosition)
+            is Sheet.Navigation -> NavigationBox(
+                navigation = sheet,
+                arrow = {
+                    val bearing = sheet.on.bearing
+                    // Without a compass the arrow fits the map on the screen, else the phone in the hand.
+                    if (bearing == null) 0f else turnDegrees(heading.value ?: camera.camera.up, bearing).toFloat()
+                },
+                onConfirmStep = viewModel::confirmStep,
+                onConfirmPosition = viewModel::confirmPosition,
+                onWrongPosition = viewModel::correctPosition,
+            )
+            else -> Unit
+        }
+        Message(content.event)
+    }
+}
+
+@Composable
+private fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
+    val position = content.position
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .framed()
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 54.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Barbara(Modifier.size(36.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = if (position == null) stringResource(R.string.position_ask) else content.nearby?.name?.text() ?: stringResource(R.string.position_known),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (position == null) {
+                    stringResource(R.string.position_ask_hint)
+                } else {
+                    listOfNotNull(
+                        content.nearby?.hall?.text(),
+                        position.point.level.label(),
+                        stringResource(R.string.position_accuracy, position.accuracy.roundToInt()),
+                    ).joinToString(", ")
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (position != null) {
+            Text(
+                text = stringResource(R.string.position_wrong),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                textDecoration = TextDecoration.Underline,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Message(event: Event?) {
+    var isVisible by remember { mutableStateOf(false) }
+    var seen by rememberSaveable { mutableIntStateOf(0) }
+    val text = when (event?.kind) {
+        Event.Kind.PositionSet -> R.string.message_position_set
+        Event.Kind.Rerouted -> R.string.message_rerouted
+        Event.Kind.ClosedNextOne -> R.string.message_closed_next
+        Event.Kind.NotChecked -> R.string.message_not_checked
+        Event.Kind.UnknownPlace -> R.string.message_unknown_place
+        Event.Kind.Aligned, Event.Kind.Arrived, null -> null
+    }
+    LaunchedEffect(event?.id) {
+        if (event == null || event.id <= seen) return@LaunchedEffect
+        seen = event.id
+        isVisible = text != null
+        delay(MESSAGE_MILLIS)
+        isVisible = false
+    }
+    if (!isVisible || text == null) return
+    Text(
+        text = stringResource(text),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.inverseSurface)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.inverseOnSurface,
+        style = MaterialTheme.typography.labelLarge,
+    )
+}
+
+private const val MESSAGE_MILLIS = 4_000L
+
+/** Names, floors, direction and the way back to the visitor. */
+@Composable
+private fun SideButtons(
+    content: MapUiState.Content,
+    isMoved: Boolean,
+    isTurned: Boolean,
+    turnsAlong: Boolean,
+    camera: MapCameraState,
+    onLevel: (Level) -> Unit,
+    onNames: () -> Unit,
+    onTurn: () -> Unit,
+    onCenter: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isNavigating = content.sheet is Sheet.Navigation
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
+        FramedIconButton(
+            icon = if (content.settings.allNames) CongressIcons.LabelFilled else CongressIcons.Label,
+            description = stringResource(if (content.settings.allNames) R.string.map_hide_names else R.string.map_show_names),
+            onClick = onNames,
+        )
+        LevelPicker(content, onLevel)
+        if (isNavigating || isTurned) {
+            FramedIconButton(
+                icon = CongressIcons.Navigation,
+                description = stringResource(if (!isNavigating) R.string.map_straighten else if (turnsAlong) R.string.map_fix else R.string.map_turn_along),
+                onClick = onTurn,
+                active = isNavigating && turnsAlong,
+                iconModifier = Modifier.graphicsLayer { rotationZ = -camera.camera.up.toFloat() },
+            )
+        }
+        if (isMoved && content.position != null) {
+            FramedIconButton(CongressIcons.MyLocation, stringResource(R.string.map_center), onCenter)
+        }
+    }
+}
+
+/** One button with the current floor. A tap shows all of them, with marks for the way and the visitor. */
+@Composable
+private fun LevelPicker(content: MapUiState.Content, onLevel: (Level) -> Unit) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val colors = CongressTheme.colors
+    val pickLabel = stringResource(R.string.map_pick_level, content.level.label())
+    if (!isOpen) {
+        Box(
+            modifier = Modifier
+                .size(TouchSize)
+                .framed()
+                .clickable(role = Role.Button) { isOpen = true }
+                .semantics { contentDescription = pickLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(content.level.shortLabel(), style = MaterialTheme.typography.headlineSmall)
+        }
+        return
+    }
+    val route = (content.sheet as? Sheet.Destination)?.way.let { it as? Way.Found }?.summary?.route
+        ?: (content.sheet as? Sheet.Navigation)?.route?.route
+    val onRoute = route?.points?.mapTo(HashSet()) { it.level }.orEmpty()
+    val here = content.position?.point?.level
+    Column(Modifier.width(190.dp).framed()) {
+        for (level in Level.entries.reversed()) {
+            val isShown = level == content.level
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (isShown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background.copy(alpha = 0f))
+                    .clickable(role = Role.Button) {
+                        isOpen = false
+                        onLevel(level)
+                    }
+                    .semantics { selected = isShown }
+                    .defaultMinSize(minHeight = TouchSize)
+                    .padding(end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(7.dp).height(TouchSize).background(if (level in onRoute) colors.me else colors.me.copy(alpha = 0f)))
+                Text(
+                    text = level.label(),
+                    modifier = Modifier.weight(1f),
+                    color = if (isShown) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (level == here) Barbara(Modifier.size(24.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetArea(
+    content: MapUiState.Content,
+    viewModel: MapViewModel,
+    onEditQuick: () -> Unit,
+    insets: WindowInsets,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.onPermissionChanged()
+        viewModel.start()
+    }
+    Column(
+        modifier
+            .background(MaterialTheme.colorScheme.background)
+            // Taps between the buttons must not reach the map below.
+            .clickable(interactionSource = null, indication = null) {},
+    ) {
+        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
+        Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(insets)) {
+            when (val sheet = content.sheet) {
+                Sheet.Home -> HomeSheet(content.settings.quickCategories, viewModel::openSearch, viewModel::openCategory, onEditQuick)
+                is Sheet.Destination -> DestinationSheet(
+                    destination = sheet,
+                    isFavorite = sheet.place.id in content.settings.favorites,
+                    onStart = {
+                        val permission = Manifest.permission.ACTIVITY_RECOGNITION
+                        if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) viewModel.start() else askSteps.launch(permission)
+                    },
+                    onSetPosition = viewModel::correctPosition,
+                    onFavorite = { viewModel.toggleFavorite(sheet.place) },
+                    onShare = { context.share(sheet.place.webLink()) },
+                    onStepFree = viewModel::toggleStepFree,
+                    onOthers = { sheet.category?.let(viewModel::listCategory) },
+                    onClose = viewModel::close,
+                )
+                is Sheet.PickPosition -> PickPositionSheet(
+                    nearby = sheet.nearby,
+                    onPick = viewModel::standAt,
+                    onSearch = viewModel::searchPosition,
+                    onShare = { content.position?.let { context.share(it.point.webLink()) } },
+                    onClose = viewModel::close,
+                )
+                is Sheet.Navigation -> NavigationSheet(sheet.on, viewModel::close)
+                is Sheet.Arrived -> ArrivedSheet(sheet.place, viewModel::close)
+            }
+        }
+    }
+}
+
+/** A link to c3nav, because everybody can open it. */
+private fun Context.share(link: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+    startActivity(Intent.createChooser(send, null))
+}
+
+@Composable
+private fun OtherTargetDialog(target: OtherTarget, onAnswer: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(stringResource(R.string.other_target_title)) },
+        text = { Text(target.place?.let { stringResource(R.string.other_target_text, it.name.text()) } ?: stringResource(R.string.message_unknown_place)) },
+        confirmButton = { TextButton({ onAnswer(true) }) { Text(stringResource(R.string.other_target_yes)) } },
+        dismissButton = { TextButton({ onAnswer(false) }) { Text(stringResource(R.string.other_target_no)) } },
+    )
+}

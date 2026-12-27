@@ -8,6 +8,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:model"))
             api(libs.kotlinx.coroutines.core)
+            api(libs.okio)
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.okhttp)

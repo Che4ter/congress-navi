@@ -84,6 +84,15 @@ class RouteTrackerTest {
     }
 
     @Test
+    fun confirmStep_afterChange_showsTheOtherFloor() {
+        val route = assertNotNull(House.route(point(2.0, 3.0), point(2.0, 3.0, Level.First)))
+        val tracker = RouteTracker(route, 0)
+        val change = route.steps.first { it is RouteStep.Change } as RouteStep.Change
+        do { val end = tracker.confirmStep() } while (end != route.points[change.last])
+        assertEquals(Level.First, tracker.update(route.points[change.last], 4.0, 1_000).shown.level)
+    }
+
+    @Test
     fun tracker_floorSeenBySensor_movesOnByItself() {
         val route = assertNotNull(House.route(point(5.0, 1.0), point(15.0, 15.0, Level.First)))
         val tracker = RouteTracker(route, 0)
