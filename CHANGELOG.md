@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.2 (2026-12-27)
 
 - On stairs and escalators your position waits at their end until you get there. Before it was already some metres ahead.
 - On stairs up to level 1 the app shows level 1 from halfway on. Before it showed the mezzanine until you were up.
