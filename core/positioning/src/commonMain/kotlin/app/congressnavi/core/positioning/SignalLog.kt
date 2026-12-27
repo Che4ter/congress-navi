@@ -47,14 +47,17 @@ public class LoggedMotionSensors(private val sensors: MotionSensors, private val
             write(measurement)
             onMeasurement(measurement)
         }
-        log.write("sensors", "on" to true, "steps" to countsSteps)
+        log.write("sensors", "on" to true, "steps" to countsSteps, "parts" to partValues())
         return countsSteps
     }
 
     override fun stop() {
+        val parts = partValues()
         sensors.stop()
-        log.write("sensors", "on" to false)
+        log.write("sensors", "on" to false, "parts" to parts)
     }
+
+    private fun partValues() = sensors.parts.map { mapOf("kind" to it.kind, "name" to it.name, "runs" to it.isRunning, "reports" to it.reports) }
 
     private fun write(measurement: Measurement) {
         if (!log.isOn) return

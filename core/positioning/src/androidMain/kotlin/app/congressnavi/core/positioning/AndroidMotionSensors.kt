@@ -21,16 +21,22 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
     private val displays = context.getSystemService(DisplayManager::class.java)
     private val field = GeomagneticField(VENUE_LATITUDE.toFloat(), VENUE_LONGITUDE.toFloat(), VENUE_ALTITUDE, System.currentTimeMillis())
     private var listener: SensorEventListener? = null
+    private val running = mutableMapOf<Int, MotionSensors.Part>()
+
+    override val parts: List<MotionSensors.Part> get() = running.values.toList()
 
     override fun now(): Long = SystemClock.elapsedRealtime()
 
     override fun start(onMeasurement: (Measurement) -> Unit): Boolean {
         stop()
+        running.clear()
         val events = Events(onMeasurement)
         listener = events
         register(events, Sensor.TYPE_GAME_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
         register(events, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
         register(events, Sensor.TYPE_MAGNETIC_FIELD, SensorManager.SENSOR_DELAY_UI)
+        register(events, Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED, SensorManager.SENSOR_DELAY_UI)
+        register(events, Sensor.TYPE_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
         register(events, Sensor.TYPE_PRESSURE, SensorManager.SENSOR_DELAY_NORMAL)
         val allowed = context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         return allowed && register(events, Sensor.TYPE_STEP_DETECTOR, SensorManager.SENSOR_DELAY_FASTEST)
@@ -42,8 +48,10 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
     }
 
     private fun register(events: SensorEventListener, type: Int, delay: Int): Boolean {
-        val sensor = manager.getDefaultSensor(type) ?: return false
-        return manager.registerListener(events, sensor, delay)
+        val sensor = manager.getDefaultSensor(type)
+        val isRunning = sensor != null && manager.registerListener(events, sensor, delay)
+        running[type] = MotionSensors.Part(NAMES.getValue(type), sensor?.name, isRunning)
+        return isRunning
     }
 
     private inner class Events(private val report: (Measurement) -> Unit) : SensorEventListener {
@@ -51,10 +59,19 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
 
         /** How the phone is held, with a north that the gyroscope made up. */
         private var held: FloatArray? = null
-        private var compassAt = Long.MIN_VALUE / 2
+
+        /** When each source of a compass last had something to say, the best one first. */
+        private val heardAt = LongArray(Source.entries.size) { Long.MIN_VALUE / 2 }
+
+        /** False as long as a better source reports. */
+        private fun isBest(source: Source, at: Long): Boolean {
+            heardAt[source.ordinal] = at
+            return (0 until source.ordinal).all { at - heardAt[it] > COMPASS_MISSING_MILLIS }
+        }
 
         override fun onSensorChanged(event: SensorEvent) {
             val at = timeOf(event)
+            running[event.sensor.type]?.let { it.reports++ }
             when (event.sensor.type) {
                 Sensor.TYPE_STEP_DETECTOR -> report(Measurement.Step(at))
                 Sensor.TYPE_PRESSURE -> report(Measurement.Pressure(at, event.values[0].toDouble()))
@@ -65,16 +82,26 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
                 }
                 Sensor.TYPE_MAGNETIC_FIELD -> {
                     event.values.copyInto(magnetic, endIndex = 3)
-                    if (at - compassAt > COMPASS_MISSING_MILLIS) ownRotation()?.let { report(compass(it, event, at, error = null)) }
+                    val own = ownRotation()
+                    if (own != null && isBest(Source.Field, at)) report(compass(own, event, at, error = null))
                 }
-                Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR -> {
-                    compassAt = at
-                    // The fifth value is optional, and -1 stands for unknown.
-                    val error = event.values.getOrNull(4)?.takeIf { it > 0 }?.let { it * 180 / PI }
-                    report(compass(rotation(event), event, at, error))
+                Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED -> if (at - heardAt[Source.Field.ordinal] > COMPASS_MISSING_MILLIS) {
+                    // First what the sensor measures, then what of it comes from the phone itself.
+                    for (i in 0..2) magnetic[i] = event.values[i] - (event.values.getOrNull(i + 3) ?: 0f)
+                    val own = ownRotation()
+                    if (own != null && isBest(Source.RawField, at)) report(compass(own, event, at, error = null))
+                }
+                Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR -> if (isBest(Source.ReadyMade, at)) report(compass(rotation(event), event, at, errorOf(event)))
+                // It also counts the gyroscope, so it hides how good the field is. That is better than no direction at all.
+                Sensor.TYPE_ROTATION_VECTOR -> if (isBest(Source.Joined, at)) {
+                    val expected = field.fieldStrength / NANOTESLA_PER_MICROTESLA
+                    report(compass(rotation(event), event, at, errorOf(event)).copy(field = expected, dipError = 0.0))
                 }
             }
         }
+
+        /** The fifth value is optional, and -1 stands for unknown. */
+        private fun errorOf(event: SensorEvent): Double? = event.values.getOrNull(4)?.takeIf { it > 0 }?.let { it * 180 / PI }
 
         /** Android does not demand a ready-made compass, so without one the magnetic field turns [held] to the north. */
         private fun ownRotation(): FloatArray? {
@@ -113,13 +140,26 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
     }
 
+    /** Where a compass can come from, the best one first. */
+    private enum class Source { ReadyMade, Field, RawField, Joined }
+
     private companion object {
+        val NAMES = mapOf(
+            Sensor.TYPE_GAME_ROTATION_VECTOR to "turn",
+            Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR to "compass",
+            Sensor.TYPE_MAGNETIC_FIELD to "field",
+            Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED to "raw field",
+            Sensor.TYPE_ROTATION_VECTOR to "joined",
+            Sensor.TYPE_PRESSURE to "pressure",
+            Sensor.TYPE_STEP_DETECTOR to "step",
+        )
+
         /** The congress center in Hamburg. */
         const val VENUE_ALTITUDE = 15f
         const val NANOTESLA_PER_MICROTESLA = 1000.0
         const val NANOS_PER_MILLI = 1_000_000L
 
-        /** After this time without the ready-made compass the app works it out itself. */
+        /** After this time without a better source the next one counts. */
         const val COMPASS_MISSING_MILLIS = 1_000L
 
         /** Steps may come two seconds late. */

@@ -65,11 +65,44 @@ class AndroidMotionSensorsTest {
     }
 
     @Test
+    fun compass_onlyRawField_takesThePhoneItselfOff() {
+        val sensors = start(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)
+        send(sensors[Sensor.TYPE_GAME_ROTATION_VECTOR], *flat(70.0))
+        val (x, y, z) = fieldAt(90.0)
+        send(sensors[Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED], x + 30, y - 20, z + 100, 30f, -20f, 100f)
+        assertTrue(abs(turnDegrees(90.0, compass.single().degrees)) < 5)
+    }
+
+    @Test
+    fun compass_onlyJoinedRotation_isBetterThanNone() {
+        val sensors = start(Sensor.TYPE_ROTATION_VECTOR)
+        send(sensors[Sensor.TYPE_ROTATION_VECTOR], *flat(90.0))
+        assertTrue(abs(turnDegrees(90.0, compass.single().degrees)) < 5)
+    }
+
+    /** Only this tells from a log whether a phone lacks a sensor or keeps quiet. */
+    @Test
+    fun parts_oneSensorOfTwoReports_tellsWhich() {
+        val field = SensorBuilder.newBuilder().setType(Sensor.TYPE_MAGNETIC_FIELD).build()
+        val turn = SensorBuilder.newBuilder().setType(Sensor.TYPE_GAME_ROTATION_VECTOR).build()
+        manager.addSensor(field)
+        manager.addSensor(turn)
+        val all = AndroidMotionSensors(context)
+        all.start {}
+        send(turn, *flat(0.0))
+        val parts = all.parts.associate { it.kind to (it.isRunning to it.reports) }
+        assertEquals(true to 1, parts["turn"])
+        assertEquals(true to 0, parts["field"])
+        assertEquals(false to 0, parts["compass"])
+    }
+
+    @Test
     fun compass_readyMade_countsAlone() {
-        val sensors = start(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, Sensor.TYPE_MAGNETIC_FIELD)
+        val sensors = start(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, Sensor.TYPE_MAGNETIC_FIELD, Sensor.TYPE_ROTATION_VECTOR)
         send(sensors[Sensor.TYPE_GAME_ROTATION_VECTOR], *flat(0.0))
         send(sensors[Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR], *flat(90.0))
         send(sensors[Sensor.TYPE_MAGNETIC_FIELD], *fieldAt(90.0))
+        send(sensors[Sensor.TYPE_ROTATION_VECTOR], *flat(90.0))
         assertEquals(1, compass.size)
     }
 }

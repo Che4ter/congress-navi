@@ -10,6 +10,14 @@ public interface MotionSensors {
 
     /** The current time on the same clock as the measurements. */
     public fun now(): Long
+
+    /** What the phone has and how much each sensor reported since the last start, to find out why something is missing. */
+    public val parts: List<Part> get() = emptyList()
+
+    /** The [name] is from the phone, null if it does not have this sensor. */
+    public class Part(public val kind: String, public val name: String?, public val isRunning: Boolean) {
+        public var reports: Int = 0
+    }
 }
 
 /** One value of a sensor. */
