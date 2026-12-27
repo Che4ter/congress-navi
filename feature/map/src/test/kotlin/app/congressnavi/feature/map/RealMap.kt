@@ -28,8 +28,8 @@ internal object RealMap {
 
     fun place(name: String): Place = places.first { it.name.de == name }
 
-    fun container(settings: FakeSettingsRepository = FakeSettingsRepository()) = FakeDataContainer(
-        places = FakePlaceRepository(places, pack.version),
+    fun container(settings: FakeSettingsRepository = FakeSettingsRepository(), newer: Set<Int> = emptySet()) = FakeDataContainer(
+        places = FakePlaceRepository(places, pack.version, newer),
         settings = settings,
         reachability = FakeReachabilityRepository(pack.closedPlaces),
         pack = pack,

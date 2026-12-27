@@ -775,6 +775,19 @@ class MapViewModelTest {
         assertEquals(Way.None(withoutStairs = false), viewModel.destination.way)
     }
 
+    /** c3nav changes all the time, so only the places that the map lacks are worth a word. */
+    @Test
+    fun choose_placeNewerThanTheMap_saysSo() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel(FakeDataContainer(places = FakePlaceRepository(version = "newer", newerThanMap = setOf(bar.id))))
+        viewModel.choose(bar)
+        runCurrent()
+        assertTrue((viewModel.destination.way as Way.Found).isOutdated)
+        viewModel.choose(stage)
+        runCurrent()
+        assertFalse((viewModel.destination.way as Way.Found).isOutdated)
+    }
+
     @Test
     fun start_offline_navigatesAndSaysItIsNotChecked() = runTest(main) {
         val viewModel = navigateTo(bar)

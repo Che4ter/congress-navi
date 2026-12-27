@@ -356,6 +356,31 @@ class SensorPositioningTest {
         assertEquals(emptyList(), links.climbs(MapPoint(90.0, 90.0, Level.Ground), Level.First, 20.0))
     }
 
+    /** The gyroscope is 70 degrees off, as after every start. Two positions from Wi-Fi tell where north is. */
+    @Test
+    fun heading_withoutCompass_comesFromStepsAndWifi() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        val east = 90.0
+        fun walk(steps: Int) = repeat(steps) {
+            sensors.time += 550
+            report(turn(east - 70))
+            report(Measurement.Step(sensors.time))
+        }
+        walk(60)
+        assertNull(positioning.heading.value)
+        positioning.correct(Position(MapPoint(62.0, 50.0, Level.Ground), 15.0), isAsked = false)
+        walk(5)
+        val heading = assertNotNull(positioning.heading.value)
+        assertTrue(abs(turnDegrees(east, heading)) < 20, "$heading")
+        assertTrue(assertNotNull(positioning.position.value).point.x in 55.0..75.0)
+        // A new start turns the gyroscope again.
+        positioning.stop()
+        positioning.start(grid, links)
+        walk(1)
+        assertNull(positioning.heading.value)
+    }
+
     /** Somebody who takes a rest on a landing is still in the same staircase. */
     @Test
     fun pressure_staircaseOverAllFloors_endsAtItsLowerEnd() {

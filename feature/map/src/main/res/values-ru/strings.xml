@@ -62,7 +62,9 @@
     <string name="place_same_floor">На том же уровне</string>
     <string name="place_no_way">Сейчас c3nav не знает пути к этому месту.</string>
     <string name="place_no_way_without_stairs">Путь без лестниц неизвестен.</string>
-    <string name="place_outdated">У c3nav есть более новая карта. Этот путь не проверен.</string>
+    <string name="place_outdated">Это место новее карты в приложении. Путь может быть не совсем верным.</string>
+    <string name="place_too_new">Карта в приложении ещё не знает это место. c3nav покажет путь.</string>
+    <string name="place_open_c3nav">Открыть в c3nav</string>
     <string name="position_ask">Где ты?</string>
     <string name="position_ask_hint">Выбери место рядом с тобой</string>
     <string name="position_known">Твоё местоположение</string>
@@ -125,6 +127,7 @@
     <string name="direction_right">Направо</string>
     <string name="direction_behind">Сзади тебя</string>
     <string name="navigation_no_compass">Без компаса, как на карте</string>
+    <string name="navigation_silent_compass">Компас телефона молчит. Возможно, поможет перезагрузка телефона.</string>
     <string name="level_on_way">на твоём пути</string>
     <string name="level_you">ты здесь</string>
     <string name="search_count">Результаты: %1$d</string>

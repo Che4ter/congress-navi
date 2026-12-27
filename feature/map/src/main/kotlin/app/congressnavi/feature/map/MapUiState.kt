@@ -137,12 +137,12 @@ sealed interface Way {
         val arrival: Instant,
         /** c3nav is asked right now whether the place is open. */
         val isChecking: Boolean = false,
-        /** The map on the device is older than the one of c3nav. */
+        /** The place is newer than the map in the app. */
         val isOutdated: Boolean = false,
     ) : Way
 
-    /** There is none, as far as anybody knows. */
-    data class None(val withoutStairs: Boolean) : Way
+    /** There is none, as far as anybody knows. If [isOutdated], the place is newer than the map in the app. */
+    data class None(val withoutStairs: Boolean, val isOutdated: Boolean = false) : Way
 }
 
 /** A route with what the screen says about each step. */

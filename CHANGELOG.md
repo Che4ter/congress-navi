@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The map has the new rooms above Hall B3 with the quiet room and toilets. The elevator leads there.
+- The app asks for new places when c3nav has a new map, at most every half an hour. Before it waited six hours.
+- Only places that are newer than the map in the app say so, and a button opens them in c3nav. Before every way had this warning.
+- The name of the c3lounge shows from far away, like the lecture halls.
+- Without a compass the app finds out where you look from your steps and Wi-Fi, once you walked some 40 metres.
+- If the compass of the phone is silent, the app says that a restart may help.
+
 ## 0.11.0 (2026-12-27)
 
 - The app shows roughly where you are at once if Android heard the Wi-Fi of the congress shortly before. The exact search follows.

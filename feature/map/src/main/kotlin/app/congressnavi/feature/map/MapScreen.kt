@@ -551,6 +551,7 @@ private fun TopBoxes(
             is Sheet.Navigation -> NavigationBox(
                 navigation = sheet,
                 hasCompass = hasCompass,
+                isCompassSilent = viewModel.isCompassSilent.collectAsStateWithLifecycle().value,
                 arrow = {
                     val bearing = sheet.on.bearing
                     // Without a compass the arrow fits the map on the screen, else the phone in the hand.
@@ -647,6 +648,7 @@ private fun SheetArea(
                     onRename = if (sheet.place.isSpot && isFavorite) ({ isNaming = true }) else null,
                     onShare = { context.share(sheet.place.webLink()) },
                     onProgram = if (sheet.place.hasProgram) ({ missesProgram = !context.openProgram(sheet.place) }) else null,
+                    onC3nav = { context.openInBrowser(sheet.place.webLink()) },
                     onStepFree = viewModel::toggleStepFree,
                     onOthers = { sheet.category?.let(viewModel::listCategory) },
                     onClose = viewModel::close,

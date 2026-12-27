@@ -26,7 +26,12 @@ internal class HeadingTracker {
     private var compassOnly: Double? = null
 
     /** True if the phone hangs or is in a pocket, so that the direction is only a guess. */
-    val isGuess: Boolean get() = walking.isCarried || compassOnly != null
+    val isGuess: Boolean get() = isCarried || compassOnly != null
+
+    val isCarried: Boolean get() = walking.isCarried
+
+    /** What to add to [turned] if the compass says nothing, as far as the steps on the plan tell. */
+    var northBySteps: Double? = null
 
     val isCompassOnly: Boolean get() = compassOnly != null
 
@@ -64,13 +69,17 @@ internal class HeadingTracker {
         lastGood = compass.at
     }
 
-    /** Where the visitor went at [at] on the plan, or null if the compass was off for too long. */
+    /** Where the visitor went at [at] on the plan. Null if the compass was off for too long and the steps do not tell either. */
     fun heading(at: Long): Double? {
-        if (at - lastGood > TRUST_MILLIS) return null
-        compassOnly?.let { return it }
-        val reference = reference ?: return null
-        return if (samples.isEmpty()) null else normalizeDegrees(sampleAt(at).walking + reference)
+        val reference = if (knowsNorth(at)) compassOnly?.let { return it } ?: reference else northBySteps
+        return turned(at)?.let { normalizeDegrees(it + (reference ?: return null)) }
     }
+
+    /** True as long as the compass counts. */
+    fun knowsNorth(at: Long): Boolean = at - lastGood <= TRUST_MILLIS && (compassOnly != null || reference != null)
+
+    /** Where the visitor went at [at] against an unknown north, or null without a gyroscope. */
+    fun turned(at: Long): Double? = if (samples.isEmpty()) null else sampleAt(at).walking
 
     /** Forgets everything, because the phone may have turned unseen. */
     fun reset() {
@@ -78,6 +87,7 @@ internal class HeadingTracker {
         walking.reset()
         reference = null
         compassOnly = null
+        northBySteps = null
     }
 
     private fun sampleAt(at: Long): Sample = samples.lastOrNull { it.at <= at } ?: samples.first()

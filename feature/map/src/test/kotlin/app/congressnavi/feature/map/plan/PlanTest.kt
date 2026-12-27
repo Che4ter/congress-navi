@@ -141,6 +141,15 @@ class PlanTest {
         assertEquals(listOf(stage, sessions), shownAt(1.6))
     }
 
+    /** The c3lounge is a bar, but it fills Hall A2. */
+    @Test
+    fun placeLabels_barThatFillsAHall_showsFromFarAway() {
+        val hall = place(1, "Hall A2", PlaceKind.Building, 120.0, 410.0)
+        val lounge = place(2, "c3lounge", PlaceKind.Bar, 121.0, 411.0).copy(fillsHall = true)
+        val label = labels(LabelRules(Level.Ground), zoom = 0.6, places = listOf(hall, lounge)).single()
+        assertEquals(lounge to LabelStyle.IconAndText, label.place to label.style)
+    }
+
     @Test
     fun placeLabels_navigating_showsOnlyTargetAndLandmark() {
         val rules = LabelRules(Level.Ground, selected = crowd.last(), landmark = crowd.first(), navigating = true)

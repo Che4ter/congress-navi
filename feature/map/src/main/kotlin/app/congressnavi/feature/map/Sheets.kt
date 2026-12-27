@@ -111,6 +111,7 @@ internal fun DestinationSheet(
     onShare: () -> Unit,
     /** Null if nothing from the schedule takes place there. */
     onProgram: (() -> Unit)?,
+    onC3nav: () -> Unit,
     onStepFree: () -> Unit,
     onOthers: () -> Unit,
     onClose: () -> Unit,
@@ -157,7 +158,15 @@ internal fun DestinationSheet(
             when (way) {
                 Way.Searching -> Spacer(Modifier.height(TouchSize * 2))
                 Way.NeedsStart -> AskPosition(onLocate, isLocating, onSetPosition)
-                is Way.None -> Notice(stringResource(if (way.withoutStairs) R.string.place_no_way_without_stairs else R.string.place_no_way))
+                is Way.None -> {
+                    val text = when {
+                        way.isOutdated -> R.string.place_too_new
+                        way.withoutStairs -> R.string.place_no_way_without_stairs
+                        else -> R.string.place_no_way
+                    }
+                    Notice(stringResource(text))
+                    if (way.isOutdated) FramedButton(stringResource(R.string.place_open_c3nav), onC3nav)
+                }
                 is Way.Found -> {
                     WayLine(way.summary)
                     MainButton(
@@ -172,6 +181,7 @@ internal fun DestinationSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        FramedButton(stringResource(R.string.place_open_c3nav), onC3nav)
                     }
                 }
             }

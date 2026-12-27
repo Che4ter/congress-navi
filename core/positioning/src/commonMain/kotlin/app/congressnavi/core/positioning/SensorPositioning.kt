@@ -3,6 +3,7 @@ package app.congressnavi.core.positioning
 import app.congressnavi.core.model.FloorDetector
 import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.NorthFinder
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.PositionFilter
 import app.congressnavi.core.model.WalkGrid
@@ -19,11 +20,15 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private val positionState = MutableStateFlow<Position?>(null)
     private val headingState = MutableStateFlow<Double?>(null)
     private val countsStepsState = MutableStateFlow(false)
+    private val isCompassSilentState = MutableStateFlow(false)
     private val headings = HeadingTracker()
     private val floors = FloorDetector()
     private var grid: WalkGrid? = null
     private var links: List<FloorLink> = emptyList()
     private var filter: PositionFilter? = null
+
+    /** Only as long as the compass says nothing. */
+    private var norths: NorthFinder? = null
     private var stoppedAt: Long? = null
     private var running = false
 
@@ -53,6 +58,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     override val position: StateFlow<Position?> = positionState.asStateFlow()
     override val heading: StateFlow<Double?> = headingState.asStateFlow()
     override val countsSteps: StateFlow<Boolean> = countsStepsState.asStateFlow()
+    override val isCompassSilent: StateFlow<Boolean> = isCompassSilentState.asStateFlow()
 
     override fun lastKnown(followsSteps: Boolean): KnownPosition? {
         val position = positionState.value ?: return null
@@ -72,6 +78,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         positionState.value = position
         filter?.reset(position)
         if (filter == null) filter = grid?.let { PositionFilter(it, position, random) }
+        arrive(position)
         held.clear()
         positionSetAt = sensors.now()
         stoppedAt = if (running) null else sensors.now()
@@ -84,6 +91,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             isOutdated = false
             positionSetAt = sensors.now()
             positionState.value = filter.estimate
+            arrive(fix)
         } else {
             // The floor is easy to get wrong through an open hall, and the air pressure knows it well.
             val enough = if (fix.point.level == positionState.value?.point?.level) 2 else 3
@@ -101,6 +109,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     override fun forget() {
         positionState.value = null
         filter = null
+        forgetNorth()
         chosen = null
         climbingSince = null
         held.clear()
@@ -140,12 +149,19 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private fun forgetHeading() {
         headings.reset()
         headingState.value = null
+        forgetNorth()
+    }
+
+    private fun forgetNorth() {
+        norths = null
+        headings.northBySteps = null
     }
 
     private fun onMeasurement(measurement: Measurement) {
         when (measurement) {
             is Measurement.Turn -> {
                 headings.onTurn(measurement)
+                isCompassSilentState.value = sensors.isCompassSilent
                 show(headings.heading(measurement.at))
             }
             is Measurement.Compass -> {
@@ -172,6 +188,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         if (!floors.isClimbing) climbingSince = null
         val isOnStairs = floors.isClimbing && now - (climbingSince ?: now.also { climbingSince = it }) < RIDE_MILLIS
         val heading = headings.heading(now)
+        followTurns(now)
         when {
             // Somebody who already said to be upstairs, but is still on the way, does not get further by these steps.
             isOnStairs && chosen?.let { now - it.at < RIDE_MILLIS } == true -> return
@@ -187,6 +204,23 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             }
         }
         positionState.value = filter.estimate
+    }
+
+    /** Without a compass the way between two known positions tells where north is. */
+    private fun followTurns(now: Long) {
+        if (headings.knowsNorth(now)) return forgetNorth()
+        val turned = headings.turned(now) ?: return
+        val norths = norths ?: NorthFinder().also { finder ->
+            norths = finder
+            filter?.estimate?.takeIf { it.accuracy <= USEFUL_ACCURACY }?.let(finder::arrive)
+        }
+        norths.step(turned, STEP_METRES)
+    }
+
+    private fun arrive(known: Position) {
+        val norths = norths ?: return
+        norths.arrive(known)
+        headings.northBySteps = norths.north
     }
 
     private fun PositionFilter.walk(heading: Double?) {
@@ -241,6 +275,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     }
 
     private companion object {
+        /** A position that is less precise does not tell where a walk began. */
+        const val USEFUL_ACCURACY = 20.0
+
         /** A usual step in a crowd. The filter spreads around it. */
         const val STEP_METRES = 0.7
 

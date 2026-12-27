@@ -62,7 +62,9 @@
     <string name="place_same_floor">La același nivel</string>
     <string name="place_no_way">Momentan c3nav nu cunoaște niciun drum până aici.</string>
     <string name="place_no_way_without_stairs">Nu se cunoaște niciun drum fără scări.</string>
-    <string name="place_outdated">c3nav are o hartă mai nouă. Drumul acesta nu este deci verificat.</string>
+    <string name="place_outdated">Acest loc este mai nou decât harta din aplicație. Drumul poate să nu fie întocmai corect.</string>
+    <string name="place_too_new">Harta din aplicație nu cunoaște încă acest loc. c3nav arată drumul.</string>
+    <string name="place_open_c3nav">Deschide în c3nav</string>
     <string name="position_ask">Unde ești?</string>
     <string name="position_ask_hint">Alege un loc din apropiere</string>
     <string name="position_known">Poziția ta</string>
@@ -125,6 +127,7 @@
     <string name="direction_right">Spre dreapta</string>
     <string name="direction_behind">În spatele tău</string>
     <string name="navigation_no_compass">Fără busolă, urmează harta</string>
+    <string name="navigation_silent_compass">Busola telefonului nu răspunde. Poate ajută o repornire a telefonului.</string>
     <string name="level_on_way">pe drumul tău</string>
     <string name="level_you">ești aici</string>
     <string name="search_count">Rezultate: %1$d</string>

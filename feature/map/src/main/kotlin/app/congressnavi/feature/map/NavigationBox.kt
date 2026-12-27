@@ -57,6 +57,8 @@ internal fun NavigationBox(
     navigation: Sheet.Navigation,
     /** Without a compass the arrow fits the map instead of the phone. */
     hasCompass: Boolean,
+    /** The phone has a compass, but it says nothing. */
+    isCompassSilent: Boolean,
     /** Direction of the arrow on the screen in degrees, read while drawing. */
     arrow: () -> Float,
     onConfirmStep: () -> Unit,
@@ -96,7 +98,8 @@ internal fun NavigationBox(
             Column(Modifier.weight(1f)) {
                 Instruction(navigation, step, if (hasCompass) rememberDirection(arrow) else null)
                 if (!hasCompass && step is RouteStep.Walk) {
-                    Text(stringResource(R.string.navigation_no_compass), color = colors.onMe, style = MaterialTheme.typography.bodySmall)
+                    val text = if (isCompassSilent) R.string.navigation_silent_compass else R.string.navigation_no_compass
+                    Text(stringResource(text), color = colors.onMe, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Icon(painterResource(if (isOpen) CongressIcons.ExpandLess else CongressIcons.ExpandMore), null, tint = colors.onMe)

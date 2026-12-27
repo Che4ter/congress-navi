@@ -62,7 +62,9 @@
     <string name="place_same_floor">Na tym samym poziomie</string>
     <string name="place_no_way">c3nav nie zna teraz drogi do tego miejsca.</string>
     <string name="place_no_way_without_stairs">Nie ma znanej drogi bez schodów.</string>
-    <string name="place_outdated">c3nav ma nowszy plan. Ta droga nie jest więc sprawdzona.</string>
+    <string name="place_outdated">To miejsce jest nowsze niż plan w aplikacji. Droga może się trochę nie zgadzać.</string>
+    <string name="place_too_new">Plan w aplikacji nie zna jeszcze tego miejsca. c3nav pokaże drogę.</string>
+    <string name="place_open_c3nav">Otwórz w c3nav</string>
     <string name="position_ask">Gdzie jesteś?</string>
     <string name="position_ask_hint">Wybierz miejsce w pobliżu</string>
     <string name="position_known">Twoja pozycja</string>
@@ -125,6 +127,7 @@
     <string name="direction_right">W prawo</string>
     <string name="direction_behind">Za tobą</string>
     <string name="navigation_no_compass">Bez kompasu, pasuje do planu</string>
+    <string name="navigation_silent_compass">Kompas telefonu milczy. Może pomoże ponowne uruchomienie telefonu.</string>
     <string name="level_on_way">na twojej drodze</string>
     <string name="level_you">tu jesteś</string>
     <string name="search_count">Wyniki: %1$d</string>

@@ -46,6 +46,7 @@ internal fun parsePlaces(german: String, english: String, levels: Map<Int, Level
             point = point,
             gridSquare = location.gridSquare?.ifBlank { null },
             searchTerms = (location.searchTerms.orEmpty() + ' ' + terms[id].orEmpty()).trim(),
+            fillsHall = location.type == "area" && location.label.let { it != null && it.maxZoom < HALL_ZOOM },
         )
     }
 }
@@ -79,6 +80,12 @@ private val kindByGroup = listOf(
     1027 to PlaceKind.Project,
 )
 
+/** c3nav hides names that fill a hall once somebody looks at what is in it. It does the same for the halls themselves. */
+private const val HALL_ZOOM = 2.0
+
+@Serializable
+internal class LabelDto(@SerialName("max_zoom") val maxZoom: Double = 10.0)
+
 @Serializable
 internal class LocationDto(
     @SerialName("locationtype") val type: String = "",
@@ -91,6 +98,7 @@ internal class LocationDto(
     @SerialName("grid_square") val gridSquare: String? = null,
     val point: List<JsonElement>? = null,
     val locations: List<Int> = emptyList(),
+    @SerialName("effective_label_settings") val label: LabelDto? = null,
 ) {
     /** The subtitle is «what, grid square, hall, floor». The app shows the last three on its own terms. */
     fun area(): String {

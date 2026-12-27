@@ -171,6 +171,12 @@ def walkable(work, floor):
     return base64.b64encode(zlib.compress(np.packbits(free).tobytes(), 9)).decode()
 
 
+def hall_label(place):
+    """Only areas that fill a hall need the settings of their label, see PlaceParser.kt."""
+    label = place["locationtype"] == "area" and place.get("effective_label_settings") or {}
+    return {"effective_label_settings": {"max_zoom": label["max_zoom"]}} if label.get("max_zoom", 10) < 2 else {}
+
+
 def main(work):
     def read(name):
         return json.load(open(f"{work}/{name}"))
@@ -203,7 +209,7 @@ def main(work):
 
     keep = ("locationtype", "id", "slug", "title", "subtitle", "add_search", "grid_square", "point", "locations")
     for language in ("de", "en"):
-        places = [{k: x[k] for k in keep if x.get(k) not in (None, "", [])} for x in read(f"locations-{language}.json")]
+        places = [{k: x[k] for k in keep if x.get(k) not in (None, "", [])} | hall_label(x) for x in read(f"locations-{language}.json")]
         json.dump(places, open(RESOURCES / f"locations-{language}.json", "w"), ensure_ascii=False, separators=(",", ":"))
         print(language, len(places), "places")
     for floor, zones in floors.items():

@@ -63,7 +63,9 @@
     <string name="place_same_floor">Ohne Etagenwechsel</string>
     <string name="place_no_way">c3nav kennt im Moment keinen Weg hierher.</string>
     <string name="place_no_way_without_stairs">Ohne Treppen gibt es keinen bekannten Weg hierher.</string>
-    <string name="place_outdated">c3nav hat eine neuere Karte. Der Weg ist damit nicht geprüft.</string>
+    <string name="place_outdated">Dieser Ort ist neuer als die Karte in der App. Der Weg stimmt vielleicht nicht ganz.</string>
+    <string name="place_too_new">Diesen Ort kennt die Karte in der App noch nicht. c3nav zeigt den Weg.</string>
+    <string name="place_open_c3nav">In c3nav öffnen</string>
     <string name="position_ask">Wo bist du?</string>
     <string name="position_ask_hint">Einen Ort in deiner Nähe wählen</string>
     <string name="position_known">Dein Standort</string>
@@ -126,6 +128,7 @@
     <string name="direction_right">Nach rechts</string>
     <string name="direction_behind">Hinter dir</string>
     <string name="navigation_no_compass">Ohne Kompass, passt zur Karte</string>
+    <string name="navigation_silent_compass">Der Kompass deines Handys meldet nichts. Vielleicht hilft ein Neustart des Handys.</string>
     <string name="level_on_way">auf deinem Weg</string>
     <string name="level_you">du bist hier</string>
     <string name="search_count">Treffer: %1$d</string>

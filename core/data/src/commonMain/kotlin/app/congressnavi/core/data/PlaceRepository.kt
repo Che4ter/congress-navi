@@ -40,6 +40,8 @@ public data class PlaceData(
     val version: String = "",
     /** When c3nav last confirmed the places or sent newer ones. Null if it never did. */
     val confirmedAt: Instant? = null,
+    /** The numbers of places that are newer than the map in the app, or that moved since. The way there may be wrong. */
+    val newerThanMap: Set<Int> = emptySet(),
 )
 
 /** How a refresh ended. */
@@ -53,7 +55,8 @@ public interface PlaceRepository {
     public suspend fun load()
 
     /**
-     * Asks c3nav for the version of the map, at most every 15 minutes, and for the places every six hours. With [force]
+     * Asks c3nav for the version of the map, at most every 15 minutes. If it is new, it asks for the places as well, at
+     * most every half an hour. Without a new version it does so every six hours. With [force]
      * somebody asked for it by hand, then it asks for both, at most every minute. In between the last result counts.
      */
     public suspend fun refresh(force: Boolean = false): RefreshResult
@@ -85,7 +88,7 @@ internal class C3navPlaceRepository(
     private suspend fun loadLocked() {
         val places = withContext(io) { readStored() } ?: withContext(io) { parsePlaces(pack().german, pack().english, levels()) }
         sync = readSync()
-        state.value = PlaceData(places, sync.version ?: packVersion(), sync.confirmedAt)
+        state.value = PlaceData(places, sync.version ?: packVersion(), sync.confirmedAt, newerThanMap(places))
     }
 
     /** Goes on if the visitor leaves the screen, so that half a download is not lost. */
@@ -102,20 +105,28 @@ internal class C3navPlaceRepository(
         }
         if (isTooSoon) return if (sync.failure == null) RefreshResult.Unchanged else RefreshResult.Failed
         val isListFresh = sync.confirmedAt.isWithin(LIST_AGE) || sync.failure == Failure.Useless && sync.listAskedAt.isWithin(LIST_AGE)
-        return ask(now, withList = force || !isListFresh)
+        val mayAskForNewer = sync.failure != Failure.Useless && !sync.listAskedAt.isWithin(LIST_PAUSE)
+        return ask(now, withList = force || !isListFresh, mayAskForNewer)
     }
 
-    private suspend fun ask(now: Instant, withList: Boolean): RefreshResult {
+    /** With [withList] it asks for the places in any case, with [mayAskForNewer] only if the map is new. */
+    private suspend fun ask(now: Instant, withList: Boolean, mayAskForNewer: Boolean): RefreshResult {
         val before = sync
         // Written down first. An app that ends in the middle must not ask again at every start.
-        val asked = before.copy(askedAt = now, listAskedAt = if (withList) now else before.listAskedAt, failure = Failure.NoAnswer)
+        var asked = before.copy(askedAt = now, listAskedAt = if (withList) now else before.listAskedAt, failure = Failure.NoAnswer)
         save(asked)
         return try {
             val version = client.mapVersion()
             state.value = state.value.copy(version = version)
-            val isNew = withList && loadLists()
-            val failure = before.failure.takeIf { !withList && it == Failure.Useless }
-            save(asked.copy(version = version, failure = failure, confirmedAt = if (withList) now else before.confirmedAt))
+            val isListWanted = withList || mayAskForNewer && version != before.listVersion
+            if (isListWanted && !withList) {
+                asked = asked.copy(listAskedAt = now)
+                save(asked)
+            }
+            val isNew = isListWanted && loadLists()
+            if (isListWanted) asked = asked.copy(confirmedAt = now, listVersion = version)
+            save(asked.copy(version = version, failure = before.failure.takeIf { !isListWanted && it == Failure.Useless }))
+            val failure = sync.failure
             state.value = state.value.copy(confirmedAt = sync.confirmedAt)
             if (isNew) RefreshResult.Updated else if (failure == null) RefreshResult.Unchanged else RefreshResult.Failed
         } catch (_: C3navException) {
@@ -138,8 +149,16 @@ internal class C3navPlaceRepository(
         val isNewEnglish = english.tag == null || english.tag != known.englishTag
         if (!isNewGerman && !isNewEnglish) return false
         val places = withContext(io) { withGerman.copy(english = english.body, englishTag = english.tag).let { lists -> lists.parse().also { store(lists) } } }
-        state.value = state.value.copy(places = places)
+        state.value = state.value.copy(places = places, newerThanMap = newerThanMap(places))
         return true
+    }
+
+    private suspend fun newerThanMap(places: List<Place>): Set<Int> = withContext(io) {
+        val known = parsePlaces(pack().german, pack().english, levels()).associateBy(Place::id)
+        places.filter { place ->
+            val before = known[place.id]?.point
+            before == null || before.level != place.point.level || before.planDistanceTo(place.point) > MOVED_METRES
+        }.mapTo(HashSet(), Place::id)
     }
 
     private suspend fun readSync(): Sync {
@@ -198,7 +217,13 @@ internal class C3navPlaceRepository(
         val PAUSE = 15.minutes
 
         /** The lists have 150 kilobytes, and during the congress they change several times per hour. */
+        val LIST_PAUSE = 29.minutes
+
+        /** Some changes do not count as a new version of the map. */
         val LIST_AGE = 6.hours
+
+        /** Less is only a correction in the same spot. */
+        const val MOVED_METRES = 5.0
         val SHORT_PAUSE = 1.minutes
 
         /** For somebody who just got back into the network. An overloaded server has its own pause, see Pauses. */
@@ -230,6 +255,8 @@ private data class Sync(
     /** How the last question ended, or null if it went well. */
     val failure: Failure? = null,
     val version: String? = null,
+    /** The version of the map when the list came. */
+    val listVersion: String? = null,
     /** The version of the map in the app. A newer app starts from the beginning. */
     val pack: String = "",
 )

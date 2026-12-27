@@ -104,8 +104,12 @@ public object TestBuilding {
 }
 
 /** Places that never change by themselves. */
-public class FakePlaceRepository(places: List<Place> = TestBuilding.places, version: String = "test") : PlaceRepository {
-    private val loaded = PlaceData(places, version)
+public class FakePlaceRepository(
+    places: List<Place> = TestBuilding.places,
+    version: String = "test",
+    newerThanMap: Set<Int> = emptySet(),
+) : PlaceRepository {
+    private val loaded = PlaceData(places, version, newerThanMap = newerThanMap)
     private val state = MutableStateFlow(PlaceData())
     override val data: StateFlow<PlaceData> = state
 
@@ -256,6 +260,7 @@ public class FakePositioning : Positioning {
     override val position: MutableStateFlow<Position?> = MutableStateFlow(null)
     override val heading: MutableStateFlow<Double?> = MutableStateFlow(null)
     override val countsSteps: MutableStateFlow<Boolean> = MutableStateFlow(true)
+    override val isCompassSilent: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
     /** Whether somebody listens right now. */
     public var running: Boolean = false

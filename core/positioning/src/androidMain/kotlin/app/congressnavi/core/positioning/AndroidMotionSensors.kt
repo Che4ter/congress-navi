@@ -25,11 +25,18 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
 
     override val parts: List<MotionSensors.Part> get() = running.values.toList()
 
+    private val hasCompass = context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_COMPASS)
+    private var startedAt = 0L
+
+    override val isCompassSilent: Boolean
+        get() = hasCompass && now() - startedAt > SILENT_MILLIS && COMPASS_TYPES.all { (running[it]?.reports ?: 0) == 0 }
+
     override fun now(): Long = SystemClock.elapsedRealtime()
 
     override fun start(onMeasurement: (Measurement) -> Unit): Boolean {
         stop()
         running.clear()
+        startedAt = now()
         val events = Events(onMeasurement)
         listener = events
         register(events, Sensor.TYPE_GAME_ROTATION_VECTOR, SensorManager.SENSOR_DELAY_UI)
@@ -141,6 +148,10 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
     private enum class Source { ReadyMade, Field, RawField }
 
     private companion object {
+        val COMPASS_TYPES = listOf(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR, Sensor.TYPE_MAGNETIC_FIELD, Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)
+
+        /** Every compass that works says something long before. */
+        const val SILENT_MILLIS = 5_000L
         val NAMES = mapOf(
             Sensor.TYPE_GAME_ROTATION_VECTOR to "turn",
             Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR to "compass",

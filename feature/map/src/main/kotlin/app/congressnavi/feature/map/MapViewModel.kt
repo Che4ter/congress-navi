@@ -86,6 +86,7 @@ class MapViewModel(
 
     /** Where the phone points on the plan, many times per second. */
     val heading: StateFlow<Double?> = positioning.heading
+    val isCompassSilent: StateFlow<Boolean> = positioning.isCompassSilent
 
     private lateinit var pack: MapPack
     private lateinit var router: Router
@@ -338,12 +339,14 @@ class MapViewModel(
                 change { lookAt(destination.place.point) }
                 return@launch
             }
+            val isOutdated = destination.place.id in data.places.data.value.newerThanMap
             val route = if (destination.isClosed) null else {
                 val reach = reachFrom(start, destination.stepFree)
                 withContext(compute) { reach?.routeTo(destination.place.point) }
             }
             if (route == null) {
-                updateWay(destination.copy(resumes = false), Way.None(destination.stepFree && !closed.isClosed(destination.place.id, stepFree = false)))
+                val withoutStairs = destination.stepFree && !closed.isClosed(destination.place.id, stepFree = false)
+                updateWay(destination.copy(resumes = false), Way.None(withoutStairs, isOutdated))
                 change { lookAt(destination.place.point) }
                 return@launch
             }
@@ -353,7 +356,7 @@ class MapViewModel(
                 summary = withContext(compute) { route.summary(places) },
                 seconds = seconds,
                 arrival = clock.now() + seconds.seconds,
-                isOutdated = data.places.data.value.version != pack.version,
+                isOutdated = isOutdated,
             )
             if (destination.resumes) return@launch begin(destination.copy(resumes = false, way = way), way.summary)
             updateWay(destination, way)

@@ -62,7 +62,9 @@
     <string name="place_same_floor">On the same floor</string>
     <string name="place_no_way">c3nav knows no way to this place right now.</string>
     <string name="place_no_way_without_stairs">There is no known way without stairs.</string>
-    <string name="place_outdated">c3nav has a newer map, so nobody checked this way.</string>
+    <string name="place_outdated">This place is newer than the map in the app, so the way may be a bit wrong.</string>
+    <string name="place_too_new">The map in the app does not have this place yet. c3nav shows the way.</string>
+    <string name="place_open_c3nav">Open in c3nav</string>
     <string name="position_ask">Where are you?</string>
     <string name="position_ask_hint">Choose a place near you</string>
     <string name="position_known">Your position</string>
@@ -125,6 +127,7 @@
     <string name="direction_right">To the right</string>
     <string name="direction_behind">Behind you</string>
     <string name="navigation_no_compass">No compass, so it fits the map</string>
+    <string name="navigation_silent_compass">The compass of your phone is silent. A restart of the phone may help.</string>
     <string name="level_on_way">on your way</string>
     <string name="level_you">you are here</string>
     <string name="search_count">Results: %1$d</string>

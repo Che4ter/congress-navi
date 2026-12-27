@@ -62,7 +62,9 @@
     <string name="place_same_floor">En el mismo nivel</string>
     <string name="place_no_way">Ahora mismo c3nav no conoce ningún camino a este lugar.</string>
     <string name="place_no_way_without_stairs">No se conoce ningún camino sin escaleras.</string>
-    <string name="place_outdated">c3nav tiene un plano más nuevo. Este camino no está comprobado.</string>
+    <string name="place_outdated">Este lugar es más nuevo que el plano de la app. Puede que el camino no sea del todo correcto.</string>
+    <string name="place_too_new">El plano de la app aún no conoce este lugar. c3nav muestra el camino.</string>
+    <string name="place_open_c3nav">Abrir en c3nav</string>
     <string name="position_ask">¿Dónde estás?</string>
     <string name="position_ask_hint">Elige un lugar cerca de ti</string>
     <string name="position_known">Tu posición</string>
@@ -125,6 +127,7 @@
     <string name="direction_right">Hacia la derecha</string>
     <string name="direction_behind">Detrás de ti</string>
     <string name="navigation_no_compass">Sin brújula, sigue el plano</string>
+    <string name="navigation_silent_compass">La brújula de tu móvil no responde. Quizá ayude reiniciar el móvil.</string>
     <string name="level_on_way">en tu camino</string>
     <string name="level_you">estás aquí</string>
     <string name="search_count">Resultados: %1$d</string>

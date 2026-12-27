@@ -62,7 +62,9 @@
     <string name="place_same_floor">Op hetzelfde niveau</string>
     <string name="place_no_way">c3nav kent op dit moment geen weg hierheen.</string>
     <string name="place_no_way_without_stairs">Er is geen bekende weg zonder trappen.</string>
-    <string name="place_outdated">c3nav heeft een nieuwere kaart. Deze weg is dus niet gecontroleerd.</string>
+    <string name="place_outdated">Deze plek is nieuwer dan de kaart in de app. De weg klopt misschien niet helemaal.</string>
+    <string name="place_too_new">De kaart in de app kent deze plek nog niet. c3nav toont de weg.</string>
+    <string name="place_open_c3nav">Openen in c3nav</string>
     <string name="position_ask">Waar ben je?</string>
     <string name="position_ask_hint">Kies een plek bij jou in de buurt</string>
     <string name="position_known">Jouw locatie</string>
@@ -125,6 +127,7 @@
     <string name="direction_right">Naar rechts</string>
     <string name="direction_behind">Achter je</string>
     <string name="navigation_no_compass">Zonder kompas, volgt de kaart</string>
+    <string name="navigation_silent_compass">Het kompas van je telefoon meldt niets. Misschien helpt het om de telefoon opnieuw te starten.</string>
     <string name="level_on_way">op je weg</string>
     <string name="level_you">je bent hier</string>
     <string name="search_count">Resultaten: %1$d</string>

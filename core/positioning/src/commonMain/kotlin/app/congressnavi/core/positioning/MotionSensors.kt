@@ -14,6 +14,9 @@ public interface MotionSensors {
     /** What the phone has and how much each sensor reported since the last start, to find out why something is missing. */
     public val parts: List<Part> get() = emptyList()
 
+    /** True if the phone should have a compass, but it said nothing since the start. A restart of the phone may wake it up. */
+    public val isCompassSilent: Boolean get() = false
+
     /** The [name] is from the phone, null if it does not have this sensor. */
     public class Part(public val kind: String, public val name: String?, public val isRunning: Boolean) {
         public var reports: Int = 0

@@ -65,6 +65,9 @@ private val PlaceKind.fromZoom: Double
         PlaceKind.Gate, PlaceKind.Room -> 9.0
     }
 
+/** Everybody looks for these, and they are big enough to stand for a hall. */
+private val Place.isLarge: Boolean get() = kind == PlaceKind.Stage || fillsHall
+
 /** Who wins if two names want the same space. Lower is stronger. */
 private val PlaceKind.rank: Int
     get() = when (this) {
@@ -84,12 +87,14 @@ private val PlaceKind.rank: Int
     }
 
 /** How a place appears at this [zoom], or null for not at all. */
-private fun LabelRules.styleFor(kind: PlaceKind, zoom: Double): LabelStyle? {
+private fun LabelRules.styleFor(place: Place, zoom: Double): LabelStyle? {
+    val kind = place.kind
     if (kind == PlaceKind.Building) return LabelStyle.Text
     val from = when {
         kinds != null -> if (kind in kinds) 0.0 else null
         navigating -> null
-        kind == PlaceKind.Stage || kind == PlaceKind.Sessions || kind == PlaceKind.Bar -> kind.fromZoom
+        place.isLarge -> 0.0
+        kind == PlaceKind.Sessions || kind == PlaceKind.Bar -> kind.fromZoom
         else -> kind.fromZoom * 1.9
     }
     return when {
@@ -102,7 +107,7 @@ private fun LabelRules.styleFor(kind: PlaceKind, zoom: Double): LabelStyle? {
 /**
  * Chooses the names for the map so that none covers another or one of the [covered] areas. Names from [before] win
  * against equals, so that they do not flicker while the map moves. The name of a
- * stage moves at most [aside] pixels to make space for the visitor at [me]. Further away it would name the wrong stage.
+ * stage or another large place moves at most [aside] pixels to make space for the visitor at [me]. Further away it would name the wrong stage.
  */
 internal fun placeLabels(
     places: List<Place>,
@@ -126,11 +131,11 @@ internal fun placeLabels(
         val style = when {
             isSelected -> LabelStyle.Selected
             isLandmark -> LabelStyle.IconAndText
-            else -> rules.styleFor(place.kind, zoom) ?: return@mapNotNull null
+            else -> rules.styleFor(place, zoom) ?: return@mapNotNull null
         }
         val at = project(place)
         if (at !in view) return@mapNotNull null
-        Candidate(place, at, style, if (isSelected) -2 else if (isLandmark) -1 else place.kind.rank)
+        Candidate(place, at, style, if (isSelected) -2 else if (isLandmark) -1 else if (place.isLarge) PlaceKind.Stage.rank else place.kind.rank)
     }
     val taken = (covered + listOfNotNull(me)).toMutableList()
     val result = mutableListOf<PlacedLabel>()
@@ -138,7 +143,7 @@ internal fun placeLabels(
     for (candidate in candidates.sortedWith(order)) {
         var style = candidate.style
         var box = boxAt(candidate.at, sizes.of(candidate.place, style))
-        if (candidate.place.kind == PlaceKind.Stage && style != LabelStyle.Selected && me != null && box.overlaps(me)) {
+        if (candidate.place.isLarge && style != LabelStyle.Selected && me != null && box.overlaps(me)) {
             // The visitor already marks the spot, so the name alone is enough.
             style = LabelStyle.Text
             val name = boxAt(candidate.at, sizes.of(candidate.place, style))

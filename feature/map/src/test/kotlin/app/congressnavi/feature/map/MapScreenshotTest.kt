@@ -174,6 +174,30 @@ class MapScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "de-w411dp-h891dp-420dpi")
+    fun navigation_silentCompass() = capture {
+        positioning.isCompassSilent.value = true
+        standAt(HACKERSPACE)
+        it.choose(hall)
+        composeRule.waitForIdle()
+        it.start()
+    }
+
+    /** The rooms that opened above Hall B3 on the first day. */
+    @Test
+    fun destination_quietRoom() = capture {
+        it.standAt(RealMap.places.first { place -> place.slug == "hb3-0" })
+        it.choose(RealMap.places.first { place -> place.slug == "quietcube" })
+    }
+
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-420dpi")
+    fun destination_newerThanTheMap() = capture(newer = setOf(hall.id)) {
+        standAt(HACKERSPACE)
+        it.choose(hall)
+    }
+
+    @Test
     fun navigation_aligned() = capture { walkTo(it) }
 
     @Test
@@ -342,8 +366,8 @@ class MapScreenshotTest {
     }
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
-    private fun capture(simpleFont: Boolean = false, wifi: FakeWifi = FakeWifi(), before: (MapViewModel) -> Unit) {
-        val viewModel = MapViewModel(RealMap.container(settings), positioning, FakeVenue(), wifi, clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
+    private fun capture(simpleFont: Boolean = false, wifi: FakeWifi = FakeWifi(), newer: Set<Int> = emptySet(), before: (MapViewModel) -> Unit) {
+        val viewModel = MapViewModel(RealMap.container(settings, newer), positioning, FakeVenue(), wifi, clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             CongressTheme(simpleFont) { MapScreen(viewModel, onSettings = {}, drawing = Dispatchers.Unconfined) }
         }

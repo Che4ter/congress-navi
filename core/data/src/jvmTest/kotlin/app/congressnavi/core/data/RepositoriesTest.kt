@@ -205,8 +205,37 @@ class RepositoriesTest {
         version = "new"
         assertEquals(RefreshResult.Unchanged, places.refresh())
         assertEquals(2, asked("updates/fetch/"))
+        // Too soon for the lists, although the map is new.
         assertEquals(2, asked("map/locations/"))
         assertEquals("new" to confirmedAt, places.data.value.let { it.version to it.confirmedAt })
+    }
+
+    @Test
+    fun refresh_newVersion_loadsThePlacesAfterHalfAnHour() = runBlocking {
+        locations = manyPlaces()
+        val places = container().places
+        places.refresh()
+        now += 31.minutes
+        assertEquals(RefreshResult.Unchanged, places.refresh())
+        assertEquals(2, asked("map/locations/"))
+        version = "new"
+        listVersion = "l2"
+        locations = manyPlaces(x = 310)
+        now += 16.minutes
+        assertEquals(RefreshResult.Updated, places.refresh())
+        assertEquals(4, asked("map/locations/"))
+        assertEquals(310.0, places.data.value.places.first().point.x)
+    }
+
+    /** Only for them the way may be wrong, whatever else changed in c3nav. */
+    @Test
+    fun newerThanMap_placesOfThePack_areNot() = runBlocking {
+        val places = container().places
+        places.load()
+        assertEquals(emptySet(), places.data.value.newerThanMap)
+        locations = manyPlaces()
+        places.refresh()
+        assertEquals(places.data.value.places.map { it.id }.toSet(), places.data.value.newerThanMap)
     }
 
     @Test
@@ -330,7 +359,7 @@ class RepositoriesTest {
         container().places.refresh()
         val file = directory / "places.json"
         val text = FileSystem.SYSTEM.read(file) { readUtf8() }
-        FileSystem.SYSTEM.write(file) { writeUtf8(text.replace(""""pack":"bcg_tqoa5u"""", """"pack":"older"""")) }
+        FileSystem.SYSTEM.write(file) { writeUtf8(text.replace(Regex(""""pack":"[^"]+""""), """"pack":"older"""")) }
         val places = restarted().places
         places.load()
         assertTrue(places.data.value.places.size > 950)

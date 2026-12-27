@@ -131,6 +131,21 @@ class MapPackTest {
     }
 
     @Test
+    fun places_thatFillAHall_areTheStagesAndTheLounge() {
+        val expected = setOf("access", "distribute", "fork", "inspect", "modify", "c3lounge")
+        assertEquals(expected, places.filter { it.fillsHall }.map { it.slug }.toSet())
+    }
+
+    /** The rooms above Hall B3 opened on the first day. c3nav only knows the elevator there. */
+    @Test
+    fun route_quietRoomAboveHallB3_takesTheElevator() {
+        val room = places.first { it.slug == "quietcube" }.point
+        val way = checkNotNull(router.reach(MapPoint(540.0, 315.0, Level.Ground), stepFree = true)?.routeTo(room))
+        assertEquals(listOf(LinkKind.Elevator), way.steps.filterIsInstance<RouteStep.Change>().map { it.kind })
+        assertTrue(way.metres in 60.0..110.0, "${way.metres}")
+    }
+
+    @Test
     fun route_stepFree_neverCrossesDrawnSteps() {
         val normal = assertNotNull(router.reach(start))
         val stepFree = assertNotNull(router.reach(start, stepFree = true))

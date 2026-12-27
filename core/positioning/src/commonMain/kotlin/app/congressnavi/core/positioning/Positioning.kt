@@ -37,6 +37,9 @@ public interface Positioning {
     /** Where the phone points, in degrees clockwise from the top of the plan. Null if the compass cannot be trusted. */
     public val heading: StateFlow<Double?>
 
+    /** True if the phone has a compass that says nothing at all. A restart of the phone may wake it up. */
+    public val isCompassSilent: StateFlow<Boolean>
+
     /** False without a step sensor or without the permission for it. Then the position only changes by hand. */
     public val countsSteps: StateFlow<Boolean>
 

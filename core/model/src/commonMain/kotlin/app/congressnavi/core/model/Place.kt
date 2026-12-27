@@ -41,6 +41,8 @@ public data class Place(
     val searchTerms: String = "",
     /** The [name] belongs to the place next to it, because this one has none. */
     val isUnnamed: Boolean = false,
+    /** It fills a hall, so its name belongs on the map even from far away. */
+    val fillsHall: Boolean = false,
 )
 
 /** Groups of places for the buttons on the start screen. The [key] is what settings store. */

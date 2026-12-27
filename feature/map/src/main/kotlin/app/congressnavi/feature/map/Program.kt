@@ -27,6 +27,10 @@ internal fun Context.openProgram(place: Place): Boolean = open(
     Intent(Intent.ACTION_VIEW, Uri.Builder().scheme("taktfahrplan").authority("room").appendPath(place.slug).build()).setPackage("app.taktfahrplan"),
 )
 
+/** Opens [link] in the browser, even if this app opens such links itself. */
+internal fun Context.openInBrowser(link: String): Boolean =
+    open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER).setData(link.toUri()))
+
 /** Says which app has the schedule, and where it is. */
 @Composable
 internal fun ProgramDialog(onClose: () -> Unit) {

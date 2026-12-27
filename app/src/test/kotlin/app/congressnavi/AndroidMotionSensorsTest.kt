@@ -1,5 +1,6 @@
 package app.congressnavi
 
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorManager
@@ -7,11 +8,13 @@ import androidx.test.core.app.ApplicationProvider
 import app.congressnavi.core.model.turnDegrees
 import app.congressnavi.core.positioning.AndroidMotionSensors
 import app.congressnavi.core.positioning.Measurement
+import java.time.Duration
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,6 +23,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.SensorBuilder
 import org.robolectric.shadows.SensorEventBuilder
+import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = TestApplication::class)
@@ -78,6 +82,26 @@ class AndroidMotionSensorsTest {
         val sensors = start(Sensor.TYPE_ROTATION_VECTOR)
         send(sensors[Sensor.TYPE_ROTATION_VECTOR], *flat(90.0))
         assertEquals(0, compass.size)
+    }
+
+    /** As on a Pixel 10 Pro that needed a restart. Phones without a compass get no such advice. */
+    @Test
+    fun isCompassSilent_onlyForPhonesWithACompassThatSaysNothing() {
+        val phone = shadowOf(context.packageManager)
+        fun isSilent(hasCompass: Boolean, speaks: Boolean): Boolean {
+            phone.setSystemFeature(PackageManager.FEATURE_SENSOR_COMPASS, hasCompass)
+            val field = SensorBuilder.newBuilder().setType(Sensor.TYPE_MAGNETIC_FIELD).build()
+            manager.addSensor(field)
+            val sensors = AndroidMotionSensors(context)
+            sensors.start {}
+            assertFalse(sensors.isCompassSilent)
+            if (speaks) send(field, *fieldAt(90.0))
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(6))
+            return sensors.isCompassSilent.also { sensors.stop() }
+        }
+        assertTrue(isSilent(hasCompass = true, speaks = false))
+        assertFalse(isSilent(hasCompass = true, speaks = true))
+        assertFalse(isSilent(hasCompass = false, speaks = false))
     }
 
     /** Only this tells from a log whether a phone lacks a sensor or keeps quiet. */

@@ -94,7 +94,7 @@ Geprüft am 26.12. mit einem Gast-Key gegen `40c3.c3nav.de`.
 | Route | lokal gerechnet, `POST /routing/route/` nur zur Prüfung der Erreichbarkeit | Prüfergebnis pro Kartenversion in DataStore | voll nutzbar, mit Hinweis «Weg nicht geprüft» |
 | Favoriten, Verlauf, Einstellungen | Eingaben | DataStore | voll nutzbar |
 
-- **Sync:** Beim Start fragt die App nach der Kartenversion. Die Orte vergleicht sie alle 6 Stunden, weil sich die Listen während des Kongresses mehrmals pro Stunde ändern.
+- **Sync:** Beim Start fragt die App nach der Kartenversion. Ist die Version neu, vergleicht sie auch die Orte, höchstens alle 30 Minuten. Sonst reicht das alle 6 Stunden. Der Grund ist, dass sich die Listen während des Kongresses mehrmals pro Stunde ändern. Wände und Wege kommen nur mit einer neuen App. Die Warnung davor steht nur bei Orten, die im Paket fehlen oder seither mehr als 5 m verschoben sind, zusammen mit einem Knopf zu c3nav.
 - **Grundriss:** Die API gibt Gästen keine Geometrie von Gebäuden, Räumen und Türen. Wände und Zonen stammen deshalb aus den Kacheln.
 - **Routenoptionen:** `options_override` wirkt nur für die einzelne Anfrage. Die gespeicherten Optionen der Session bleiben unverändert. Die Anfrage muss `mode`, `walk_speed`, `restrictions` und `way_types` vollständig enthalten, sonst antwortet der Server mit einem Fehler.
 
@@ -149,6 +149,7 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 | Nicht vor Ort | Wer es erlaubt, dessen Handy prüft beim Öffnen und beim Tippen auf den Standortknopf mit dem ungefähren Standort, ob es am Kongress ist. Ist es auch mit der angegebenen Ungenauigkeit weiter als 600 m von der Mitte des Plans weg, vergisst die App die Position und sagt es. Wer danach trotzdem einen Ort wählt, etwa um zuhause zu planen, behält ihn. Unterwegs prüft sie nicht. Zum Führen taugt dieser Standort nicht. |
 | Schritte und Richtung | Schrittdetektor, bis 2 s verzögert. Der Filter kennt die Route nicht, siehe «Falsch gelaufen». |
 | Kompass | In dieser Reihenfolge: fertiger Kompass (Geomagnetic Rotation Vector), Magnetfeld, rohes Magnetfeld. Meldet eine Quelle 1 s nichts, zählt die nächste. Der Rotation Vector zählt nicht, weil er ohne Magnetsensor einen Norden erfindet. Auf einem Pixel 10 Pro blieben die ersten zwei stumm, und auch eine andere App zeigte dort kein Magnetfeld. Das Signalprotokoll nennt darum alle Sensoren und wie oft sie sich meldeten. |
+| Ohne Kompass | Der Gyro kennt die Form des Wegs, aber nicht den Norden. Zwei bekannte Positionen, die rund 40 m auseinander liegen, liefern ihn (`NorthFinder`). Stimmen Weg und Positionen nicht überein, bleibt die Richtung offen. Wände zählen dafür nicht. Ein Versuch damit lag in echten Protokollen 30 bis 80 m daneben, weil in einer weiten Halle viele Richtungen passen. Meldet ein Handy mit Magnetsensor 5 s nichts, rät die App unterwegs zu einem Neustart. |
 | Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat. Ein Etagenwechsel zählt erst, wenn die Höhe 2 s ruhig bleibt, weil die Sensoren um einige Dezimeter zittern. Solange sie sich ändert, bewegt sich der Standort nicht waagrecht. Danach steht er am Ende der nächsten Treppe. Kommt nur eine in Frage, gilt er dort auf 9 m genau, auch wenn er vorher ungenau war. Mit 6 m verlor sich die App in 1 von 64 simulierten Läufen, weil man bis zur ruhigen Höhe schon weitergeht. Ist auch die nächste Treppe weiter weg, als der Kreis reicht, fehlt wohl die richtige im Plan, und der Standort bleibt ungenau. |
 | WLAN-Scan | absoluter Fix über `POST /positioning/locate/`, beim Öffnen, beim Tippen auf den Standortknopf und in Bewegung höchstens alle 30 s. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. Ohne Genauigkeit von c3nav gelten 15 m. Ohne Treffer wartet die App jedes Mal doppelt so lange, höchstens 5 Minuten. Ein Scan dauert im Median 3.3 s, c3nav 0.16 s. Kennt die App den Standort nicht, fragt sie c3nav darum schon während des Scans mit dem, was Android in den letzten 30 s gehört hat. Dieser Fix wird pro Sekunde Alter 1.3 m ungenauer. |
 | WLAN RTT | Distanz zu den zehn lautesten Access Points, falls Handy und Access Point es können. Auch zu denen, die c3nav unter `suggested_peers` vorschlägt. Unterwegs misst die App zwischen zwei Scans alle 10 s neu, ohne Scan, weil Android das im Vordergrund nicht bremst. Das braucht mindestens drei Antworten, und der Fix zählt nur bis 10 m Ungenauigkeit. Nach 2 s ohne Messung geht es ohne Distanzen weiter. |
@@ -277,7 +278,7 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 | Anfrage | Regel |
 |---|---|
 | Kartenversion | beim Öffnen, höchstens alle 15 Minuten, von Hand höchstens jede Minute. 573 Bytes. |
-| Orte | höchstens alle 6 Stunden, von Hand höchstens jede Minute, mit `If-None-Match`. 74 KB mit gzip, unverändert HTTP 304 ohne Inhalt (geprüft). |
+| Orte | bei neuer Kartenversion höchstens alle 30 Minuten, sonst alle 6 Stunden, von Hand höchstens jede Minute, mit `If-None-Match`. 74 KB mit gzip, unverändert HTTP 304 ohne Inhalt (geprüft). |
 | Kartenpaket | liegt in der APK, die App lädt keine Kacheln. Vor einer öffentlichen Verteilung braucht es das Einverständnis von c3nav. |
 | Route | höchstens eine Prüfung pro Ziel, Optionen und Kartenversion. Alles andere rechnet das Handy. |
 | Ortung | nur im Vordergrund und nur in Bewegung, höchstens alle 30 s |
@@ -348,7 +349,7 @@ Jeder Flow geht ohne Karte, ohne Ton, ohne zwei Finger und ohne Schritte.
 
 - **Haltung von c3nav zu AI:** Die `AGENTS.md` im c3nav-Repo untersagt AI-Tools jede Arbeit am Projekt. Vor einer Veröffentlichung mit dem Team reden.
 - **Lizenz der Kartendaten** ist ungeklärt, wie schon bei Taktfahrplan.
-- **Last:** Die App soll c3nav nicht stärker belasten als die Website. Kacheln lädt sie keine, Orte höchstens alle 6 Stunden.
+- **Last:** Die App soll c3nav nicht stärker belasten als die Website. Kacheln lädt sie keine, Orte höchstens alle 30 Minuten und nur bei einer neuen Kartenversion.
 - **Marke:** Farben, Muster und Figuren im Styleguide sind CC0, die Fonts haben eigene Lizenzen. Die App sagt klar, dass sie inoffiziell ist.
 - **API kann sich ändern.** Unbekannte Felder werden ignoriert, unbekannte Ortstypen trotzdem angezeigt.
 

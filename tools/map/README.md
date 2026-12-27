@@ -1,6 +1,6 @@
 # Kartenpaket
 
-Die App bringt ihre Karte mit. `build_pack.py` baut aus Bildern und Exporten von c3nav die drei Dateien in `core/data/src/commonMain/resources/app/congressnavi/core/data/`. Der Stand im Repo ist vom 26. Dezember 2026.
+Die App bringt ihre Karte mit. `build_pack.py` baut aus Bildern und Exporten von c3nav die drei Dateien in `core/data/src/commonMain/resources/app/congressnavi/core/data/`. Der Stand im Repo ist vom 27. Dezember 2026.
 
 ## Eingaben
 
