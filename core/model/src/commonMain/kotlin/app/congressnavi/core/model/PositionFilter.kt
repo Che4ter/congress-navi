@@ -38,8 +38,12 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
     public fun step(bearing: Double, metres: Double) {
         val moved = guesses.mapNotNull { guess ->
             val from = MapPoint(guess.x, guess.y, level)
-            val to = from.moved(bearing + guess.turn + gaussian() * STEP_TURN, metres * guess.stride * (1 + gaussian() * STEP_STRIDE))
-            if (grid.isClear(from, to)) Guess(to.x, to.y, guess.turn, guess.stride) else null
+            val length = metres * guess.stride * (1 + gaussian() * STEP_STRIDE)
+            // At a wall it tries to get around. Otherwise the fast ones would drop out first and the rest fall behind.
+            STEP_TURNS.firstNotNullOfOrNull { spread ->
+                val to = from.moved(bearing + guess.turn + gaussian() * spread, length)
+                if (grid.isClear(from, to)) Guess(to.x, to.y, guess.turn, guess.stride) else null
+            }
         }
         guesses = if (moved.size >= COUNT / 20) {
             resample(moved)
@@ -79,7 +83,7 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
                 x = position.point.x + gaussian() * radius,
                 y = position.point.y + gaussian() * radius,
                 turn = gaussian() * HEADING_ERROR,
-                stride = 1 + gaussian() * STRIDE_ERROR,
+                stride = MEAN_STRIDE + gaussian() * STRIDE_ERROR,
             )
         }
     }
@@ -109,12 +113,18 @@ public class PositionFilter(private val grid: WalkGrid, start: Position, private
     }
 
     private companion object {
-        const val COUNT = 300
+        // Tuned with simulated walks on the real map, see SimulatedWalksTest.
+        const val COUNT = 1500
         const val MIN_ACCURACY = 2.0
         const val SPREAD_FACTOR = 1.5
         const val HEADING_ERROR = 12.0
-        const val STRIDE_ERROR = 0.12
-        const val STEP_TURN = 6.0
+
+        /** Makes up for the wrong directions, because a zigzag gets less far. */
+        const val MEAN_STRIDE = 1.03
+        const val STRIDE_ERROR = 0.1
+
+        /** First a normal step, then more and more to the side. */
+        val STEP_TURNS = listOf(6.0, 25.0, 50.0, 70.0)
         const val STEP_STRIDE = 0.1
         const val FAR_FACTOR = 1.5
     }

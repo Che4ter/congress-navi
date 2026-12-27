@@ -10,9 +10,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.abs
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Follows the visitor with the sensors of the phone. All calls come from the main thread. */
-public class SensorPositioning(private val sensors: MotionSensors) : Positioning {
+public class SensorPositioning(private val sensors: MotionSensors, private val random: Random = Random.Default) : Positioning {
     private val positionState = MutableStateFlow<Position?>(null)
     private val headingState = MutableStateFlow<Double?>(null)
     private val countsStepsState = MutableStateFlow(false)
@@ -23,14 +25,20 @@ public class SensorPositioning(private val sensors: MotionSensors) : Positioning
     private var stoppedAt: Long? = null
     private var running = false
 
+    /** The last floor that the visitor chose, as long as the air pressure may still report the same change. */
+    private var chosen: ChosenFloor? = null
+
+    private class ChosenFloor(val before: Level, val level: Level, val at: Long, val whileClimbing: Boolean)
+
     override val position: StateFlow<Position?> = positionState.asStateFlow()
     override val heading: StateFlow<Double?> = headingState.asStateFlow()
     override val countsSteps: StateFlow<Boolean> = countsStepsState.asStateFlow()
 
     override fun setPosition(position: Position) {
+        rememberChosenFloor(position.point.level)
         positionState.value = position
         filter?.reset(position)
-        if (filter == null) filter = grid?.let { PositionFilter(it, position) }
+        if (filter == null) filter = grid?.let { PositionFilter(it, position, random) }
         stoppedAt = if (running) null else sensors.now()
     }
 
@@ -40,9 +48,8 @@ public class SensorPositioning(private val sensors: MotionSensors) : Positioning
         this.grid = grid
         val known = positionState.value
         if (known != null) {
-            val away = stoppedAt?.let { (sensors.now() - it) / 1000.0 } ?: 0.0
-            val vague = known.copy(accuracy = minOf(known.accuracy + maxOf(0.0, away - FREE_SECONDS) * STROLL, MOST_VAGUE))
-            filter = PositionFilter(grid, vague)
+            val vague = known.afterPause(((stoppedAt?.let { sensors.now() - it }) ?: 0).milliseconds)
+            filter = PositionFilter(grid, vague, random)
             positionState.value = vague
         }
         stoppedAt = null
@@ -67,7 +74,7 @@ public class SensorPositioning(private val sensors: MotionSensors) : Positioning
             }
             is Measurement.Compass -> headings.onCompass(measurement, now)
             Measurement.Step -> onStep(now)
-            is Measurement.Pressure -> floors.update(measurement.hectopascal, now)?.let(::onClimb)
+            is Measurement.Pressure -> floors.update(measurement.hectopascal, now)?.let { onClimb(it, now) }
         }
     }
 
@@ -80,6 +87,8 @@ public class SensorPositioning(private val sensors: MotionSensors) : Positioning
 
     private fun onStep(now: Long) {
         val filter = filter ?: return
+        // Somebody who already said to be upstairs, but is still on the way, does not get further by these steps.
+        if (floors.isClimbing && chosen?.let { now - it.at < CHOICE_MILLIS } == true) return
         val heading = headings.heading(now)
         if (heading != null) {
             filter.step(heading, STEP_METRES)
@@ -91,10 +100,28 @@ public class SensorPositioning(private val sensors: MotionSensors) : Positioning
         positionState.value = filter.estimate
     }
 
-    private fun onClimb(metres: Double) {
+    private fun rememberChosenFloor(level: Level) {
+        val before = positionState.value?.point?.level ?: return
+        if (level == before) return
+        val now = sensors.now()
+        val last = chosen?.takeIf { it.whileClimbing && now - it.at < CHOICE_MILLIS }
+        chosen = ChosenFloor(last?.before ?: before, level, now, floors.isClimbing)
+    }
+
+    /**
+     * Counts [metres] from the floor where the climb began. Somebody who said on the escalator «I am on level 1»
+     * already is on that floor when the air pressure tells about it.
+     */
+    private fun onClimb(metres: Double, now: Long) {
         val filter = filter ?: return
         val before = filter.estimate
-        val level = Level.ofAltitude(before.point.level.altitude + metres)
+        val choice = chosen?.takeIf { now - it.at < CHOICE_MILLIS }
+        chosen = null
+        val fromBefore = choice?.let { Level.ofAltitude(it.before.altitude + metres) }
+        val level = when {
+            fromBefore != null && (choice.whileClimbing || fromBefore == choice.level) -> fromBefore
+            else -> Level.ofAltitude(before.point.level.altitude + metres)
+        }
         if (level == before.point.level) return
         filter.reset(Position(before.point.copy(level = level), before.accuracy + CLIMB_ERROR))
         positionState.value = filter.estimate
@@ -104,11 +131,10 @@ public class SensorPositioning(private val sensors: MotionSensors) : Positioning
         /** A usual step in a crowd. The filter spreads around it. */
         const val STEP_METRES = 0.7
 
-        /** Nobody gets far in half a minute, and most pauses are shorter. */
-        const val FREE_SECONDS = 30.0
-        const val STROLL = 0.5
-        const val MOST_VAGUE = 60.0
         const val CLIMB_ERROR = 6.0
+
+        /** Longer than any ride with an escalator or elevator in the building. */
+        const val CHOICE_MILLIS = 60_000L
         const val TREMBLING = 1.0
     }
 }

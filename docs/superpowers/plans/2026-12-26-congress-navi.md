@@ -45,8 +45,8 @@
 
 **Interfaces:** Produces `MapPoint(x, y, level)`, `planBearingOf(trueBearing)`, `turnDegrees(from, to)`, `WalkGrid.isWalkable/isClear`, `Router(grid, links).reach(start, stepFree): Reach?`, `Reach.metresTo(target): Double?`, `Reach.routeTo(target): Route?`, `Route.points/steps/metres/seconds(speed)`
 
-- [ ] Tests: `planBearingOf_trueNorth_pointsUpLeft` (0 ergibt 323,08), `turnDegrees_acrossTop_takesShortWay` (350 nach 10 ergibt 20), `routeTo_wallBetween_goesThroughGap`, `routeTo_upperFloor_usesEscalatorOnlyUpwards`, `routeTo_stepFree_usesElevator`, `routeTo_enclosedTarget_returnsNull`
-- [ ] Implementieren, `./gradlew :core:model:jvmTest`
+- [x] Tests: `planBearingOf_trueNorth_pointsUpLeft` (0 ergibt 323,08), `turnDegrees_acrossTop_takesShortWay` (350 nach 10 ergibt 20), `routeTo_wallBetween_goesThroughGap`, `routeTo_upperFloor_usesEscalatorOnlyUpwards`, `routeTo_stepFree_usesElevator`, `routeTo_enclosedTarget_returnsNull`
+- [x] Implementieren, `./gradlew :core:model:jvmTest`
 
 ### Task 2: Suche und Links
 
@@ -54,7 +54,7 @@
 
 **Interfaces:** Produces `searchPlaces(places, query, metres: (Place) -> Double?): List<Place>`, `parseMapLink(uri): MapLink?`, `findMapLink(text): MapLink?`, `MapLink(target: LinkTarget, from: LinkTarget?, stepFree, startsAt)`, `LinkTarget.Slug|Spot`, `Place.webLink()`
 
-- [ ] Tests: `search_bar_listsBarsFirst`, `search_gridSquare_findsPlace`, `parse_placeLink_returnsSlug`, `parse_routeLink_returnsBothEnds`, `parse_ownScheme_readsOptions`, `parse_coordinate_isClampedToPlan`, `parse_foreignOrBrokenLinks_returnsNull` (fremder Host, `/editor/`, 101 Zeichen, Leerzeichen, leer), `find_textWithLink_returnsFirst`
+- [x] Tests: `search_bar_listsBarsFirst`, `search_gridSquare_findsPlace`, `parse_placeLink_returnsSlug`, `parse_routeLink_returnsBothEnds`, `parse_ownScheme_readsOptions`, `parse_coordinate_isClampedToPlan`, `parse_foreignOrBrokenLinks_returnsNull` (fremder Host, `/editor/`, 101 Zeichen, Leerzeichen, leer), `find_textWithLink_returnsFirst`
 
 ### Task 3: Kartenpaket, Orte und c3nav-Client
 
@@ -62,7 +62,7 @@
 
 **Interfaces:** Produces `PlaceRepository.places: StateFlow<List<Place>>`, `refresh(): RefreshResult`, `SettingsRepository.settings: Flow<Settings>` und `update { }`, `ReachabilityRepository.check(place, stepFree): Reachability {Open, Closed, Unknown}`, `DataContainer.mapPack(): MapPack`
 
-- [ ] Tests: `pack_allFloors_haveWallsAndGrid`, `route_everyOpenPlace_isReachable` (höchstens 1% ohne Weg), `route_comparedWithC3nav_medianWithinTwentyPercent` (79 gespeicherte Routen), `places_withoutNetwork_comeFromPack`, `parse_unknownGroupAndMissingPoint_keepsRest`, `nearest_closedPlace_isSkipped`, `refresh_sameVersion_asksOnlyOnce`, `check_serverError_isUnknown`, `check_request_containsNoPosition`, `client_expiredKey_renewsOnce`
+- [x] Tests: `pack_allFloors_haveWallsAndGrid`, `route_everyOpenPlace_isReachable` (höchstens 1% ohne Weg), `route_comparedWithC3nav_medianWithinTwentyPercent` (79 gespeicherte Routen), `places_withoutNetwork_comeFromPack`, `parse_unknownGroupAndMissingPoint_keepsRest`, `nearest_closedPlace_isSkipped`, `refresh_sameVersion_asksOnlyOnce`, `check_serverError_isUnknown`, `check_request_containsNoPosition`, `client_expiredKey_renewsOnce`
 
 ### Task 4: Theme, Karte und Screens
 
@@ -70,8 +70,8 @@
 
 **Interfaces:** Produces `MapCamera(center, scale, rotation).project/unproject`, `placeLabels(candidates, camera, …): List<PlacedLabel>`, `MapViewModel.state: StateFlow<MapUiState>`, `MapRoute(viewModel, onOpenSettings)`, `SettingsRoute(viewModel, onBack)`
 
-- [ ] Tests: `project_unproject_returnsSamePoint` mit Drehung, `zoomAround_finger_staysOnSpot`, `placeLabels_crowdedHall_neverOverlap`, `placeLabels_namesOn_showsAssembliesWhenZoomedIn`, ViewModel `tapCategory_wc_opensNearestOpenWc`, `openLink_unknownPlace_opensSearchWithText`, `openLink_whileNavigating_asksFirst`, Roborazzi Start, Ziel, Suche, hell und dunkel, Schrift 200%, Querformat
-- [ ] Signierte APK bauen, `apksigner verify`
+- [x] Tests: `project_unproject_returnsSamePoint` mit Drehung, `zoomAround_finger_staysOnSpot`, `placeLabels_crowdedHall_neverOverlap`, `placeLabels_namesOn_showsAssembliesWhenZoomedIn`, ViewModel `tapCategory_wc_opensNearestOpenWc`, `openLink_unknownPlace_opensSearchWithText`, `openLink_whileNavigating_asksFirst`, Roborazzi Start, Ziel, Suche, hell und dunkel, Schrift 200%, Querformat
+- [x] Signierte APK bauen, `apksigner verify`
 
 ## Meilenstein 2: Unterwegs (APK 0.2)
 
@@ -81,7 +81,7 @@
 
 **Interfaces:** Produces `RouteTracker(route).update(raw, accuracy, atMillis): Progress`, `Progress(along, offRoute, step, metresToChange, metresLeft, bearing, shown, decision)`, `TurnHint.of(heading, bearing)`, `landmarkAhead(route, progress, places, current): Place?`, `PositionFilter.reset/step/fix/changeLevel`, `estimate`
 
-- [ ] Tests: `turnHint_*` für 34, 36 und 140 Grad, `tracker_leavesRoute_reroutesAfterFourSeconds`, `tracker_noisyPosition_keepsRoute`, `tracker_walksBack_keepsRoute`, `tracker_poorAccuracy_asksInsteadOfRerouting`, `tracker_secondReroute_waitsTenSeconds`, `filter_stepsAlongAisle_movesAndStaysOffWalls`, `filter_withoutFix_growsAccuracy`, `landmark_barAhead_beatsAssembly`
+- [x] Tests: `turnHint_*` für 34, 36 und 140 Grad, `tracker_leavesRoute_reroutesAfterFourSeconds`, `tracker_noisyPosition_keepsRoute`, `tracker_walksBack_keepsRoute`, `tracker_poorAccuracy_asksInsteadOfRerouting`, `tracker_secondReroute_waitsTenSeconds`, `filter_stepsAlongAisle_movesAndStaysOffWalls`, `filter_withoutFix_growsAccuracy`, `landmark_barAhead_beatsAssembly`
 
 ### Task 6: Sensoren und Navigation
 
@@ -89,12 +89,12 @@
 
 **Interfaces:** Produces `PositionEngine.position: StateFlow<Position?>`, `heading: StateFlow<Heading?>`, `setPosition(point)`, `start()`, `stop()`
 
-- [ ] Tests: `heading_disturbedField_becomesUnknownAfterMinute`, `heading_declinationAndPlan_areApplied`, ViewModel `start_facingAway_saysTurnAround`, `change_confirmed_movesToNextFloor`, `noStepSensor_showsNext`, `arrival_isClockTime`
-- [ ] Karte dreht mit, Kompassknopf, Zentrieren, Vibration, Bildschirm bleibt an
+- [x] Tests: `heading_disturbedField_becomesUnknownAfterMinute`, `heading_declinationAndPlan_areApplied`, ViewModel `start_facingAway_saysTurnAround`, `change_confirmed_movesToNextFloor`, `noStepSensor_showsNext`, `arrival_isClockTime`
+- [x] Karte dreht mit, Kompassknopf, Zentrieren, Vibration, Bildschirm bleibt an
 
 ## Meilenstein 3: Mehr Quellen (APK 0.3)
 
 ### Task 7: Luftdruck, WLAN und RTT
 
-- [ ] `FloorDetector` aus Luftdruck mit Tests `floorDetector_escalator_reportsOneFloorUp`, `floorDetector_weatherDrift_staysOnFloor`
+- [x] `FloorDetector` aus Luftdruck mit Tests `floorDetector_escalator_reportsOneFloorUp`, `floorDetector_weatherDrift_staysOnFloor`
 - [ ] WLAN-Scan und RTT hinter einer Einstellung, die aus ist. Einschalten erst nach einem positiven Test vor Ort.

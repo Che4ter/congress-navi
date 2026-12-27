@@ -7,6 +7,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -15,6 +16,7 @@ import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toOkioPath
 import java.nio.file.Files
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -23,6 +25,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class RepositoriesTest {
@@ -31,6 +34,7 @@ class RepositoriesTest {
     private var version = "bcg_tqoa5u"
     private var locations = "[]"
     private var route = MockResponse(body = """{"result":{}}""")
+    private var unchanged = 0
     private var validKey = "session:a"
     private var now = Instant.parse("2026-12-27T10:00:00Z")
     private lateinit var directory: Path
@@ -51,7 +55,15 @@ class RepositoriesTest {
                 if (request.headers["X-API-Key"] != validKey) return MockResponse(code = 401)
                 return when (path) {
                     "updates/fetch/" -> MockResponse(body = """{"last_map_update":"$version","user_data":{}}""")
-                    "map/locations/" -> MockResponse(body = locations)
+                    "map/locations/" -> {
+                        val tag = "\"${locations.hashCode()}-${request.headers["Accept-Language"]}\""
+                        if (request.headers["If-None-Match"] == tag) {
+                            unchanged++
+                            MockResponse(code = 304)
+                        } else {
+                            MockResponse.Builder().body(locations).setHeader("ETag", tag).build()
+                        }
+                    }
                     "routing/route/" -> route
                     else -> MockResponse(code = 404)
                 }
@@ -98,7 +110,7 @@ class RepositoriesTest {
     @Test
     fun refresh_newVersion_isKeptForTheNextStart() = runBlocking {
         version = "new"
-        locations = List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,300,300]}""" }.toString()
+        locations = manyPlaces()
         assertEquals(RefreshResult.Updated, container().places.refresh())
         assertEquals(2, asked("map/locations/"))
 
@@ -106,6 +118,79 @@ class RepositoriesTest {
         afterRestart.load()
         assertEquals("new" to 200, afterRestart.data.value.let { it.version to it.places.size })
     }
+
+    @Test
+    fun refresh_newVersionWithSamePlaces_downloadsNothing() = runBlocking {
+        version = "new"
+        locations = manyPlaces()
+        container().places.refresh()
+        version = "newer"
+        val places = restarted().places
+        assertEquals(RefreshResult.Updated, places.refresh())
+        assertEquals(2, unchanged)
+        assertEquals("newer" to 200, places.data.value.let { it.version to it.places.size })
+    }
+
+    @Test
+    fun load_afterAppUpdate_ignoresOldDownload() = runBlocking {
+        version = "new"
+        locations = manyPlaces()
+        container().places.refresh()
+        val file = directory / "places.json"
+        val text = FileSystem.SYSTEM.read(file) { readUtf8() }
+        FileSystem.SYSTEM.write(file) { writeUtf8(text.replace(""""pack":"bcg_tqoa5u"""", """"pack":"older"""")) }
+        val places = restarted().places
+        places.load()
+        assertTrue(places.data.value.places.size > 950)
+    }
+
+    @Test
+    fun refresh_byHand_waitsAMinute() = runBlocking {
+        val places = container().places
+        repeat(5) { places.refresh(force = true) }
+        assertEquals(1, asked("updates/fetch/"))
+    }
+
+    @Test
+    fun check_overloadedServer_isLeftAlone() = runBlocking {
+        val container = container()
+        container.places.load()
+        route = MockResponse.Builder().code(429).setHeader("Retry-After", "600").build()
+        repeat(3) { assertEquals(Reachability.Unknown, container.reachability.check(1720 + it, stepFree = false)) }
+        assertEquals(1, asked("routing/route/"))
+
+        route = MockResponse(body = """{"result":{}}""")
+        now += 9.minutes
+        assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
+        now += 2.minutes
+        assertEquals(Reachability.Open, container.reachability.check(1720, stepFree = false))
+    }
+
+    @Test
+    fun check_slowAnswer_isKeptForLater() = runBlocking {
+        val container = container()
+        container.places.load()
+        route = MockResponse.Builder().body("""{"error":"Unreachable location."}""").headersDelay(2500, TimeUnit.MILLISECONDS).build()
+        assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
+        withTimeout(5.seconds) { container.reachability.closed.first { 1720 in it } }
+        assertEquals(Reachability.Closed, container.reachability.check(1720, stepFree = false))
+        assertEquals(1, asked("routing/route/"))
+    }
+
+    @Test
+    fun closed_newVersion_staysLikelyUntilAsked() = runBlocking {
+        version = "new"
+        locations = manyPlaces()
+        val container = container()
+        container.places.refresh()
+        assertFalse(133 in container.reachability.closed.first())
+        assertTrue(133 in container.reachability.likelyClosed.first())
+        assertEquals(Reachability.Open, container.reachability.check(133, stepFree = false))
+        assertFalse(133 in container.reachability.likelyClosed.first())
+    }
+
+    private fun manyPlaces() =
+        List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,300,300]}""" }.toString()
 
     /** A second container on the same files, as after a restart. */
     private fun restarted(): DataContainer {
@@ -168,6 +253,7 @@ class RepositoriesTest {
         val places = container().places
         places.refresh()
         validKey = "session:b"
+        now += 2.minutes
         assertEquals(RefreshResult.Unchanged, places.refresh(force = true))
         assertEquals(2, asked("auth/session/"))
     }

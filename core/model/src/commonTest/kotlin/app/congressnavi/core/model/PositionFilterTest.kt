@@ -70,4 +70,13 @@ class PositionFilterTest {
         for (second in 0..10_800) assertNull(detector.update(1013.0 - 5.0 * second / 10_800, second * 1_000L))
         assertNotNull(detector)
     }
+
+    @Test
+    fun floorDetector_rampThenEscalator_reportsOnlyTheEscalator() {
+        val detector = FloorDetector()
+        val heights = List(10) { 0.0 } + List(40) { minOf(1.6, it * 0.2) } + List(20) { 1.6 + it * 0.35 } + List(30) { 8.6 }
+        val climbed = heights.mapIndexedNotNull { i, metres -> detector.update(pressure(metres), i * 1_000L) }
+        assertEquals(7.0, climbed.single(), 0.8)
+        assertTrue(!detector.isClimbing)
+    }
 }

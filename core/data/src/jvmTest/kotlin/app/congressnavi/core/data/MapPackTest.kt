@@ -55,6 +55,18 @@ class MapPackTest {
     }
 
     @Test
+    fun start_nextToAnyPlace_isNeverInAPocket() {
+        val reach = assertNotNull(router.reach(start))
+        val stuck = places.filter { place ->
+            val from = router.nearestStart(place.point) ?: return@filter false
+            val end = reach.routeTo(from)?.points?.last()
+            end == null || end.planDistanceTo(from) > 0.1
+        }
+        // An elevator lobby without a known link and an assembly behind a wall. The app says there that it knows no way.
+        assertTrue(stuck.size <= 2, "${stuck.map { it.name.de }}")
+    }
+
+    @Test
     fun nearest_closedPlace_isSkipped() {
         val nearest = placesOf(PlaceCategory.Wc, places, pack.closedPlaces, stepFree = false, reach = router.reach(start)).first()
         assertTrue(nearest.place.id !in pack.closedPlaces)

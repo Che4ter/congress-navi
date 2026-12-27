@@ -1,8 +1,10 @@
 package app.congressnavi.core.model
 
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
+
+/** From this accuracy on nobody can say where somebody is, so the app has to ask. */
+public const val VAGUE_METRES: Double = 25.0
 
 /** What to do after a new position. */
 public enum class Decision {
@@ -59,12 +61,15 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
 
     /** Takes the next [raw] position with its [accuracy] in metres. */
     public fun update(raw: MapPoint, accuracy: Double, now: Long): Progress {
-        val change = route.steps[step] as? RouteStep.Change
         // On the stairs nothing can be measured, unless a sensor already saw the other floor.
-        if (change != null && raw.level == change.to && change.to != change.from) confirmStep()
+        val change = nextChange()
+        if (change != null && raw.level == change.to && change.to != change.from) {
+            while (route.steps[step] != change) confirmStep()
+            confirmStep()
+        }
         val walk = route.steps[step] as? RouteStep.Walk
         val match = walk?.let { project(raw, it) }
-        val offRoute = match?.distance ?: raw.planDistanceTo(route.points[route.steps[step].first])
+        val offRoute = match?.distance ?: raw.distanceToStep()
         if (match != null && match.distance < SNAP_METRES * 2) {
             along = match.along
             // The stairs begin a bit early, because positions are vague.
@@ -88,6 +93,16 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
         return route.points[end]
     }
 
+    /**
+     * Where somebody is when the air pressure tells that they left [change]. That takes some seconds, and meanwhile
+     * they walk on.
+     */
+    internal fun pointBehind(change: RouteStep.Change): MapPoint {
+        val end = distances[change.last]
+        val walk = route.steps.filterIsInstance<RouteStep.Walk>().firstOrNull { it.first == change.last } ?: return route.points[change.last]
+        return pointAt(minOf(end + WALKED_ON, distances[walk.last]))
+    }
+
     /** Time to the end at [speed] metres per second. */
     public fun secondsLeft(progress: Progress, speed: Double): Double =
         progress.metresLeft / speed + progress.elevatorsLeft * Route.ELEVATOR_WAIT_SECONDS
@@ -100,7 +115,25 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
         if (distances[next] == metres) return b
         if (a.level != b.level) return a
         val part = (metres - distances[next - 1]) / (distances[next] - distances[next - 1])
-        return MapPoint(a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part, a.level)
+        return a.towards(b, part)
+    }
+
+    /**
+     * The stairs that somebody is on. The position may still be some metres in front of them, but if a floor changes
+     * now, it can only be there.
+     */
+    private fun nextChange(): RouteStep.Change? = when (val current = route.steps[step]) {
+        is RouteStep.Change -> current
+        is RouteStep.Walk -> (route.steps.getOrNull(step + 1) as? RouteStep.Change)?.takeIf { distances[it.first] - along < CHANGE_REACH }
+    }
+
+    /** How far somebody is from the current step. Stairs are up to 34 m long, and each stair counts as a step. */
+    private fun MapPoint.distanceToStep(): Double {
+        val current = route.steps[step]
+        val start = route.points[current.first]
+        if (current is RouteStep.Walk) return planDistanceTo(start)
+        val end = route.points[current.last]
+        return planDistanceTo(start.towards(end, partAlong(start, end)))
     }
 
     private class Match(val along: Double, val distance: Double)
@@ -113,11 +146,8 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
             val a = route.points[i - 1]
             val b = route.points[i]
             if (a.level != raw.level) continue
-            val dx = b.x - a.x
-            val dy = b.y - a.y
-            val square = dx * dx + dy * dy
-            val part = if (square == 0.0) 0.0 else (((raw.x - a.x) * dx + (raw.y - a.y) * dy) / square).coerceIn(0.0, 1.0)
-            val distance = hypot(a.x + dx * part - raw.x, a.y + dy * part - raw.y)
+            val part = raw.partAlong(a, b)
+            val distance = raw.planDistanceTo(a.towards(b, part))
             if (distance < (best?.distance ?: Double.MAX_VALUE) - 0.01) {
                 best = Match(distances[i - 1] + (distances[i] - distances[i - 1]) * part, distance)
             }
@@ -126,17 +156,27 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
     }
 
     private fun decide(raw: MapPoint, offRoute: Double, accuracy: Double, now: Long): Decision {
-        if (accuracy >= VAGUE_METRES) return Decision.AskPosition
+        if (accuracy >= HOPELESS_METRES) return Decision.AskPosition
+        val isVague = accuracy >= VAGUE_METRES
         val current = route.steps[step]
-        val expected = if (current is RouteStep.Change) setOf(current.from, current.to) else setOf(route.points[current.first].level)
-        val wrongFloor = raw.level !in expected
-        val limit = if (current is RouteStep.Change) LEFT_CHANGE_METRES else maxOf(OFF_ROUTE_METRES, accuracy * OFF_ROUTE_ACCURACY)
+        // An elevator may stop in between.
+        val wrongFloor = when (current) {
+            is RouteStep.Change -> raw.level !in minOf(current.from, current.to)..maxOf(current.from, current.to)
+            is RouteStep.Walk -> raw.level != route.points[current.first].level
+        }
+        val limit = when {
+            current is RouteStep.Change -> LEFT_CHANGE_METRES
+            // Nobody knows for sure, but it is worth a question.
+            isVague -> OFF_ROUTE_METRES
+            else -> maxOf(OFF_ROUTE_METRES, accuracy * OFF_ROUTE_ACCURACY)
+        }
         if (!wrongFloor && offRoute <= limit) {
             offSince = null
             return Decision.Keep
         }
         val since = offSince ?: now.also { offSince = it }
         val sure = wrongFloor || now - since >= OFF_ROUTE_MILLIS
+        if (isVague) return if (sure) Decision.AskPosition else Decision.Keep
         return if (sure && now - startedAt >= REROUTE_PAUSE_MILLIS) Decision.Reroute else Decision.Keep
     }
 
@@ -164,14 +204,27 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
         const val OFF_ROUTE_ACCURACY = 1.4
         const val OFF_ROUTE_MILLIS = 4_000L
         const val REROUTE_PAUSE_MILLIS = 10_000L
-        const val VAGUE_METRES = 25.0
         const val LEFT_CHANGE_METRES = 20.0
         const val NEAR_CHANGE = 4.0
+        const val CHANGE_REACH = 40.0
         const val ARRIVED_METRES = 4.0
+        const val HOPELESS_METRES = 40.0
+        const val WALKED_ON = 5.0
         const val LOOK_BACK = 15.0
         const val LOOK_AHEAD = 25.0
         const val LOOK_FORWARD = 7.0
     }
+}
+
+/** The spot after [part] of the straight line to [end], on the floor of this point. */
+private fun MapPoint.towards(end: MapPoint, part: Double) = copy(x = x + (end.x - x) * part, y = y + (end.y - y) * part)
+
+/** Which part of the line from [start] to [end] is closest to this point, from 0 to 1. */
+private fun MapPoint.partAlong(start: MapPoint, end: MapPoint): Double {
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+    val square = dx * dx + dy * dy
+    return if (square == 0.0) 0.0 else (((x - start.x) * dx + (y - start.y) * dy) / square).coerceIn(0.0, 1.0)
 }
 
 /** A step of [metres] in the direction of [bearing] on the plan. */

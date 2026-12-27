@@ -13,6 +13,9 @@ public class FloorDetector {
     private var lastAt = 0L
     private var steadySince = 0L
 
+    /** True from the first metre up or down until [update] has told about it. */
+    public val isClimbing: Boolean get() = reference?.let { abs(smoothed - it) >= SAME_FLOOR } == true
+
     /**
      * Takes a pressure in hectopascal at [now] in milliseconds. Returns the metres climbed, negative on the way down,
      * once the height is steady again after a change of at least one floor.
@@ -37,7 +40,12 @@ public class FloorDetector {
             reference = before + climbed * (seconds / (seconds + WEATHER_SECONDS))
             return null
         }
-        if (abs(climbed) < ONE_FLOOR || now - steadySince < STEADY_MILLIS) return null
+        if (abs(climbed) < ONE_FLOOR) {
+            // A ramp or a big door, but no floor.
+            if (now - steadySince > SETTLED_MILLIS) reference = smoothed
+            return null
+        }
+        if (now - steadySince < STEADY_MILLIS) return null
         reference = smoothed
         return climbed
     }
@@ -52,5 +60,6 @@ public class FloorDetector {
         const val SAME_FLOOR = 1.2
         const val ONE_FLOOR = 2.3
         const val STEADY_MILLIS = 2_000L
+        const val SETTLED_MILLIS = 15_000L
     }
 }

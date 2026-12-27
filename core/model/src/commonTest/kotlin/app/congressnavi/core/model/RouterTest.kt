@@ -56,4 +56,13 @@ class RouterTest {
         val reach = assertNotNull(House.router.reach(point(2.0, 10.0)))
         assertEquals(15.0, assertNotNull(reach.metresTo(point(17.0, 10.0))), 1.5)
     }
+
+    @Test
+    fun reach_nextToAClosedPocket_startsOutside() {
+        // The box between 31 and 35 has no door, but the way out of it is close.
+        val route = assertNotNull(House.route(point(33.0, 5.5), point(25.0, 5.0)))
+        assertEquals(25.0, route.points.last().x, 0.5)
+        assertTrue(House.grid.isWalkable(point(33.0, 5.5)))
+        assertTrue(assertNotNull(House.router.nearestStart(point(33.0, 5.5))).y < 4)
+    }
 }

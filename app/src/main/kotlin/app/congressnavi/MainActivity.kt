@@ -3,6 +3,7 @@ package app.congressnavi
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -20,6 +21,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // After a rotation, or from the list of recent apps, the same intent comes again.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) link = intent.link()
+        // Android would end an activity that another app started, and with it the navigation.
+        if (intent.action != Intent.ACTION_MAIN) onBackPressedDispatcher.addCallback(this) { val _ = moveTaskToBack(true) }
         val container = (application as AppContainerOwner).container
         setContent {
             CongressTheme { AppNavigation(container, link, onLinkTaken = { link = null }) }

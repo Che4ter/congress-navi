@@ -84,7 +84,9 @@ internal fun NavigationBox(
         when {
             on.isLost -> BoxButton(stringResource(R.string.navigation_still_here), onConfirmPosition)
             step is RouteStep.Change -> BoxButton(step.confirmText(), onConfirmStep)
+            on.isClose && on.step == route.steps.lastIndex -> BoxButton(stringResource(R.string.navigation_arrived), onConfirmStep)
             on.byHand -> BoxButton(stringResource(R.string.navigation_next), onConfirmStep)
+            on.isClose -> route.nextChange(on.step)?.let { BoxButton(it.confirmText(), onConfirmStep) }
         }
         if (isOpen) {
             Steps(navigation, onWrongPosition)

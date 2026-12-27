@@ -2,6 +2,7 @@ package app.congressnavi.core.data
 
 import app.congressnavi.core.data.network.C3navClient
 import app.congressnavi.core.data.network.C3navException
+import app.congressnavi.core.data.network.Tagged
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.Place
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,7 +40,7 @@ public interface PlaceRepository {
     /** Reads the places from the device. */
     public suspend fun load()
 
-    /** Asks c3nav for a newer version, at most every 15 minutes unless [force] is set. */
+    /** Asks c3nav for a newer version, at most every 15 minutes, or every minute if somebody asked for it with [force]. */
     public suspend fun refresh(force: Boolean = false): RefreshResult
 }
 
@@ -68,7 +69,7 @@ internal class C3navPlaceRepository(
     override suspend fun refresh(force: Boolean): RefreshResult = lock.withLock {
         loadLocked()
         val now = clock.now()
-        if (!force && askedAt?.let { now - it < PAUSE } == true) return RefreshResult.Unchanged
+        if (askedAt?.let { now - it < if (force) SHORT_PAUSE else PAUSE } == true) return RefreshResult.Unchanged
         askedAt = now
         try {
             val version = client.mapVersion()
@@ -76,7 +77,10 @@ internal class C3navPlaceRepository(
                 state.value = state.value.copy(confirmedAt = now)
                 return RefreshResult.Unchanged
             }
-            val stored = StoredPlaces(version, client.locations("de"), client.locations("en"))
+            val known = withContext(io) { readFile() }
+            val german = client.locations("de", known?.run { Tagged(german, germanTag) })
+            val english = client.locations("en", known?.run { Tagged(english, englishTag) })
+            val stored = StoredPlaces(version, german.body, english.body, german.tag, english.tag, packVersion())
             val places = withContext(io) { stored.parse().also { store(stored) } }
             state.value = PlaceData(places, version, now)
             RefreshResult.Updated
@@ -93,10 +97,16 @@ internal class C3navPlaceRepository(
         version = packVersion(),
     )
 
-    /** The last download, unless it is missing or broken. */
+    /** The last download. A newer app comes with newer places, so older downloads do not count any more. */
     private fun readStored(): PlaceData? = try {
-        val stored = c3navJson.decodeFromString<StoredPlaces>(files.read(file) { readUtf8() })
-        PlaceData(stored.parse(), stored.version)
+        readFile()?.takeIf { it.pack == packVersion() }?.let { PlaceData(it.parse(), it.version) }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    /** Null if the file is missing or broken. */
+    private fun readFile(): StoredPlaces? = try {
+        c3navJson.decodeFromString<StoredPlaces>(files.read(file) { readUtf8() })
     } catch (_: IOException) {
         null
     } catch (_: IllegalArgumentException) {
@@ -120,6 +130,7 @@ internal class C3navPlaceRepository(
 
     private companion object {
         val PAUSE = 15.minutes
+        val SHORT_PAUSE = 1.minutes
 
         /** Far below the real number, but enough to notice an empty or cut answer. */
         const val FEWEST_PLACES = 100
@@ -127,4 +138,12 @@ internal class C3navPlaceRepository(
 }
 
 @Serializable
-private class StoredPlaces(val version: String, val german: String, val english: String)
+private class StoredPlaces(
+    val version: String,
+    val german: String,
+    val english: String,
+    val germanTag: String? = null,
+    val englishTag: String? = null,
+    /** The version of the map in the app that made this file. */
+    val pack: String = "",
+)

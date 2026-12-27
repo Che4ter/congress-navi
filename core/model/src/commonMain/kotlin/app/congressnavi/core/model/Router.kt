@@ -1,6 +1,5 @@
 package app.congressnavi.core.model
 
-
 /** Finds ways on the [grid] and over the [links] between floors, all on the device. */
 public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
     private val linksByCell: Map<Int, List<Edge>> = buildMap<Int, MutableList<Edge>> {
@@ -13,12 +12,58 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
         }
     }
 
+    /** Cells that lead somewhere. The plan also has pockets behind walls, from where there is no way out. */
+    private val connected: BooleanArray = findConnected()
+
+    /** The closest point within 12 metres from where there are ways to other places, or null. */
+    public fun nearestStart(point: MapPoint): MapPoint? = startCell(point).takeIf { it >= 0 }?.let(grid::pointOf)
+
+    private fun startCell(point: MapPoint): Int {
+        val cell = grid.cellOf(point)
+        val good = grid.nearestCell(cell, SNAP_CELLS) { connected[it] }
+        return if (good >= 0) good else grid.nearestCell(cell, SNAP_CELLS) { grid.cost[it] > 0 }
+    }
+
+    /** Marks every area that has a link to another floor or is large. */
+    private fun findConnected(): BooleanArray {
+        val result = BooleanArray(grid.cost.size)
+        val seen = BooleanArray(grid.cost.size)
+        val neighbours = intArrayOf(1, -1, grid.width, -grid.width)
+        var cells = IntArray(1 shl 12)
+
+        fun mark(first: Int, isLinked: Boolean) {
+            if (seen[first] || grid.cost[first] <= 0) return
+            var count = 1
+            cells[0] = first
+            seen[first] = true
+            var next = 0
+            while (next < count) {
+                val cell = cells[next++]
+                if (count + neighbours.size > cells.size) cells = cells.copyOf(cells.size * 2)
+                for (offset in neighbours) {
+                    val neighbour = cell + offset
+                    if (seen[neighbour] || grid.cost[neighbour] <= 0) continue
+                    seen[neighbour] = true
+                    cells[count++] = neighbour
+                }
+            }
+            if (isLinked || count >= LARGE_CELLS) for (i in 0 until count) result[cells[i]] = true
+        }
+
+        for (edge in linksByCell.values.flatten()) {
+            mark(edge.from, isLinked = true)
+            mark(edge.to, isLinked = true)
+        }
+        for (cell in grid.cost.indices) mark(cell, isLinked = false)
+        return result
+    }
+
     /**
      * Measures the way from [start] to every other spot at once. Takes some ten milliseconds, so call it off the
      * main thread. Returns null if there is nothing walkable around [start].
      */
     public fun reach(start: MapPoint, stepFree: Boolean = false): Reach? {
-        val origin = grid.nearestCell(grid.cellOf(start), SNAP_CELLS) { grid.cost[it] > 0 }
+        val origin = startCell(start)
         if (origin < 0) return null
         val distance = IntArray(grid.cost.size) { UNREACHED }
         val cameFrom = ByteArray(grid.cost.size)
@@ -70,6 +115,9 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
         const val LINK_PENALTY = 60
         const val SNAP_CELLS = 24
         const val LINK_SNAP_CELLS = 8
+
+        /** 200 square metres, more than any room without a way out. */
+        const val LARGE_CELLS = 800
         const val START: Byte = 9
         const val LINK: Byte = 8
     }
