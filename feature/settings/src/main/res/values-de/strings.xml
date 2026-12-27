@@ -21,7 +21,7 @@
     <string name="settings_data_running">c3nav wird gefragt …</string>
     <string name="settings_data_failed">c3nav ist nicht erreichbar. Die Karte funktioniert trotzdem.</string>
     <string name="settings_data_confirmed">Um %1$s mit c3nav abgeglichen.</string>
-    <string name="settings_data_unknown">Seit dem Start noch nicht mit c3nav abgeglichen.</string>
+    <string name="settings_data_unknown">Noch nicht mit c3nav abgeglichen, seit die App läuft.</string>
     <string name="settings_data_refresh">Jetzt abgleichen</string>
     <string name="settings_about">Über die App</string>
     <string name="settings_about_text">Congress Navi %1$s ist inoffiziell und gehört weder zum CCC noch zu c3nav. Karte und Orte kommen von c3nav.</string>

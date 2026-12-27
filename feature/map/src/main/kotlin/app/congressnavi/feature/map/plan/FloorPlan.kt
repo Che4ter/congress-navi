@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.designsystem.MapColors
 import app.congressnavi.core.model.FloorMap
@@ -99,7 +100,7 @@ private class FrameRenderer(floor: FloorMap, colors: MapColors, private val dens
     private fun nextBitmap(size: IntSize, resolution: Float): Bitmap {
         val pool = pools.getOrPut(resolution) { ArrayDeque() }
         pool.removeAll { it.width != size.width || it.height != size.height }
-        val bitmap = if (pool.size < 3) Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888) else pool.removeFirst()
+        val bitmap = if (pool.size < 3) createBitmap(size.width, size.height) else pool.removeFirst()
         pool.addLast(bitmap)
         return bitmap
     }

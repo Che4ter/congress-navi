@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import app.congressnavi.core.designsystem.CongressColors
 import app.congressnavi.core.designsystem.CongressTheme
@@ -150,10 +150,10 @@ private const val MOST_LINES = 3
 
 @Composable
 internal fun rememberLabelPainter(language: String): LabelPainter {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val colors = CongressTheme.colors
-    val typeface = remember(context) { context.resources.getFont(DesignR.font.jersey_10) }
+    val typeface = remember(resources) { resources.getFont(DesignR.font.jersey_10) }
     val icons = PlaceKind.entries.associateWith { painterResource(it.style.icon) }
     return remember(density, colors, language, typeface) {
         LabelPainter(typeface, density.density, density.fontScale, colors, icons, language)

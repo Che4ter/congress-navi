@@ -1,0 +1,39 @@
+# Kartenpaket
+
+Die App bringt ihre Karte mit. `build_pack.py` baut aus Bildern und Exporten von c3nav die drei Dateien in `core/data/src/commonMain/resources/app/congressnavi/core/data/`. Der Stand im Repo ist vom 26. Dezember 2026.
+
+## Eingaben
+
+Alle liegen in einem Arbeitsordner ausserhalb des Repos.
+
+| Datei | Quelle |
+|---|---|
+| `floor-2.webp`, `floor-214.webp` | Kacheln von c3nav ohne Beschriftung, Zoom 3, zusammengesetzt auf 8 Pixel pro Meter |
+| `floor-213.png`, `floor-215.png`, `floor-216.png` | dasselbe in Zoom 1, vergrössert auf 4 Pixel pro Meter |
+| `levels.json` | `GET /api/v2/mapdata/levels/` |
+| `spaces.json` | `GET /api/v2/mapdata/spaces/` |
+| `stairs.json` | `GET /api/v2/mapdata/stairs/` mit Geometrie |
+| `updates.json` | `GET /api/v2/updates/fetch/` |
+| `locations-de.json`, `locations-en.json` | `GET /api/v2/map/locations/` mit `Accept-Language: de` und `en` |
+
+Alle Bilder zeigen denselben Ausschnitt, x von 98 bis 765 Meter und y von 126 bis 440 Meter. Oben im Bild ist y = 440.
+
+Die Kacheln und Exporte lädt man einmal und langsam. c3nav wird von Freiwilligen betrieben.
+
+## Bauen
+
+```sh
+python3 -m venv venv && venv/bin/pip install numpy opencv-python-headless
+venv/bin/python tools/map/build_pack.py ARBEITSORDNER
+./gradlew :core:data:jvmTest
+```
+
+Die Tests gehen danach alle Orte ab und vergleichen Wege mit 39 Antworten von c3nav.
+
+## Was das Script nicht anfasst
+
+Diese Teile von `map-pack.json` bleiben, wie sie sind, und lassen sich von Hand ändern.
+
+- `links` sind Treppen, Rolltreppen und Aufzüge mit Anfang, Ende und Länge in Metern. Sie stammen aus Antworten von `POST /api/v2/routing/route/`.
+- `closed` sind Orte, zu denen c3nav am 26. Dezember keinen Weg kannte.
+- `obstacles` sind Tische und Regale mit ihrer Höhe aus `GET /api/v2/mapdata/obstacles/`.
