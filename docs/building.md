@@ -26,7 +26,7 @@ The keystore is never in the repository. A `keystore.properties` next to it has 
 2. Add a section `## <version> (<date>)` to `CHANGELOG.md`. It becomes the text of the release.
 3. Commit, then start the release with `git push origin main:release`.
 
-The [workflow](../.github/workflows/release.yml) runs all checks but the slow tests, builds and signs the APK, verifies its certificate and drafts a release. Publish the draft by hand, GitHub then creates the tag `v<version>`. A version that already has a release or a draft is refused.
+The [workflow](../.github/workflows/release.yml) runs all checks but the slow tests. At the same time it builds and signs the APK and verifies its certificate. If both succeed it drafts a release. Publish the draft by hand, GitHub then creates the tag `v<version>`. A version that already has a release or a draft is refused.
 
 The release also gets a `latest.json`. The app reads it from the newest release that is neither a draft nor a pre-release, then offers the update. Phones find a new version within about 15 minutes after you publish it, the next time the app is opened. The names `latest.json` and `congress-navi-<version>.apk` must not change, installed apps look for them.
 

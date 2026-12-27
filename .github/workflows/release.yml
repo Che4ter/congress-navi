@@ -13,10 +13,7 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  # The runners of private repositories have 2 cores and 8 GB.
-  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.workers.max=2 -Dkotlin.compiler.execution.strategy=in-process
-
+# Checks and build run side by side. Nothing gets drafted unless both succeed.
 jobs:
   check:
     runs-on: ubuntu-26.04
@@ -44,12 +41,12 @@ jobs:
           path: "**/build/reports/"
           retention-days: 7
 
-  release:
-    needs: check
+  build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/release'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
+      # Only this shows the drafts.
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,12 +63,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           version=$(tools/version.sh)
-          echo "VERSION=$version" >> "$GITHUB_ENV"
           # The list also has the drafts.
           known=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
           if grep -qxF "v$version" <<< "$known"; then echo "::error::There already is a release $version."; exit 1; fi
 
-      # No cache of any kind, so that no password ends up in one.
+      # No cache of any kind, so that no password ends up in one. The other job runs lint.
       - name: Build
         env:
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
@@ -90,20 +86,47 @@ jobs:
           printf '%s\n' "$SIGNING_PROPERTIES" > "$signing/keystore.properties"
           unset SIGNING_KEYSTORE SIGNING_PROPERTIES
           ./gradlew --no-daemon --no-configuration-cache --no-build-cache \
-            "-Pcongressnavi.keystore.properties=$signing/keystore.properties" :app:assembleRelease
+            "-Pcongressnavi.keystore.properties=$signing/keystore.properties" :app:assembleRelease -x lintVitalRelease
 
       - name: Certificate and version are right
         run: tools/verify-apk.sh app/build/outputs/apk/release/app-release.apk
 
+      - name: Files for the release
+        run: |
+          version=$(tools/version.sh)
+          apk="congress-navi-$version.apk"
+          mv app/build/outputs/apk/release/app-release.apk "$apk"
+          mkdir release
+          sha256sum "$apk" > "release/$apk.sha256"
+          tools/latest-json.sh "$apk" > release/latest.json
+          mv "$apk" release/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  draft:
+    needs: [check, build]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          apk="congress-navi-$VERSION.apk"
-          mv app/build/outputs/apk/release/app-release.apk "$apk"
-          sha256sum "$apk" > "$apk.sha256"
-          tools/latest-json.sh "$apk" > latest.json
+          version=$(tools/version.sh)
+          gh run download "$GITHUB_RUN_ID" --name release --dir release
+          (cd release && sha256sum --check "congress-navi-$version.apk.sha256")
           tools/release-notes.sh > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" "$apk" "$apk.sha256" latest.json --draft --target "$GITHUB_SHA" \
-            --title "Congress Navi $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" release/* --draft --target "$GITHUB_SHA" \
+            --title "Congress Navi $version" --notes-file "$RUNNER_TEMP/notes.md"
