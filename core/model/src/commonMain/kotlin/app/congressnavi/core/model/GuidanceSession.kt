@@ -1,36 +1,25 @@
-package app.congressnavi.feature.map
+package app.congressnavi.core.model
 
-import app.congressnavi.core.model.Decision
-import app.congressnavi.core.model.MapPoint
-import app.congressnavi.core.model.Place
-import app.congressnavi.core.model.Position
-import app.congressnavi.core.model.Progress
-import app.congressnavi.core.model.Route
-import app.congressnavi.core.model.RouteStep
-import app.congressnavi.core.model.RouteTracker
-import app.congressnavi.core.model.TurnHint
-import app.congressnavi.core.model.WalkingSpeed
-import app.congressnavi.core.model.landmarkAhead
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Everything the screen says on the way. */
-internal data class Guidance(
+public data class Guidance(
     val progress: Progress,
     /** Null as long as the visitor walks in the right direction or nobody knows. */
     val turn: TurnHint?,
     val landmark: Place?,
     val secondsLeft: Double,
     val arrival: Instant,
-    /** The visitor passed stairs or an elevator without pressing a button, so the position has to jump to its end. */
+    /** The visitor passed stairs or an elevator without pressing a button, so the position has to jump there. */
     val leftChangeAt: MapPoint? = null,
     /** The visitor just turned to the right direction. */
     val isAligned: Boolean = false,
 )
 
 /** Guides along one [route]. A new way gets a new session. */
-internal class GuidanceSession(
-    val route: Route,
+public class GuidanceSession(
+    public val route: Route,
     private val places: List<Place>,
     private val speed: WalkingSpeed,
     startedAt: Instant,
@@ -45,7 +34,8 @@ internal class GuidanceSession(
     private var currentStep = 0
     private var lastTurn: TurnHint? = null
 
-    fun update(position: Position, heading: Double?, now: Instant): Guidance {
+    /** Takes the next [position] and [heading], see [RouteTracker.update]. */
+    public fun update(position: Position, heading: Double?, now: Instant): Guidance {
         val stepBefore = currentStep
         val progress = tracker.update(position.point, position.accuracy, now.toEpochMilliseconds())
         currentStep = progress.step
@@ -61,13 +51,13 @@ internal class GuidanceSession(
             landmark = landmark,
             secondsLeft = secondsLeft,
             arrival = steadyArrival(now + secondsLeft.seconds),
-            leftChangeAt = (route.steps[stepBefore] as? RouteStep.Change)?.takeIf { progress.step > stepBefore }?.let { route.points[it.last] },
+            leftChangeAt = route.steps.subList(stepBefore, maxOf(stepBefore, progress.step)).filterIsInstance<RouteStep.Change>().lastOrNull()?.let(tracker::pointBehind),
             isAligned = turnBefore != null && turn == null && heading != null && progress.decision == Decision.Keep,
         )
     }
 
     /** Ends the current step by hand and returns where the visitor is now. */
-    fun confirmStep(): MapPoint {
+    public fun confirmStep(): MapPoint {
         isStarting = false
         return tracker.confirmStep().also { if (currentStep < route.steps.lastIndex) currentStep++ }
     }

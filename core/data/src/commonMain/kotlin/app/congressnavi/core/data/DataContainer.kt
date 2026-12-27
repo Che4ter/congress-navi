@@ -42,6 +42,7 @@ internal class RealDataContainer(
         http = OkHttpClient.Builder().callTimeout(CALL_TIMEOUT).build(),
         baseUrl = baseUrl,
         userAgent = "CongressNavi/$appVersion",
+        clock = clock,
     )
 
     override val settings: SettingsRepository = DataStoreSettingsRepository(store)
@@ -57,6 +58,7 @@ internal class RealDataContainer(
     override val reachability: ReachabilityRepository = C3navReachabilityRepository(
         client = client,
         store = store,
+        scope = scope,
         places = places,
         packVersion = { loader.pack.version },
         closedInPack = { loader.pack.closedPlaces },

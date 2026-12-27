@@ -21,31 +21,46 @@ import okhttp3.Response
 import okio.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Clock
 
 /** c3nav could not be reached or gave no usable answer. */
 internal class C3navException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
-/** The part of the public c3nav API that the app needs. Asks as a guest and as rarely as possible. */
-internal class C3navClient(private val http: OkHttpClient, private val baseUrl: HttpUrl, private val userAgent: String) {
+/** An answer that the server can compare with a newer one by its [tag]. */
+internal class Tagged(val body: String, val tag: String?)
+
+/**
+ * The part of the public c3nav API that the app needs. Asks as a guest and as rarely as possible. An overloaded server
+ * is left alone for a while, see [Pauses].
+ */
+internal class C3navClient(
+    private val http: OkHttpClient,
+    private val baseUrl: HttpUrl,
+    private val userAgent: String,
+    clock: Clock,
+) {
+    private val pauses = Pauses(clock)
     private val keyLock = Mutex()
     private var key: String? = null
 
     /** The version of the map, a few hundred bytes. */
-    suspend fun mapVersion(): String = decode<UpdatesDto>(get("updates/fetch/", "en")).mapVersion
+    suspend fun mapVersion(): String = decode<UpdatesDto>(get("updates/fetch/", "en").body).mapVersion
 
-    /** All locations in one language. */
-    suspend fun locations(language: String): String = get("map/locations/", language)
+    /** All locations in one language. Returns [known] again if they are still the same. */
+    suspend fun locations(language: String, known: Tagged?): Tagged {
+        val answer = get("map/locations/", language, known?.tag)
+        return if (known != null && answer.code == NOT_MODIFIED) known else Tagged(answer.body, answer.tag)
+    }
 
     /**
      * True if there is a way between two places, false if c3nav says there is none. Both are places of the map, never
      * the position of the visitor.
      */
     suspend fun hasRoute(origin: Int, destination: Int, stepFree: Boolean): Boolean {
-        val answer = call("en") {
-            url(baseUrl.newBuilder().addPathSegments("api/v2/routing/route/").build())
+        val answer = call("routing/route/", "en") {
             post(routeRequest(origin, destination, stepFree).toRequestBody(JSON))
         }
-        val route = decode<JsonObject>(answer)
+        val route = decode<JsonObject>(answer.body)
         return when {
             "result" in route -> true
             "error" in route -> false
@@ -59,37 +74,41 @@ internal class C3navClient(private val http: OkHttpClient, private val baseUrl: 
             """"restrictions":"normal","way_types":{"1":"$stairs","2":"$stairs","3":"allow","34":"avoid"}}}"""
     }
 
-    private suspend fun get(path: String, language: String): String =
-        call(language) { url(baseUrl.newBuilder().addPathSegments("api/v2/$path").build()) }
+    private suspend fun get(path: String, language: String, tag: String? = null): Answer =
+        call(path, language) { if (tag != null) header("If-None-Match", tag) }
 
     /** Sends a request with the guest key. An expired key is renewed once. */
-    private suspend fun call(language: String, request: Request.Builder.() -> Unit): String {
+    private suspend fun call(path: String, language: String, request: Request.Builder.() -> Unit): Answer {
         val usedKey = guestKey(expired = null)
-        val answer = send(usedKey, language, request)
-        val renewed = if (answer.code == 401 || answer.code == 403) send(guestKey(expired = usedKey), language, request) else answer
-        if (renewed.code !in 200..299) throw C3navException("c3nav answered ${renewed.code}")
-        return renewed.body
+        val answer = send(path, usedKey, language, request)
+        val renewed = if (answer.code == 401 || answer.code == 403) send(path, guestKey(expired = usedKey), language, request) else answer
+        if (renewed.code !in 200..299 && renewed.code != NOT_MODIFIED) throw C3navException("c3nav answered ${renewed.code}")
+        return renewed
     }
 
     private suspend fun guestKey(expired: String?): String = keyLock.withLock {
         key?.takeIf { it != expired } ?: run {
-            val answer = send(null, "en") { url(baseUrl.newBuilder().addPathSegments("api/v2/auth/session/").build()) }
+            val answer = send("auth/session/", null, "en") {}
             if (answer.code !in 200..299) throw C3navException("c3nav gave no key, but ${answer.code}")
             decode<KeyDto>(answer.body).key.also { key = it }
         }
     }
 
-    private class Answer(val code: Int, val body: String)
+    private class Answer(val code: Int, val body: String, val tag: String?, val retryAfter: String?)
 
-    private suspend fun send(key: String?, language: String, build: Request.Builder.() -> Unit): Answer {
-        val request = Request.Builder().apply(build)
+    private suspend fun send(path: String, key: String?, language: String, build: Request.Builder.() -> Unit): Answer {
+        if (pauses.isPaused(path)) throw C3navException("c3nav needs a pause")
+        val request = Request.Builder()
+            .url(baseUrl.newBuilder().addPathSegments("api/v2/$path").build())
+            .apply(build)
             .header("User-Agent", userAgent)
             .header("Accept-Language", language)
             .apply { if (key != null) header("X-API-Key", key) }
             .build()
         return try {
             val response = http.newCall(request).await()
-            withContext(Dispatchers.IO) { response.use { Answer(it.code, it.body.string()) } }
+            withContext(Dispatchers.IO) { response.use { Answer(it.code, it.body.string(), it.header("ETag"), it.header("Retry-After")) } }
+                .also { pauses.onAnswer(path, it.code, it.retryAfter) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -105,6 +124,7 @@ internal class C3navClient(private val http: OkHttpClient, private val baseUrl: 
 
     private companion object {
         val JSON = "application/json".toMediaType()
+        const val NOT_MODIFIED = 304
     }
 }
 

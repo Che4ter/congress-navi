@@ -72,6 +72,7 @@
     <string name="position_share">Standort teilen</string>
     <string name="navigation_arrival">an %1$s</string>
     <string name="navigation_end">Beenden</string>
+    <string name="navigation_arrived">Ich bin da</string>
     <string name="navigation_next">Weiter</string>
     <string name="navigation_done">Erledigt</string>
     <string name="navigation_on_level">Bin %1$s</string>
@@ -95,6 +96,7 @@
     <string name="message_position_set">Standort gesetzt.</string>
     <string name="message_rerouted">Neuer Weg ab hier.</string>
     <string name="message_closed_next">Der nächste Ort ist zu. Das hier ist der nächste offene.</string>
+    <string name="message_closed_after_all">c3nav meldet gerade, dass dieser Ort nicht erreichbar ist.</string>
     <string name="message_not_checked">c3nav ist nicht erreichbar. Der Weg ist nicht geprüft.</string>
     <string name="message_unknown_place">Diesen Ort kennt die App nicht.</string>
     <string name="other_target_title">Ziel wechseln?</string>

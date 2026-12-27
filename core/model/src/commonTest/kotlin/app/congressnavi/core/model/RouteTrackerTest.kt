@@ -52,8 +52,18 @@ class RouteTrackerTest {
     }
 
     @Test
-    fun tracker_poorAccuracy_asksInsteadOfRerouting() =
-        assertEquals(Decision.AskPosition, RouteTracker(straight, 0).update(point(8.0, 14.0), 26.0, 60_000).decision)
+    fun tracker_poorAccuracy_asksInsteadOfRerouting() {
+        val tracker = RouteTracker(straight, 0)
+        assertEquals(Decision.Keep, tracker.update(point(8.0, 14.0), 26.0, 60_000).decision)
+        assertEquals(Decision.AskPosition, tracker.update(point(8.0, 14.0), 26.0, 64_000).decision)
+    }
+
+    @Test
+    fun tracker_poorAccuracyOnTheRoute_keepsGuiding() {
+        val tracker = RouteTracker(straight, 0)
+        for (second in 60..70) assertEquals(Decision.Keep, tracker.update(point(8.0, 4.0), 30.0, second * 1_000L).decision)
+        assertEquals(Decision.AskPosition, tracker.update(point(8.0, 4.0), 41.0, 71_000).decision)
+    }
 
     @Test
     fun tracker_secondReroute_waitsTenSeconds() {
@@ -107,5 +117,51 @@ class RouteTrackerTest {
         val tracker = RouteTracker(straight, 0)
         tracker.update(point(10.0, 3.0), 3.0, 5_000)
         assertTrue(tracker.update(point(17.0, 3.0), 3.0, 20_000).arrived)
+    }
+
+    /** Long stairs as in the real building, seen by somebody who counts each stair as a step. */
+    private fun onLongStairs(kind: LinkKind = LinkKind.Escalator, to: Level = Level.First): RouteTracker {
+        val points = listOf(point(0.0, 0.0), point(5.0, 0.0), point(39.0, 0.0, to), point(45.0, 0.0, to))
+        val steps = listOf(
+            RouteStep.Walk(0, 1, 5.0),
+            RouteStep.Change(1, 2, 34.0, kind, Level.Ground, to),
+            RouteStep.Walk(2, 3, 6.0),
+        )
+        return RouteTracker(Route(points, steps), 0).also { it.update(point(5.0, 0.0), 3.0, 20_000) }
+    }
+
+    @Test
+    fun tracker_onLongStairs_keepsTheRoute() {
+        val tracker = onLongStairs()
+        for (second in 1..45) {
+            val progress = tracker.update(point(5.0 + second, 1.0), 6.0, 20_000L + second * 1_000)
+            assertEquals(Decision.Keep, progress.decision, "after $second s")
+            assertEquals(1, progress.step)
+        }
+    }
+
+    @Test
+    fun tracker_leavesTheStairs_reroutes() {
+        val tracker = onLongStairs()
+        val away = point(5.0, 25.0)
+        assertEquals(Decision.Keep, tracker.update(away, 6.0, 30_000).decision)
+        assertEquals(Decision.Reroute, tracker.update(away, 6.0, 34_000).decision)
+    }
+
+    @Test
+    fun tracker_elevatorStopsInBetween_keepsTheRoute() {
+        val tracker = onLongStairs(LinkKind.Elevator, Level.Third)
+        assertEquals(Decision.Keep, tracker.update(point(5.0, 0.0, Level.First), 6.0, 40_000).decision)
+        assertEquals(1, tracker.update(point(5.0, 0.0, Level.First), 6.0, 50_000).step)
+    }
+
+    @Test
+    fun tracker_floorChangesInFrontOfTheStairs_movesOn() {
+        // Steps are never exact, so the position may still be some metres away when the visitor already is upstairs.
+        val route = assertNotNull(House.route(point(18.0, 1.0), point(15.0, 15.0, Level.First)))
+        val tracker = RouteTracker(route, 0)
+        assertTrue(route.steps[tracker.update(point(16.0, 2.0), 8.0, 20_000).step] is RouteStep.Walk)
+        val progress = tracker.update(point(14.0, 3.0, Level.First), 8.0, 40_000)
+        assertEquals(route.steps.lastIndex, progress.step)
     }
 }

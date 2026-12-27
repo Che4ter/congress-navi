@@ -102,7 +102,15 @@ public class FakePlaceRepository(places: List<Place> = TestBuilding.places, vers
         state.value = loaded
     }
 
-    override suspend fun refresh(force: Boolean): RefreshResult = refreshResult.also { load() }
+    /** How often somebody asked for newer places. */
+    public var refreshes: Int = 0
+        private set
+
+    override suspend fun refresh(force: Boolean): RefreshResult {
+        refreshes++
+        load()
+        return refreshResult
+    }
 }
 
 /** Settings in memory. */
@@ -122,6 +130,7 @@ public class FakeSettingsRepository(initial: Settings = Settings()) : SettingsRe
 public class FakeReachabilityRepository(closed: Set<Int> = TestBuilding.pack.closedPlaces) : ReachabilityRepository {
     private val state = MutableStateFlow(closed)
     override val closed: Flow<Set<Int>> = state
+    override val likelyClosed: MutableStateFlow<Set<Int>> = MutableStateFlow(emptySet())
 
     /** What c3nav would say. Places that are not listed cannot be checked. */
     public val answers: MutableMap<Int, Reachability> = mutableMapOf()

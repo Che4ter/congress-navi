@@ -53,6 +53,10 @@ class MapViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    init {
+        positioning.heading.value = 0.0
+    }
+
     private val bar = placeNamed("DDoS Bar")
     private val stage = placeNamed("Stage")
     private val corner = placeNamed("Soldering corner")
@@ -225,7 +229,8 @@ class MapViewModelTest {
         val start = route.points[change.first]
         standAt(MapPoint(start.x, start.y, Level.First))
 
-        assertEquals(route.points[change.last], positioning.position.value?.point)
+        // The sensor needs some seconds, and meanwhile the visitor walks on.
+        assertEquals(5.0, checkNotNull(positioning.position.value).point.planDistanceTo(route.points[change.last]), 0.1)
         assertTrue(route.steps[viewModel.navigation.on.step] is RouteStep.Walk)
         assertEquals(Level.First, viewModel.content.level)
     }
@@ -275,7 +280,221 @@ class MapViewModelTest {
 
         viewModel.standAt(corner)
         runCurrent()
+        // The visitor already said «Go», so nobody asks again.
+        assertEquals(stage, viewModel.navigation.destination.place)
+        assertTrue(viewModel.navigation.route.route.points.first().planDistanceTo(corner.point) < 2)
+    }
+
+    @Test
+    fun wrongPosition_back_showsTheTargetAgain() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.correctPosition()
+        viewModel.close()
+        runCurrent()
         assertEquals(stage, viewModel.destination.place)
+        assertTrue(viewModel.destination.way is Way.Found)
+    }
+
+    @Test
+    fun savedPosition_afterAMinute_isVague() = runTest(main) {
+        val saved = SavedStateHandle()
+        standAt(point(105.0, 402.0))
+        viewModel(saved = saved).onHidden()
+        positioning.position.value = null
+        now += 2.minutes
+        val restored = viewModel(saved = saved)
+        assertEquals(55.0, checkNotNull(positioning.position.value).accuracy, 5.0)
+        restored.choose(bar)
+        runCurrent()
+        assertEquals(Way.NeedsStart, restored.destination.way)
+        restored.openCategory(PlaceCategory.Wc)
+        assertTrue(checkNotNull(restored.content.search).forPosition)
+    }
+
+    @Test
+    fun savedPosition_afterHours_isForgotten() = runTest(main) {
+        val saved = SavedStateHandle()
+        standAt(point(105.0, 402.0))
+        viewModel(saved = saved)
+        positioning.position.value = null
+        now += 120.minutes
+        assertNull(viewModel(saved = saved).content.position)
+    }
+
+    @Test
+    fun savedState_countsEventsOn() = runTest(main) {
+        val saved = SavedStateHandle()
+        val before = viewModel(saved = saved).apply { openLink("https://40c3.c3nav.de/l/no-such-place/") }
+        runCurrent()
+        val restored = viewModel(saved = saved)
+        assertTrue(checkNotNull(restored.content.focus).id > checkNotNull(before.content.event).id)
+    }
+
+    @Test
+    fun savedState_restoresOptionsOfALink() = runTest(main) {
+        val saved = SavedStateHandle()
+        standAt(point(105.0, 402.0))
+        viewModel(saved = saved).openLink("congressnavi://to/c:0:147.0:430.0?free=1&start=1798380000")
+        runCurrent()
+        val restored = viewModel(saved = saved)
+        assertEquals(147.0, restored.destination.place.point.x, 0.01)
+        assertTrue(restored.destination.stepFree)
+        assertEquals(Instant.fromEpochSeconds(1798380000), restored.destination.startsAt)
+    }
+
+    @Test
+    fun positionByHand_afterFifteenMinutes_isAskedAgain() = runTest(main) {
+        positioning.countsSteps.value = false
+        val viewModel = viewModel()
+        viewModel.standAt(corner)
+        runCurrent()
+        now += 14.minutes
+        viewModel.choose(bar)
+        runCurrent()
+        assertTrue(viewModel.destination.way is Way.Found)
+        now += 2.minutes
+        viewModel.choose(stage)
+        runCurrent()
+        assertEquals(Way.NeedsStart, viewModel.destination.way)
+    }
+
+    @Test
+    fun visible_whileLoading_refreshesAndListens() = runTest(main) {
+        val data = FakeDataContainer()
+        val viewModel = MapViewModel(data, positioning, clock, SavedStateHandle(), main)
+        viewModel.onVisible()
+        runCurrent()
+        assertTrue(positioning.running)
+        assertEquals(1, data.places.refreshes)
+    }
+
+    @Test
+    fun card_visitorWalksOn_startsTheWayFromTheNewSpot() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.choose(bar)
+        runCurrent()
+        val focus = viewModel.content.focus
+        standAt(point(125.0, 402.0))
+        val way = viewModel.destination.way as Way.Found
+        assertEquals(125.0, way.summary.route.points.first().x, 1.0)
+        assertEquals("the map stays where it is", focus, viewModel.content.focus)
+    }
+
+    @Test
+    fun link_withStart_doesNotReplaceAKnownPosition() = runTest(main) {
+        standAt(point(125.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.openLink("https://40c3.c3nav.de/r/entrance/ddos-bar/")
+        runCurrent()
+        assertEquals(105.0, (viewModel.destination.way as Way.Found).summary.route.points.first().x, 1.0)
+        viewModel.start()
+        runCurrent()
+        assertEquals(125.0, checkNotNull(positioning.position.value).point.x, 0.01)
+        assertEquals(125.0, viewModel.navigation.route.route.points.first().x, 1.0)
+    }
+
+    @Test
+    fun navigation_withoutCompass_goesOnByHand() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        assertFalse(viewModel.navigation.on.byHand)
+        positioning.heading.value = null
+        runCurrent()
+        assertTrue(viewModel.navigation.on.byHand)
+        // Steps without a direction only make the circle grow. That is no reason to ask.
+        standAt(point(105.0, 402.0), accuracy = 40.0)
+        assertFalse(viewModel.navigation.on.isLost)
+    }
+
+    @Test
+    fun navigation_afterALongPause_asksWhetherStillHere() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.onVisible()
+        viewModel.onHidden()
+        now += 20.seconds
+        viewModel.onVisible()
+        runCurrent()
+        assertFalse(viewModel.navigation.on.isLost)
+        viewModel.onHidden()
+        now += 40.seconds
+        viewModel.onVisible()
+        runCurrent()
+        assertTrue(viewModel.navigation.on.isLost)
+        viewModel.confirmPosition()
+        runCurrent()
+        assertFalse(viewModel.navigation.on.isLost)
+    }
+
+    @Test
+    fun navigation_noWayFromHere_asksInsteadOfFreezing() = runTest(main) {
+        val viewModel = navigateTo(corner, from = point(105.0, 406.0))
+        now += 20.seconds
+        standAt(point(105.0, 406.0, Level.Third))
+        assertTrue(viewModel.navigation.on.isLost)
+        assertEquals(corner, viewModel.navigation.destination.place)
+    }
+
+    @Test
+    fun navigation_headingChangesWhileRerouting_reroutesOnce() = runTest(main) {
+        val viewModel = navigateTo(corner, from = point(105.0, 406.0))
+        now += 20.seconds
+        positioning.position.value = Position(point(105.0, 406.0, Level.First), 3.0)
+        repeat(5) {
+            positioning.heading.value = it * 20.0
+            main.scheduler.advanceTimeBy(1)
+        }
+        runCurrent()
+        val event = checkNotNull(viewModel.content.event)
+        positioning.heading.value = 200.0
+        runCurrent()
+        assertEquals(Event.Kind.Rerouted, event.kind)
+        assertEquals(event, viewModel.content.event)
+    }
+
+    @Test
+    fun navigation_lateAnswerSaysClosed_tellsTheVisitor() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val data = FakeDataContainer()
+        val viewModel = viewModel(data)
+        viewModel.choose(bar)
+        runCurrent()
+        viewModel.start()
+        runCurrent()
+        data.reachability.answers[bar.id] = Reachability.Closed
+        assertEquals(Reachability.Closed, data.reachability.check(bar.id, stepFree = false))
+        runCurrent()
+        assertEquals(Event.Kind.ClosedAfterAll, viewModel.content.event?.kind)
+        assertTrue(viewModel.content.sheet is Sheet.Navigation)
+    }
+
+    @Test
+    fun category_likelyClosedPlace_isSkippedButCanBeChosen() = runTest(main) {
+        standAt(point(139.0, 404.0))
+        val data = FakeDataContainer()
+        data.reachability.likelyClosed.value = setOf(3)
+        val viewModel = viewModel(data)
+        assertFalse(3 in viewModel.content.seconds)
+        viewModel.openCategory(PlaceCategory.Wc)
+        runCurrent()
+        // No other one is open, so the visitor sees them all instead of nothing.
+        assertEquals(PlaceCategory.Wc, viewModel.content.search?.category)
+        viewModel.choose(placeNamed("WC east"))
+        runCurrent()
+        assertTrue(viewModel.destination.way is Way.Found)
+    }
+
+    @Test
+    fun settings_speedAndStairs_changeTheTimesAtOnce() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val data = FakeDataContainer(settings = FakeSettingsRepository(Settings(walkingSpeed = 1.0)))
+        val viewModel = viewModel(data)
+        val before = viewModel.content.seconds
+        data.settings.update { it.copy(walkingSpeed = 1.5) }
+        runCurrent()
+        assertEquals(before.getValue(bar.id) / 1.5, viewModel.content.seconds.getValue(bar.id), 0.1)
+        data.settings.update { it.copy(stepFree = true) }
+        runCurrent()
+        assertTrue(viewModel.content.seconds.getValue(stage.id) != before.getValue(stage.id) / 1.5)
     }
 
     @Test

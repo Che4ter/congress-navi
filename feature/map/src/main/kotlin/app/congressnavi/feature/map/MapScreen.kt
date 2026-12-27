@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -132,6 +133,9 @@ fun MapScreen(
 @Composable
 private fun rememberDrawingDispatcher(): CoroutineDispatcher = remember { Dispatchers.Default.limitedParallelism(1) }
 
+/** Whether the visitor turned off animations in the system. */
+private fun Context.isMotionReduced() = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
 /** Parts of the screen that cover the map. */
 private enum class Part { Top, Side, Sheet }
 
@@ -150,7 +154,8 @@ private fun Content(
     val parts = remember { mutableStateMapOf<Part, Rect>() }
     var map by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var isMoved by rememberSaveable { mutableStateOf(false) }
-    var turnsAlong by rememberSaveable { mutableStateOf(true) }
+    val context = LocalContext.current
+    var turnsAlong by rememberSaveable { mutableStateOf(!context.isMotionReduced()) }
     // Without a compass nobody knows how to turn the map.
     // Derived, because the heading changes many times per second and nothing else here depends on it.
     val hasCompass by remember { derivedStateOf { heading.value != null } }
@@ -466,24 +471,19 @@ private fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
 
 @Composable
 private fun Message(event: Event?) {
-    var isVisible by remember { mutableStateOf(false) }
     var seen by rememberSaveable { mutableIntStateOf(0) }
-    val text = when (event?.kind) {
-        Event.Kind.PositionSet -> R.string.message_position_set
-        Event.Kind.Rerouted -> R.string.message_rerouted
-        Event.Kind.ClosedNextOne -> R.string.message_closed_next
-        Event.Kind.NotChecked -> R.string.message_not_checked
-        Event.Kind.UnknownPlace -> R.string.message_unknown_place
-        Event.Kind.Aligned, Event.Kind.Arrived, null -> null
-    }
+    // An event without a text leaves the current message alone.
+    var shown by remember { mutableStateOf<Event?>(null) }
     LaunchedEffect(event?.id) {
         if (event == null || event.id <= seen) return@LaunchedEffect
         seen = event.id
-        isVisible = text != null
-        delay(MESSAGE_MILLIS)
-        isVisible = false
+        if (event.kind.message != null) shown = event
     }
-    if (!isVisible || text == null) return
+    LaunchedEffect(shown) {
+        delay(MESSAGE_MILLIS)
+        shown = null
+    }
+    val text = shown?.kind?.message ?: return
     Text(
         text = stringResource(text),
         modifier = Modifier
@@ -495,6 +495,17 @@ private fun Message(event: Event?) {
         style = MaterialTheme.typography.labelLarge,
     )
 }
+
+private val Event.Kind.message: Int?
+    get() = when (this) {
+        Event.Kind.PositionSet -> R.string.message_position_set
+        Event.Kind.Rerouted -> R.string.message_rerouted
+        Event.Kind.ClosedNextOne -> R.string.message_closed_next
+        Event.Kind.ClosedAfterAll -> R.string.message_closed_after_all
+        Event.Kind.NotChecked -> R.string.message_not_checked
+        Event.Kind.UnknownPlace -> R.string.message_unknown_place
+        Event.Kind.Aligned, Event.Kind.Arrived -> null
+    }
 
 private const val MESSAGE_MILLIS = 4_000L
 

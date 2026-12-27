@@ -168,4 +168,42 @@ class SensorPositioningTest {
         assertEquals(0.0, turnDegrees(0.0, pointingDirection(matrix(270.0, 0.0), 1)), 0.01)
         assertEquals(0.0, turnDegrees(0.0, pointingDirection(matrix(90.0, 0.0), 3)), 0.01)
     }
+
+    /** Rides up from second 15 on, and says at [tapAt] to be on [tapped]. */
+    private fun rideWithTap(tapAt: Int, metres: Double = 7.0, tapped: Level = Level.First): Level {
+        sensors.time = 0
+        positioning.start(grid)
+        positioning.setPosition(start)
+        for (second in 0..90) {
+            sensors.time = second * 1000L
+            val height = ((second - 15) * 0.35).coerceIn(0.0, metres)
+            report(Measurement.Pressure(1013.25 * (1 - height / 44330).pow(5.255)))
+            if (second == tapAt) positioning.setPosition(Position(MapPoint(20.0, 60.0, tapped), 5.0))
+        }
+        return assertNotNull(positioning.position.value).point.level
+    }
+
+    @Test
+    fun pressure_floorConfirmedByHand_countsTheClimbOnce() {
+        // From the first metres on the escalator until long after its end.
+        for (tapAt in 16..60) assertEquals(Level.First, SensorPositioningTest().rideWithTap(tapAt), "tapped after $tapAt s")
+    }
+
+    @Test
+    fun pressure_climbsOnAfterTheTap_countsTheWholeWay() =
+        assertEquals(Level.Third, rideWithTap(tapAt = 30, metres = 13.0))
+
+    @Test
+    fun pressure_wrongFloorCorrected_countsFromTheRightOne() {
+        // The app thought of the first floor, but the visitor is still on the ground floor and starts to go up.
+        positioning.start(grid)
+        positioning.setPosition(start.copy(point = start.point.copy(level = Level.First)))
+        for (second in 0..60) {
+            sensors.time = second * 1000L
+            if (second == 10) positioning.setPosition(start)
+            val height = ((second - 15) * 0.35).coerceIn(0.0, 7.0)
+            report(Measurement.Pressure(1013.25 * (1 - height / 44330).pow(5.255)))
+        }
+        assertEquals(Level.First, assertNotNull(positioning.position.value).point.level)
+    }
 }

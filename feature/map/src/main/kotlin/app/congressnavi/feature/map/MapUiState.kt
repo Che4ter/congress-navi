@@ -53,6 +53,8 @@ sealed interface Sheet {
         /** Start of the way, if a link asked for another one than the position. */
         val from: Origin? = null,
         val startsAt: Instant? = null,
+        /** The visitor was already on the way and only corrected the position, so it goes on by itself. */
+        val resumes: Boolean = false,
         val way: Way = Way.Searching,
     ) : Sheet
 
@@ -108,6 +110,8 @@ data class OnTheWay(
     val byHand: Boolean,
     /** The position is too vague to guide anybody. */
     val isLost: Boolean,
+    /** The target or the stairs are so close that the visitor may be there before the app knows. */
+    val isClose: Boolean,
     /** Points of the route behind the visitor. */
     val walkedTo: Int,
 )
@@ -135,5 +139,5 @@ data class Focus(val id: Int, val points: List<MapPoint>)
 
 /** Something that happens once, with a short text or a vibration. */
 data class Event(val id: Int, val kind: Kind) {
-    enum class Kind { PositionSet, Rerouted, Aligned, Arrived, ClosedNextOne, NotChecked, UnknownPlace }
+    enum class Kind { PositionSet, Rerouted, Aligned, Arrived, ClosedNextOne, ClosedAfterAll, NotChecked, UnknownPlace }
 }
