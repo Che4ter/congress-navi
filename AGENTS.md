@@ -1,6 +1,6 @@
 # Arbeiten am Code
 
-Aufbau, Module und Entscheide stehen im [Design](docs/superpowers/specs/2026-12-26-congress-navi-design.md). Es gelten die Android-Regeln von `agent-buenzli`.
+Aufbau, Module und Entscheide stehen im [Design](docs/superpowers/specs/2026-12-26-congress-navi-design.md). Es gelten die Android-Regeln von [agent-buenzli](https://github.com/Che4ter/agent-buenzli) v0.10.0.
 
 ## Gate
 
@@ -20,6 +20,7 @@ Commits gehören `Che4ter` und tragen keine Zeilen über Claude oder eine Sessio
 - Farben, Schriften und Icons kommen aus `:core:designsystem`. Rohe Farbwerte stehen nur dort.
 - DTOs sind `internal`. In `:core:*` gilt `explicitApi()`, öffentliche Deklarationen haben KDoc.
 - Jeder sichtbare Text steht in `values` (Englisch), `values-de` (Hochdeutsch mit ss und «») und den acht weiteren Sprachen.
+- `:structure-test` prüft in allen Modulen vier dieser Regeln. Zeit kommt aus der Uhr des Containers, niemand schreibt in den Log von Android, kein Test schläft, und rohe Farbwerte stehen nur im Designsystem. Eine Ausnahme braucht `@Suppress("<Id>") // reason: <Grund>` in der Zeile darüber.
 - Tests heissen `unit_state_result` und nutzen Fakes aus `:core:testing`.
 
 ## Neues Modul

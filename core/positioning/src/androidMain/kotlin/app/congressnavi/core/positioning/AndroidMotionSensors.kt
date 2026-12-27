@@ -19,6 +19,7 @@ import kotlin.math.sqrt
 public class AndroidMotionSensors(private val context: Context) : MotionSensors {
     private val manager = context.getSystemService(SensorManager::class.java)
     private val displays = context.getSystemService(DisplayManager::class.java)
+    @Suppress("NoClockSystemOutsideContainer") // reason: the magnetic field of the earth hardly changes within years
     private val field = GeomagneticField(VENUE_LATITUDE.toFloat(), VENUE_LONGITUDE.toFloat(), VENUE_ALTITUDE, System.currentTimeMillis())
     private var listener: SensorEventListener? = null
     private val running = mutableMapOf<Int, MotionSensors.Part>()

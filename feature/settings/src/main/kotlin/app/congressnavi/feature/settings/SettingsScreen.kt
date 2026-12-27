@@ -158,6 +158,7 @@ fun SettingsScreen(
                     Refresh.Failed -> stringResource(R.string.settings_data_failed)
                     Refresh.Idle -> content.confirmedAt?.let {
                         // Only the time today, else the date.
+                        @Suppress("NoClockSystemOutsideContainer") // reason: only decides between time and date in a text
                         val time = DateUtils.formatSameDayTime(it.toEpochMilliseconds(), System.currentTimeMillis(), DateFormat.MEDIUM, DateFormat.SHORT)
                         stringResource(R.string.settings_data_confirmed, time)
                     } ?: stringResource(R.string.settings_data_unknown)

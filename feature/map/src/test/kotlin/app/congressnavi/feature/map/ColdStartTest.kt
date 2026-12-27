@@ -24,6 +24,7 @@ class ColdStartTest {
             shadowOf(Looper.getMainLooper()).idle()
             val card = (viewModel.uiState.value as? MapUiState.Content)?.sheet as? Sheet.Destination
             if (card != null && card.place.slug == "uptime-bar" && card.way != Way.Searching) return card
+            @Suppress("NoSleepInTests") // reason: waits for a condition while other threads load the map
             Thread.sleep(10)
         }
         error("No way after 20 seconds in ${viewModel.uiState.value::class}")
