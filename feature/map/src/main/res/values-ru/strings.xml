@@ -48,6 +48,7 @@
     <string name="search_nothing_hint">Попробуй название ассамблеи, холл, например B2, или квадрат карты, например 17M.</string>
     <string name="place_star">Добавить в избранное</string>
     <string name="place_unstar">Убрать из избранного</string>
+    <string name="place_rename">Переименовать</string>
     <string name="place_share">Поделиться местом</string>
     <string name="place_arrival">прибытие %1$s</string>
     <string name="place_from">Откуда: %1$s</string>
@@ -112,6 +113,9 @@
     <string name="minutes_late">опоздание %1$d мин</string>
     <string name="spot">Точка на карте</string>
     <string name="spot_near">Точка рядом с %1$s</string>
+    <string name="spot_name">Название</string>
+    <string name="spot_save">Сохранить</string>
+    <string name="spot_cancel">Отмена</string>
     <string name="step_with_stairs">есть несколько ступенек</string>
     <string name="direction_left">Налево</string>
     <string name="direction_right">Направо</string>

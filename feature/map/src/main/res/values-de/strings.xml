@@ -49,6 +49,7 @@
     <string name="search_nothing_hint">Versuch den Namen der Assembly, eine Halle wie B2 oder ein Planquadrat wie 17M.</string>
     <string name="place_star">Als Favorit merken</string>
     <string name="place_unstar">Favorit entfernen</string>
+    <string name="place_rename">Umbenennen</string>
     <string name="place_share">Ort teilen</string>
     <string name="place_arrival">Ankunft %1$s</string>
     <string name="place_from">Ab %1$s</string>
@@ -113,6 +114,9 @@
     <string name="minutes_late">%1$d min zu spät</string>
     <string name="spot">Punkt auf der Karte</string>
     <string name="spot_near">Punkt bei %1$s</string>
+    <string name="spot_name">Name</string>
+    <string name="spot_save">Speichern</string>
+    <string name="spot_cancel">Abbrechen</string>
     <string name="step_with_stairs">mit ein paar Stufen</string>
     <string name="direction_left">Nach links</string>
     <string name="direction_right">Nach rechts</string>

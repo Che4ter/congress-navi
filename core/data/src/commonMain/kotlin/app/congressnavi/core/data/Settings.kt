@@ -41,9 +41,15 @@ public data class Settings(
     /** Ids of places, the newest first. */
     val favorites: List<Int> = emptyList(),
     /** Starred spots of the plan without a place, the newest first. */
-    val favoriteSpots: List<MapPoint> = emptyList(),
+    val favoriteSpots: List<FavoriteSpot> = emptyList(),
     val recent: List<Int> = emptyList(),
 )
+
+/** A starred spot of the plan. The [name] is what the visitor calls it, or empty. */
+public data class FavoriteSpot(val point: MapPoint, val name: String = "") {
+    /** Whether [other] is the same spot as far as c3nav can tell. */
+    public fun isAt(other: MapPoint): Boolean = point.slug == other.slug
+}
 
 /** Keeps the [Settings]. */
 public interface SettingsRepository {
@@ -60,13 +66,19 @@ public suspend fun SettingsRepository.addRecent(id: Int): Unit = update { it.cop
 public suspend fun SettingsRepository.toggleFavorite(id: Int): Unit =
     update { it.copy(favorites = if (id in it.favorites) it.favorites - id else listOf(id) + it.favorites) }
 
-/** Stars a spot of the plan or takes the star away. */
-public suspend fun SettingsRepository.toggleFavorite(spot: MapPoint): Unit = update { settings ->
-    val others = settings.favoriteSpots.filter { it.slug != spot.slug }
-    settings.copy(favoriteSpots = if (others.size < settings.favoriteSpots.size) others else listOf(spot) + others)
+/** Stars a spot of the plan, or gives a starred one another [name]. Without a name it is called after what is next to it. */
+public suspend fun SettingsRepository.saveFavorite(spot: MapPoint, name: String): Unit = update { settings ->
+    val saved = FavoriteSpot(spot, name.replace(Regex("\\s+"), " ").trim().take(MAX_NAME))
+    val spots = settings.favoriteSpots
+    settings.copy(favoriteSpots = if (spots.any { it.isAt(spot) }) spots.map { if (it.isAt(spot)) saved else it } else listOf(saved) + spots)
 }
 
+/** Takes the star of a spot away. */
+public suspend fun SettingsRepository.removeFavorite(spot: MapPoint): Unit =
+    update { settings -> settings.copy(favoriteSpots = settings.favoriteSpots.filterNot { it.isAt(spot) }) }
+
 private const val MAX_RECENT = 8
+private const val MAX_NAME = 60
 
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     override val settings: Flow<Settings> =
@@ -87,7 +99,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
                 preferences[SIMPLE_FONT] = settings.simpleFont
                 preferences[SPEED] = settings.walkingSpeed
                 preferences[FAVORITES] = settings.favorites.joinToString(",")
-                preferences[FAVORITE_SPOTS] = settings.favoriteSpots.joinToString(",") { it.slug }
+                preferences[FAVORITE_SPOTS] = settings.favoriteSpots.joinToString(",") { it.toText() }
                 preferences[RECENT] = settings.recent.joinToString(",")
             }
         } catch (_: IOException) {
@@ -107,9 +119,15 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         simpleFont = this[SIMPLE_FONT] ?: false,
         walkingSpeed = this[SPEED] ?: Settings().walkingSpeed,
         favorites = this[FAVORITES].ids(),
-        favoriteSpots = this[FAVORITE_SPOTS].orEmpty().split(',').mapNotNull(::spotOf),
+        favoriteSpots = this[FAVORITE_SPOTS].orEmpty().split(',').mapNotNull { it.toFavoriteSpot() },
         recent = this[RECENT].ids(),
     )
+
+    /** The slug, and after a `=` the name without the comma that separates the spots. */
+    private fun FavoriteSpot.toText() = if (name.isEmpty()) point.slug else point.slug + "=" + name.replace("%", "%25").replace(",", "%2C")
+
+    private fun String.toFavoriteSpot(): FavoriteSpot? =
+        spotOf(substringBefore('='))?.let { FavoriteSpot(it, substringAfter('=', "").replace("%2C", ",").replace("%25", "%")) }
 
     private fun String?.ids() = orEmpty().split(',').mapNotNull(String::toIntOrNull)
 

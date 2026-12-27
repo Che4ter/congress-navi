@@ -48,6 +48,7 @@
     <string name="search_nothing_hint">Try the name of the assembly, a hall like B2 or a grid square like 17M.</string>
     <string name="place_star">Add to favorites</string>
     <string name="place_unstar">Remove from favorites</string>
+    <string name="place_rename">Rename</string>
     <string name="place_share">Share place</string>
     <string name="place_arrival">Arrival %1$s</string>
     <string name="place_from">From %1$s</string>
@@ -112,6 +113,9 @@
     <string name="minutes_late">%1$d min late</string>
     <string name="spot">Spot on the map</string>
     <string name="spot_near">Spot near %1$s</string>
+    <string name="spot_name">Name</string>
+    <string name="spot_save">Save</string>
+    <string name="spot_cancel">Cancel</string>
     <string name="step_with_stairs">with some steps</string>
     <string name="direction_left">To the left</string>
     <string name="direction_right">To the right</string>

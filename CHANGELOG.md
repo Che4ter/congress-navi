@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Give a saved spot a name of your own. The app suggests one, and the pencil in its card changes it later. The search finds it too.
+- The map marks the spot that you opened.
+
 ## 0.8.0 (2026-12-27)
 
 - The app looks for updates every 15 minutes at most when you open it. “Search now” in the settings looks right away.

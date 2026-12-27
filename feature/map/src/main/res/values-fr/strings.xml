@@ -48,6 +48,7 @@
     <string name="search_nothing_hint">Essaie le nom de l’assembly, un hall comme B2 ou une case du plan comme 17M.</string>
     <string name="place_star">Ajouter aux favoris</string>
     <string name="place_unstar">Retirer des favoris</string>
+    <string name="place_rename">Renommer</string>
     <string name="place_share">Partager le lieu</string>
     <string name="place_arrival">arrivée %1$s</string>
     <string name="place_from">Depuis %1$s</string>
@@ -112,6 +113,9 @@
     <string name="minutes_late">%1$d min de retard</string>
     <string name="spot">Point sur le plan</string>
     <string name="spot_near">Point près de %1$s</string>
+    <string name="spot_name">Nom</string>
+    <string name="spot_save">Enregistrer</string>
+    <string name="spot_cancel">Annuler</string>
     <string name="step_with_stairs">avec quelques marches</string>
     <string name="direction_left">Vers la gauche</string>
     <string name="direction_right">Vers la droite</string>

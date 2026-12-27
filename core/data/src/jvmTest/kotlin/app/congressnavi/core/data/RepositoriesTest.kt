@@ -5,6 +5,19 @@ import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.Position
+import java.nio.file.Files
+import java.util.concurrent.TimeUnit
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,19 +36,6 @@ import mockwebserver3.RecordedRequest
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toOkioPath
-import java.nio.file.Files
-import java.util.concurrent.TimeUnit
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 class RepositoriesTest {
     private val server = MockWebServer()
@@ -518,16 +518,19 @@ class RepositoriesTest {
         settings.update { it.copy(quickCategories = listOf(PlaceCategory.Shop) + it.quickCategories.take(3), stepFree = true, allNames = true, zoomButtons = true, turnsAlong = false, onWheels = true, simpleFont = true, walkingSpeed = 1.3) }
         settings.toggleFavorite(5)
         val spots = listOf(MapPoint(147.25, 430.0, Level.Mezzanine), MapPoint(300.0, 250.5, Level.Ground))
-        spots.forEach { settings.toggleFavorite(it) }
+        settings.saveFavorite(spots[0], "Zelt, 100%2C = hier\n ")
+        settings.saveFavorite(spots[1], "")
         repeat(10) { settings.addRecent(it) }
         settings.addRecent(4)
         val restarted = restarted().settings
         val stored = restarted.settings.first()
         assertEquals(PlaceCategory.Shop, stored.quickCategories.first())
         assertEquals(listOf(5), stored.favorites)
-        assertEquals(spots.reversed(), stored.favoriteSpots)
-        restarted.toggleFavorite(spots[0])
-        assertEquals(listOf(spots[1]), restarted.settings.first().favoriteSpots)
+        assertEquals(listOf(FavoriteSpot(spots[1]), FavoriteSpot(spots[0], "Zelt, 100%2C = hier")), stored.favoriteSpots)
+        restarted.saveFavorite(spots[0], "Bett")
+        assertEquals(listOf("", "Bett"), restarted.settings.first().favoriteSpots.map { it.name })
+        restarted.removeFavorite(spots[0])
+        assertEquals(listOf(FavoriteSpot(spots[1])), restarted.settings.first().favoriteSpots)
         assertEquals(listOf(4, 9, 8, 7, 6, 5, 3, 2), stored.recent)
         assertEquals(1.3, stored.walkingSpeed)
     }

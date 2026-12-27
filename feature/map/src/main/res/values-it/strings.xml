@@ -48,6 +48,7 @@
     <string name="search_nothing_hint">Prova con il nome dell’assembly, un padiglione come B2 o un riquadro della mappa come 17M.</string>
     <string name="place_star">Aggiungi ai preferiti</string>
     <string name="place_unstar">Togli dai preferiti</string>
+    <string name="place_rename">Rinomina</string>
     <string name="place_share">Condividi il luogo</string>
     <string name="place_arrival">arrivo %1$s</string>
     <string name="place_from">Da %1$s</string>
@@ -112,6 +113,9 @@
     <string name="minutes_late">%1$d min di ritardo</string>
     <string name="spot">Punto sulla mappa</string>
     <string name="spot_near">Punto vicino a %1$s</string>
+    <string name="spot_name">Nome</string>
+    <string name="spot_save">Salva</string>
+    <string name="spot_cancel">Annulla</string>
     <string name="step_with_stairs">con qualche gradino</string>
     <string name="direction_left">A sinistra</string>
     <string name="direction_right">A destra</string>

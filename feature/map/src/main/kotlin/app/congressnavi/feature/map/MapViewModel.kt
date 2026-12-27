@@ -8,6 +8,8 @@ import app.congressnavi.core.data.DataContainer
 import app.congressnavi.core.data.Located
 import app.congressnavi.core.data.Reachability
 import app.congressnavi.core.data.addRecent
+import app.congressnavi.core.data.removeFavorite
+import app.congressnavi.core.data.saveFavorite
 import app.congressnavi.core.data.toggleFavorite
 import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.Decision
@@ -168,7 +170,7 @@ class MapViewModel(
         viewModelScope.launch {
             data.settings.settings.drop(1).collect { settings ->
                 if (session == null) speed = WalkingSpeed(settings.walkingSpeed)
-                change { copy(settings = settings) }
+                change { copy(settings = settings).withCurrentName() }
                 refreshTimes()
             }
         }
@@ -243,7 +245,9 @@ class MapViewModel(
     fun search(query: String) {
         val now = content ?: return
         val search = now.search ?: return
-        val found = index.search(query) { now.seconds[it.id] }
+        // The names of the visitor come first, because nobody else knows them.
+        val own = PlaceIndex(now.favoriteSpots.filterNot { it.isUnnamed })
+        val found = (own.search(query) { now.seconds[it.id] } + index.search(query) { now.seconds[it.id] })
             // Nobody is «next to» a hall, it is far too large for a position.
             .filter { !search.forPosition || it.kind != PlaceKind.Building }
             .take(MOST_RESULTS)
@@ -352,8 +356,14 @@ class MapViewModel(
         if ((sheet as? Sheet.Destination)?.place?.id == destination.place.id) copy(sheet = destination.copy(way = way)) else this
     }
 
+    /** Stars a spot or renames it. An empty [name] calls it after what is next to it. */
+    fun saveSpot(spot: Place, name: String) {
+        viewModelScope.launch { data.settings.saveFavorite(spot.point, name) }
+    }
+
+    /** Stars a place or takes the star away. A spot gets its star with [saveSpot]. */
     fun toggleFavorite(place: Place) {
-        viewModelScope.launch { if (place.isSpot) data.settings.toggleFavorite(place.point) else data.settings.toggleFavorite(place.id) }
+        viewModelScope.launch { if (place.isSpot) data.settings.removeFavorite(place.point) else data.settings.toggleFavorite(place.id) }
     }
 
     /** With or without stairs, for this way and the next ones. */

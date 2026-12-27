@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -318,8 +319,15 @@ class MapGesturesTest {
         assertTrue(place.isSpot)
 
         composeRule.onNodeWithContentDescription("Als Favorit merken").performClick()
+        composeRule.onNodeWithText("Speichern").performClick()
         composeRule.waitForIdle()
         assertEquals(listOf(place), content.favorites)
+
+        composeRule.onNodeWithContentDescription("Umbenennen").performClick()
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("Unser Zelt")
+        composeRule.onNodeWithText("Speichern").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Unser Zelt").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Favorit entfernen").assertIsDisplayed()
     }
 

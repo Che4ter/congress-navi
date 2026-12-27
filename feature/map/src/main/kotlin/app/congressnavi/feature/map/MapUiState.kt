@@ -41,7 +41,7 @@ sealed interface MapUiState {
         val event: Event? = null,
     ) : MapUiState {
         /** The starred spots of the plan as places, see [isSpot]. */
-        val favoriteSpots: List<Place> by lazy(LazyThreadSafetyMode.PUBLICATION) { settings.favoriteSpots.map(::spot) }
+        val favoriteSpots: List<Place> by lazy(LazyThreadSafetyMode.PUBLICATION) { settings.favoriteSpots.map { spot(it.point) } }
         val favorites: List<Place> get() = settings.favorites.mapNotNull(::place) + favoriteSpots
         val recent: List<Place> get() = (settings.recent - settings.favorites.toSet()).mapNotNull(::place)
 
@@ -60,13 +60,29 @@ sealed interface MapUiState {
         /** Places of a floor that somebody next to them recognises. */
         internal fun recognisable(level: Level): List<Place> = places.filter { it.point.level == level && it.kind !in withoutSign }
 
-        /** A bare point of the plan with the name and hall of what is next to it, see [isSpot]. */
+        /** A bare point of the plan in the hall of what is next to it, see [isSpot]. A favorite has the name that the visitor gave it. */
         internal fun spot(point: MapPoint): Place {
             val nothing = LocalizedText("", "")
             val next = recognisable(point.level).minByOrNull { it.point.planDistanceTo(point) }
             // Every spot needs its own number, and those of c3nav are positive.
             val id = point.slug.hashCode() or Int.MIN_VALUE
-            return Place(id, point.slug, next?.name ?: nothing, next?.area ?: nothing, PlaceKind.Other, point, next?.gridSquare)
+            val own = settings.favoriteSpots.firstOrNull { it.isAt(point) }?.name.orEmpty()
+            return Place(
+                id = id,
+                slug = point.slug,
+                name = if (own.isEmpty()) next?.name ?: nothing else LocalizedText(own, own),
+                area = next?.area ?: nothing,
+                kind = PlaceKind.Other,
+                point = point,
+                gridSquare = next?.gridSquare,
+                isUnnamed = own.isEmpty(),
+            )
+        }
+
+        /** The open card shows the name that its spot has now. */
+        internal fun withCurrentName(): Content {
+            val card = sheet as? Sheet.Destination ?: return this
+            return if (card.place.isSpot) copy(sheet = card.copy(place = spot(card.place.point))) else this
         }
 
         private fun place(id: Int) = places.firstOrNull { it.id == id }

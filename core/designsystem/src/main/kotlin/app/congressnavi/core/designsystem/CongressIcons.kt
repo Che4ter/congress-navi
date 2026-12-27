@@ -13,6 +13,7 @@ public object CongressIcons {
     @DrawableRes public val CheckBoxBlank: Int = R.drawable.ic_check_box_blank
     @DrawableRes public val Close: Int = R.drawable.ic_close
     @DrawableRes public val Door: Int = R.drawable.ic_door
+    @DrawableRes public val Edit: Int = R.drawable.ic_edit
     @DrawableRes public val Elevator: Int = R.drawable.ic_elevator
     @DrawableRes public val Escalator: Int = R.drawable.ic_escalator
     @DrawableRes public val ExpandLess: Int = R.drawable.ic_expand_less

@@ -48,6 +48,7 @@
     <string name="search_nothing_hint">Probeer de naam van de assembly, een hal zoals B2 of een kaartvak zoals 17M.</string>
     <string name="place_star">Toevoegen aan favorieten</string>
     <string name="place_unstar">Verwijderen uit favorieten</string>
+    <string name="place_rename">Naam wijzigen</string>
     <string name="place_share">Plek delen</string>
     <string name="place_arrival">aankomst %1$s</string>
     <string name="place_from">Vanaf %1$s</string>
@@ -112,6 +113,9 @@
     <string name="minutes_late">%1$d min te laat</string>
     <string name="spot">Punt op de kaart</string>
     <string name="spot_near">Punt bij %1$s</string>
+    <string name="spot_name">Naam</string>
+    <string name="spot_save">Opslaan</string>
+    <string name="spot_cancel">Annuleren</string>
     <string name="step_with_stairs">met een paar treden</string>
     <string name="direction_left">Naar links</string>
     <string name="direction_right">Naar rechts</string>

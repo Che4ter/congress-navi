@@ -48,6 +48,7 @@
     <string name="search_nothing_hint">Спробуй назву асамблеї, хол, наприклад B2, або квадрат карти, наприклад 17M.</string>
     <string name="place_star">Додати до вибраного</string>
     <string name="place_unstar">Прибрати з вибраного</string>
+    <string name="place_rename">Перейменувати</string>
     <string name="place_share">Поділитися місцем</string>
     <string name="place_arrival">прибуття %1$s</string>
     <string name="place_from">Звідки: %1$s</string>
@@ -112,6 +113,9 @@
     <string name="minutes_late">запізнення %1$d хв</string>
     <string name="spot">Точка на карті</string>
     <string name="spot_near">Точка поруч із %1$s</string>
+    <string name="spot_name">Назва</string>
+    <string name="spot_save">Зберегти</string>
+    <string name="spot_cancel">Скасувати</string>
     <string name="step_with_stairs">є кілька сходинок</string>
     <string name="direction_left">Ліворуч</string>
     <string name="direction_right">Праворуч</string>

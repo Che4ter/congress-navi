@@ -39,6 +39,8 @@ public data class Place(
     val point: MapPoint,
     val gridSquare: String? = null,
     val searchTerms: String = "",
+    /** The [name] belongs to the place next to it, because this one has none. */
+    val isUnnamed: Boolean = false,
 )
 
 /** Groups of places for the buttons on the start screen. The [key] is what settings store. */

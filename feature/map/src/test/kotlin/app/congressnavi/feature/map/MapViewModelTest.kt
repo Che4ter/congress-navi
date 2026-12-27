@@ -2,6 +2,7 @@ package app.congressnavi.feature.map
 
 import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.data.ClosedPlaces
+import app.congressnavi.core.data.FavoriteSpot
 import app.congressnavi.core.data.Located
 import app.congressnavi.core.data.Reachability
 import app.congressnavi.core.data.Settings
@@ -1272,7 +1273,7 @@ class MapViewModelTest {
         assertTrue(spot.isSpot)
         assertFalse(viewModel.content.isFavorite(spot))
 
-        viewModel.toggleFavorite(spot)
+        viewModel.saveSpot(spot, "")
         runCurrent()
         assertTrue(viewModel.content.isFavorite(spot))
         assertEquals(listOf(spot), viewModel.content.favorites)
@@ -1285,9 +1286,29 @@ class MapViewModelTest {
     }
 
     @Test
+    fun favorites_spotWithAName_showsItInTheCardAndIsFound() = runTest(main) {
+        val viewModel = viewModel()
+        viewModel.chooseSpot(point(147.0, 430.0))
+        runCurrent()
+        assertTrue(viewModel.destination.place.isUnnamed)
+        viewModel.saveSpot(viewModel.destination.place, "Our tent")
+        runCurrent()
+        val spot = viewModel.destination.place
+        assertEquals("Our tent", spot.name.en)
+        assertFalse(spot.isUnnamed)
+        viewModel.openSearch()
+        viewModel.search("tent")
+        assertEquals(listOf(spot), viewModel.content.search?.results)
+
+        viewModel.saveSpot(spot, " ")
+        runCurrent()
+        assertEquals(bar.name, viewModel.destination.place.name)
+    }
+
+    @Test
     fun favorites_twoSpots_haveDifferentNumbers() = runTest(main) {
         val spots = listOf(point(147.0, 430.0), point(148.0, 430.0))
-        val viewModel = viewModel(FakeDataContainer(settings = FakeSettingsRepository(Settings(favoriteSpots = spots))))
+        val viewModel = viewModel(FakeDataContainer(settings = FakeSettingsRepository(Settings(favoriteSpots = spots.map(::FavoriteSpot)))))
         assertEquals(spots, viewModel.content.favorites.map { it.point })
         assertEquals(2, viewModel.content.favorites.distinctBy { it.id }.size)
     }

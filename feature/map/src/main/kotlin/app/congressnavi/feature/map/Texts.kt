@@ -33,7 +33,7 @@ internal fun LocalizedText.text(): String = of(appLanguage())
 @Composable
 @ReadOnlyComposable
 internal fun Place.title(): String = when {
-    !isSpot -> name.text()
+    !isUnnamed -> name.text()
     name.de.isEmpty() -> stringResource(R.string.spot)
     else -> stringResource(R.string.spot_near, name.text())
 }

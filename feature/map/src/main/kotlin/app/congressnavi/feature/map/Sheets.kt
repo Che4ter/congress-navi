@@ -103,6 +103,8 @@ internal fun DestinationSheet(
     onStart: () -> Unit,
     onSetPosition: () -> Unit,
     onFavorite: () -> Unit,
+    /** Null if the name is not for the visitor to change. */
+    onRename: (() -> Unit)?,
     onShare: () -> Unit,
     onStepFree: () -> Unit,
     onOthers: () -> Unit,
@@ -123,6 +125,7 @@ internal fun DestinationSheet(
                 description = stringResource(if (isFavorite) R.string.place_unstar else R.string.place_star),
                 onClick = onFavorite,
             )
+            if (onRename != null) PlainIconButton(CongressIcons.Edit, stringResource(R.string.place_rename), onRename)
             PlainIconButton(CongressIcons.Share, stringResource(R.string.place_share), onShare)
             PlainIconButton(CongressIcons.Close, stringResource(R.string.close), onClose)
         }

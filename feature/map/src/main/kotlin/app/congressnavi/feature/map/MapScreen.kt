@@ -405,6 +405,9 @@ private fun PlanLayers(
     val sheet = content.sheet
     val navigation = sheet as? Sheet.Navigation
     val destination = navigation?.destination ?: sheet as? Sheet.Destination
+    val selected = destination?.place ?: (sheet as? Sheet.Arrived)?.place
+    // A spot is none of the places, but it needs its mark too.
+    val places = remember(content.places, selected) { if (selected?.isSpot == true) content.places + selected else content.places }
     val description = stringResource(R.string.map_description, content.level.label())
     // What the gestures do, for people who use a screen reader, a switch or a keyboard.
     val actions = listOf(
@@ -434,10 +437,10 @@ private fun PlanLayers(
             state = camera,
             overlay = Overlay(
                 level = content.level,
-                places = content.places,
+                places = places,
                 rules = LabelRules(
                     level = content.level,
-                    selected = destination?.place ?: (sheet as? Sheet.Arrived)?.place,
+                    selected = selected,
                     landmark = navigation?.on?.landmark,
                     kinds = destination?.category?.kinds?.takeIf { navigation == null },
                     navigating = navigation != null,
@@ -544,6 +547,12 @@ private fun SheetArea(
         is Sheet.Navigation -> stringResource(R.string.towards_target, sheet.destination.place.title())
         is Sheet.Arrived -> stringResource(R.string.arrived_title)
     }
+    val destination = (content.sheet as? Sheet.Destination)?.place
+    val isFavorite = destination != null && content.isFavorite(destination)
+    var isNaming by rememberSaveable(destination?.id) { mutableStateOf(false) }
+    if (isNaming && destination != null) {
+        SpotNameDialog(destination, isNew = !isFavorite, onSave = { viewModel.saveSpot(destination, it) }, onClose = { isNaming = false })
+    }
     var explainsSteps by rememberSaveable { mutableStateOf(false) }
     if (explainsSteps) {
         QuestionDialog(
@@ -575,7 +584,7 @@ private fun SheetArea(
                 }
                 is Sheet.Destination -> DestinationSheet(
                     destination = sheet,
-                    isFavorite = content.isFavorite(sheet.place),
+                    isFavorite = isFavorite,
                     onStart = {
                         when {
                             context.checkSelfPermission(STEP_PERMISSION) == PackageManager.PERMISSION_GRANTED -> viewModel.start()
@@ -585,7 +594,8 @@ private fun SheetArea(
                         }
                     },
                     onSetPosition = viewModel::correctPosition,
-                    onFavorite = { viewModel.toggleFavorite(sheet.place) },
+                    onFavorite = { if (sheet.place.isSpot && !isFavorite) isNaming = true else viewModel.toggleFavorite(sheet.place) },
+                    onRename = if (sheet.place.isSpot && isFavorite) ({ isNaming = true }) else null,
                     onShare = { context.share(sheet.place.webLink()) },
                     onStepFree = viewModel::toggleStepFree,
                     onOthers = { sheet.category?.let(viewModel::listCategory) },

@@ -48,6 +48,7 @@
     <string name="search_nothing_hint">Încearcă numele assembly-ului, o hală precum B2 sau un pătrat de pe hartă precum 17M.</string>
     <string name="place_star">Adaugă la favorite</string>
     <string name="place_unstar">Scoate de la favorite</string>
+    <string name="place_rename">Redenumește</string>
     <string name="place_share">Distribuie locul</string>
     <string name="place_arrival">sosire %1$s</string>
     <string name="place_from">De la %1$s</string>
@@ -112,6 +113,9 @@
     <string name="minutes_late">%1$d min întârziere</string>
     <string name="spot">Punct pe hartă</string>
     <string name="spot_near">Punct lângă %1$s</string>
+    <string name="spot_name">Nume</string>
+    <string name="spot_save">Salvează</string>
+    <string name="spot_cancel">Anulează</string>
     <string name="step_with_stairs">cu câteva trepte</string>
     <string name="direction_left">Spre stânga</string>
     <string name="direction_right">Spre dreapta</string>
