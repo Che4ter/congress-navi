@@ -32,6 +32,8 @@ public class GuidanceSession(
     private var measuredAt = startedAt
     private var measuredAlong = 0.0
     private var currentStep = 0
+    private var hasJumped = false
+    private var measuresFrom = startedAt
     private var lastTurn: TurnHint? = null
 
     /** Takes the next [position] and [heading], see [RouteTracker.update]. */
@@ -42,6 +44,7 @@ public class GuidanceSession(
         val turnBefore = lastTurn
         val turn = turnHint(progress, heading)
         lastTurn = turn
+        if (progress.step != stepBefore) hasJumped = true
         landmark = landmarkAhead(tracker, progress, places, landmark)
         learnSpeed(progress, now)
         val secondsLeft = tracker.secondsLeft(progress, speed.value)
@@ -59,6 +62,7 @@ public class GuidanceSession(
     /** Ends the current step by hand and returns where the visitor is now. */
     public fun confirmStep(): MapPoint {
         isStarting = false
+        hasJumped = true
         return tracker.confirmStep().also { if (currentStep < route.steps.lastIndex) currentStep++ }
     }
 
@@ -78,10 +82,15 @@ public class GuidanceSession(
         return hint.takeIf { isStarting || walksBack }
     }
 
+    /** The position jumps at the end of some stairs and with every «next», which says nothing about the speed. */
     private fun learnSpeed(progress: Progress, now: Instant) {
+        if (hasJumped || route.steps[progress.step] is RouteStep.Change) measuresFrom = now + SETTLE_SECONDS.seconds
+        hasJumped = false
         val seconds = (now - measuredAt).inWholeMilliseconds / 1000.0
-        if (seconds < MEASURE_SECONDS) return
-        if (route.steps[progress.step] is RouteStep.Walk) speed.add(progress.along - measuredAlong, seconds)
+        if (now >= measuresFrom) {
+            if (seconds < MEASURE_SECONDS) return
+            speed.add(progress.along - measuredAlong, seconds)
+        }
         measuredAt = now
         measuredAlong = progress.along
     }
@@ -97,5 +106,6 @@ public class GuidanceSession(
         const val STARTED_METRES = 6.0
         const val BACK_METRES = 4.0
         const val MEASURE_SECONDS = 10
+        const val SETTLE_SECONDS = 2
     }
 }

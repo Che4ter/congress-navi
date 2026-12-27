@@ -43,7 +43,10 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     }
 
     override fun start(grid: WalkGrid) {
-        if (running) sensors.stop()
+        if (running) {
+            sensors.stop()
+            forgetHeading()
+        }
         running = true
         this.grid = grid
         val known = positionState.value
@@ -61,6 +64,11 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         running = false
         sensors.stop()
         stoppedAt = sensors.now()
+        forgetHeading()
+    }
+
+    /** The gyroscope counts from a new direction after every start. */
+    private fun forgetHeading() {
         headings.reset()
         headingState.value = null
     }
@@ -88,7 +96,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private fun onStep(now: Long) {
         val filter = filter ?: return
         // Somebody who already said to be upstairs, but is still on the way, does not get further by these steps.
-        if (floors.isClimbing && chosen?.let { now - it.at < CHOICE_MILLIS } == true) return
+        if (floors.isClimbing && chosen?.let { now - it.at < RIDE_MILLIS } == true) return
         val heading = headings.heading(now)
         if (heading != null) {
             filter.step(heading, STEP_METRES)
@@ -135,6 +143,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
         /** Longer than any ride with an escalator or elevator in the building. */
         const val CHOICE_MILLIS = 60_000L
+
+        /** After this time the visitor surely walks again, whatever the air pressure says. */
+        const val RIDE_MILLIS = 30_000L
         const val TREMBLING = 1.0
     }
 }

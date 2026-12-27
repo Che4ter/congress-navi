@@ -7,9 +7,12 @@ import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceKind
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -18,8 +21,8 @@ internal val c3navJson = Json { ignoreUnknownKeys = true }
 
 /** Turns the location lists of c3nav, one per language, into places. [levels] maps every c3nav floor to a real one. */
 internal fun parsePlaces(german: String, english: String, levels: Map<Int, Level>): List<Place> {
-    val de = c3navJson.decodeFromString<List<LocationDto>>(german)
-    val en = c3navJson.decodeFromString<List<LocationDto>>(english).associateBy { it.id }
+    val de = parseLocations(german)
+    val en = parseLocations(english).associateBy { it.id }
     val groups = de.filter { it.locations.isNotEmpty() }
     val kinds = buildMap<Int, PlaceKind> {
         // From rare to common, the first kind wins.
@@ -44,6 +47,15 @@ internal fun parsePlaces(german: String, english: String, levels: Map<Int, Level
             gridSquare = location.gridSquare?.ifBlank { null },
             searchTerms = (location.searchTerms.orEmpty() + ' ' + terms[id].orEmpty()).trim(),
         )
+    }
+}
+
+/** Skips entries that look different than expected, so that one odd place does not hide a thousand others. */
+private fun parseLocations(json: String): List<LocationDto> = c3navJson.decodeFromString<JsonArray>(json).mapNotNull {
+    try {
+        c3navJson.decodeFromJsonElement<LocationDto>(it)
+    } catch (_: SerializationException) {
+        null
     }
 }
 

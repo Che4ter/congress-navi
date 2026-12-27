@@ -96,6 +96,7 @@ class MapPackTest {
             {"locationtype":"area","id":8,"title":"Nowhere"},
             {"locationtype":"area","id":9,"title":"Unknown floor","point":[999,1,2]},
             {"locationtype":"dynamiclocation","id":"p:x","title":"Moving"},
+            {"locationtype":"area","id":10,"title":"Odd","subtitle":null,"point":[2,100,200]},
             {"locationtype":"locationgroup","id":4711,"title":"New group","locations":[7]}
         ]"""
         val place = parsePlaces(json, "[]", loader.levels).single()

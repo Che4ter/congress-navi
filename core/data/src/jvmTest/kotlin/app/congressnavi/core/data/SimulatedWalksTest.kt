@@ -1,9 +1,11 @@
 package app.congressnavi.core.data
 
+import app.congressnavi.core.model.Decision
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.PositionFilter
 import app.congressnavi.core.model.RouteStep
+import app.congressnavi.core.model.RouteTracker
 import app.congressnavi.core.model.Router
 import kotlin.math.PI
 import kotlin.math.cos
@@ -32,6 +34,34 @@ class SimulatedWalksTest {
         // The circle on the map has to be true, because the app asks for help if it gets too large.
         assertTrue(samples.quantile(0.9) { it.error / it.accuracy } < 1, summary)
         assertTrue(samples.map { it.lag }.average() in -2.0..2.0, summary)
+    }
+
+    /** Whoever walks exactly along the way never hears about a new one, whatever stairs are on it. */
+    @Test
+    fun tracker_perfectWalks_neverRerouteNorAsk() {
+        val random = Random(3)
+        var walks = 0
+        repeat(150) {
+            val route = router.reach(places.random(random).point)?.routeTo(places.random(random).point) ?: return@repeat
+            val tracker = RouteTracker(route, 0)
+            var now = 0L
+            walks++
+            for (step in route.steps) {
+                if (step is RouteStep.Change) now += (step.metres * 1_000).toLong()
+                for (i in step.first + 1..step.last) {
+                    val a = route.points[i - 1]
+                    val b = route.points[i]
+                    val parts = if (step is RouteStep.Change) 1 else maxOf(1, (a.planDistanceTo(b) / 0.7).toInt())
+                    for (k in 1..parts) {
+                        now += 600
+                        val part = k.toDouble() / parts
+                        val progress = tracker.update(MapPoint(a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part, b.level), 4.0, now)
+                        assertTrue(progress.decision == Decision.Keep, "$progress on ${route.steps}")
+                    }
+                }
+            }
+        }
+        assertTrue(walks > 130)
     }
 
     private fun List<Sample>.quantile(part: Double, value: (Sample) -> Double) = map(value).sorted().let { it[(it.lastIndex * part).toInt()] }

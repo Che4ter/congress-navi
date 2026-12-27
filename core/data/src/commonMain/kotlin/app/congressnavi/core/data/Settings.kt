@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import okio.IOException
 
 /** What the visitor chose or did, kept on the device only. */
 public data class Settings(
@@ -31,7 +32,7 @@ public data class Settings(
 public interface SettingsRepository {
     public val settings: Flow<Settings>
 
-    /** Changes the settings, one change after the other. */
+    /** Changes the settings, one change after the other. On a full disk they stay as they are. */
     public suspend fun update(change: (Settings) -> Settings)
 }
 
@@ -49,14 +50,18 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         store.data.catch { emit(emptyPreferences()) }.map { it.toSettings() }.distinctUntilChanged()
 
     override suspend fun update(change: (Settings) -> Settings) {
-        store.edit { preferences ->
-            val settings = change(preferences.toSettings())
-            preferences[QUICK] = settings.quickCategories.joinToString(",") { it.key }
-            preferences[STEP_FREE] = settings.stepFree
-            preferences[ALL_NAMES] = settings.allNames
-            preferences[SPEED] = settings.walkingSpeed
-            preferences[FAVORITES] = settings.favorites.joinToString(",")
-            preferences[RECENT] = settings.recent.joinToString(",")
+        try {
+            store.edit { preferences ->
+                val settings = change(preferences.toSettings())
+                preferences[QUICK] = settings.quickCategories.joinToString(",") { it.key }
+                preferences[STEP_FREE] = settings.stepFree
+                preferences[ALL_NAMES] = settings.allNames
+                preferences[SPEED] = settings.walkingSpeed
+                preferences[FAVORITES] = settings.favorites.joinToString(",")
+                preferences[RECENT] = settings.recent.joinToString(",")
+            }
+        } catch (_: IOException) {
+            // Nobody should lose the way because of a star.
         }
     }
 

@@ -1,5 +1,10 @@
 package app.congressnavi.core.data
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.congressnavi.core.data.network.C3navClient
 import app.congressnavi.core.data.network.C3navException
 import app.congressnavi.core.data.network.Tagged
@@ -9,6 +14,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -17,6 +24,7 @@ import okio.FileSystem
 import okio.IOException
 import okio.Path
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -26,7 +34,7 @@ public data class PlaceData(
     val places: List<Place> = emptyList(),
     /** The map version of c3nav that the places belong to. */
     val version: String = "",
-    /** When c3nav last confirmed that this is the current version, since the start of the app. */
+    /** When c3nav last confirmed that this is the current version, or null if that was long ago. */
     val confirmedAt: Instant? = null,
 )
 
@@ -46,6 +54,7 @@ public interface PlaceRepository {
 
 internal class C3navPlaceRepository(
     private val client: C3navClient,
+    private val preferences: DataStore<Preferences>,
     private val files: FileSystem,
     private val file: Path,
     private val packVersion: () -> String,
@@ -57,13 +66,19 @@ internal class C3navPlaceRepository(
     private val lock = Mutex()
     private var askedAt: Instant? = null
 
+    /** A version whose places are unusable. Loading them again and again would not help. */
+    private var brokenVersion: String? = null
+
     override val data: StateFlow<PlaceData> = state.asStateFlow()
 
     override suspend fun load(): Unit = lock.withLock { loadLocked() }
 
     private suspend fun loadLocked() {
         if (state.value.places.isNotEmpty()) return
-        withContext(io) { state.value = readStored() ?: readPack() }
+        val data = withContext(io) { readStored() ?: readPack() }
+        val confirmed = readConfirmation(data.version)
+        askedAt = confirmed
+        state.value = data.copy(confirmedAt = confirmed)
     }
 
     override suspend fun refresh(force: Boolean): RefreshResult = lock.withLock {
@@ -75,20 +90,42 @@ internal class C3navPlaceRepository(
             val version = client.mapVersion()
             if (version == state.value.version) {
                 state.value = state.value.copy(confirmedAt = now)
+                storeConfirmation(version, now)
                 return RefreshResult.Unchanged
             }
+            if (version == brokenVersion && !force) return RefreshResult.Failed
+            brokenVersion = version
             val known = withContext(io) { readFile() }
             val german = client.locations("de", known?.run { Tagged(german, germanTag) })
             val english = client.locations("en", known?.run { Tagged(english, englishTag) })
             val stored = StoredPlaces(version, german.body, english.body, german.tag, english.tag, packVersion())
             val places = withContext(io) { stored.parse().also { store(stored) } }
+            brokenVersion = null
             state.value = PlaceData(places, version, now)
+            storeConfirmation(version, now)
             RefreshResult.Updated
         } catch (_: C3navException) {
+            brokenVersion = null
             RefreshResult.Failed
         } catch (_: IllegalArgumentException) {
             // The answer was no list of places. Better keep the old ones.
             RefreshResult.Failed
+        }
+    }
+
+    /** Somebody who opens the app every minute should not make it ask every minute. */
+    private suspend fun readConfirmation(version: String): Instant? {
+        val (millis, confirmed) = preferences.data.catch { emit(emptyPreferences()) }.first()[CONFIRMED]?.split(' ', limit = 2)
+            ?.takeIf { it.size == 2 } ?: return null
+        val at = Instant.fromEpochMilliseconds(millis.toLongOrNull() ?: return null)
+        return at.takeIf { confirmed == version && clock.now() - it in Duration.ZERO..PAUSE }
+    }
+
+    private suspend fun storeConfirmation(version: String, at: Instant) {
+        try {
+            preferences.edit { it[CONFIRMED] = "${at.toEpochMilliseconds()} $version" }
+        } catch (_: IOException) {
+            // The next start just asks again.
         }
     }
 
@@ -129,6 +166,7 @@ internal class C3navPlaceRepository(
     }
 
     private companion object {
+        val CONFIRMED = stringPreferencesKey("places_confirmed")
         val PAUSE = 15.minutes
         val SHORT_PAUSE = 1.minutes
 
