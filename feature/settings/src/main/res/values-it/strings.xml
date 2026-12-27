@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_buttons">Pulsanti della schermata iniziale</string>
+    <string name="settings_buttons_explain">Scegli un pulsante e poi cosa deve mostrare.</string>
+    <string name="settings_ways">Percorsi e mappa</string>
+    <string name="settings_step_free">Sempre senza scale</string>
+    <string name="settings_zoom_buttons">Pulsanti per lo zoom</string>
+    <string name="settings_speed">La tua velocità è %1$.1f km/h. L’app la impara mentre cammini.</string>
+    <string name="settings_speed_reset">Reimposta la velocità</string>
+    <string name="settings_forget_recent">Dimentica i luoghi recenti</string>
+    <string name="settings_position">Posizione</string>
+    <string name="settings_position_explain">Dici una volta dove sei. Poi l’app conta i tuoi passi e legge la bussola. Tienila aperta lungo il percorso, altrimenti non può contare. Se la posizione è sbagliata, tocca “%1$s” in alto.</string>
+    <string name="settings_steps_denied">L’app non può contare i tuoi passi. Lungo il percorso tocca quindi “%1$s”.</string>
+    <string name="settings_steps_allow">Consenti i passi</string>
+    <string name="settings_links">Link di c3nav</string>
+    <string name="settings_links_explain">I link a 40c3.c3nav.de possono aprirsi direttamente qui. Aggiungi l’indirizzo tra gli indirizzi web supportati nelle impostazioni di Android. Può averlo una sola app alla volta.</string>
+    <string name="settings_links_open">Imposta in Android</string>
+    <string name="settings_data">Dati della mappa</string>
+    <string name="settings_data_running">Chiedo a c3nav …</string>
+    <string name="settings_data_failed">c3nav non è raggiungibile. La mappa funziona lo stesso.</string>
+    <string name="settings_data_confirmed">Ultimo confronto con c3nav: %1$s</string>
+    <string name="settings_data_unknown">Non ancora confrontato con c3nav.</string>
+    <string name="settings_data_refresh">Confronta ora</string>
+    <string name="settings_about">Informazioni</string>
+    <string name="settings_about_text">Congress Navi %1$s non è ufficiale e non appartiene né al CCC né a c3nav. Mappa e luoghi vengono da c3nav.</string>
+    <string name="settings_privacy">La tua posizione resta sul telefono. c3nav viene a sapere solo quale destinazione scegli con “%1$s”, senza la tua posizione.</string>
+    <string name="settings_licences">Colori e personaggi vengono dalla guida di stile del 40C3 (CC0). I caratteri sono Jersey 10 e Handjet (SIL Open Font License) e Hack (MIT License), le icone Material Symbols (Apache License 2.0).</string>
+    <string name="settings_easier">Più facile da usare</string>
+    <string name="settings_on_wheels">Mi muovo su ruote o faccio pochi passi</string>
+    <string name="settings_on_wheels_hint">L’app allora non conta i passi. Lungo il percorso tocca “%1$s”.</string>
+    <string name="settings_simple_font">Carattere semplice</string>
+    <string name="settings_turns_along">Gira la mappa con me lungo il percorso</string>
+</resources>

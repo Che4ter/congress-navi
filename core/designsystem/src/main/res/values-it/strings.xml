@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_wc">WC</string>
+    <string name="category_food">Cibo</string>
+    <string name="category_bar">Bar</string>
+    <string name="category_halls">Sale</string>
+    <string name="category_sessions">Sessioni</string>
+    <string name="category_accessible_wc">WC accessibile</string>
+    <string name="category_first_aid">Primo soccorso</string>
+    <string name="category_help">Info</string>
+    <string name="category_elevator">Ascensore</string>
+    <string name="category_smoking">Fumare</string>
+    <string name="category_shop">Negozi</string>
+    <string name="common_back">Indietro</string>
+    <string name="common_settings">Impostazioni</string>
+    <string name="common_go">Vai</string>
+    <string name="common_next">Avanti</string>
+    <string name="common_wrong_position">Sbagliato?</string>
+    <string name="common_show_names">Mostra i nomi delle assembly</string>
+</resources>

@@ -26,6 +26,9 @@ class PlaceSearchTest {
     fun search_withoutUmlaut_findsPlace() = assertEquals(listOf("Küche für alle"), search("kuche"))
 
     @Test
+    fun search_accentsOfOtherLanguages_areIgnored() = assertEquals(listOf("Küche für alle"), search("kùčhe"))
+
+    @Test
     fun search_twoWords_needsBoth() = assertEquals(listOf("uptime Bar"), search("bar upt"))
 
     @Test

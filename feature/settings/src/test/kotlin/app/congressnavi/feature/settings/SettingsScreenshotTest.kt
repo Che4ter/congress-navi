@@ -31,6 +31,14 @@ class SettingsScreenshotTest {
     fun settings_dark() = capture()
 
     @Test
+    @Config(qualifiers = "fr-w360dp-h1700dp-420dpi")
+    fun settings_french() = capture()
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h1700dp-420dpi")
+    fun settings_russian() = capture()
+
+    @Test
     @Config(qualifiers = "de-w411dp-h891dp-420dpi", fontScale = 2f)
     fun settings_fontScale200() = capture()
 

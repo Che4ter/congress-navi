@@ -10,7 +10,7 @@ android {
 
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf("en", "de")
+        localeFilters += listOf("en", "de", "es", "fr", "it", "nl", "pl", "ro", "ru", "uk")
     }
 }
 

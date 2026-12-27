@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_wc">Туалет</string>
+    <string name="category_food">Їжа</string>
+    <string name="category_bar">Бар</string>
+    <string name="category_halls">Зали</string>
+    <string name="category_sessions">Сесії</string>
+    <string name="category_accessible_wc">Доступний туалет</string>
+    <string name="category_first_aid">Перша допомога</string>
+    <string name="category_help">Інфо</string>
+    <string name="category_elevator">Ліфт</string>
+    <string name="category_smoking">Курити</string>
+    <string name="category_shop">Крамниці</string>
+    <string name="common_back">Назад</string>
+    <string name="common_settings">Налаштування</string>
+    <string name="common_go">Рушаймо</string>
+    <string name="common_next">Далі</string>
+    <string name="common_wrong_position">Неправильно?</string>
+    <string name="common_show_names">Показати назви асамблей</string>
+</resources>

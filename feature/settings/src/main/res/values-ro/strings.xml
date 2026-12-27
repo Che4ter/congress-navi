@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_buttons">Butoanele de pe ecranul de start</string>
+    <string name="settings_buttons_explain">Alege un buton, apoi ce să arate.</string>
+    <string name="settings_ways">Drumuri și hartă</string>
+    <string name="settings_step_free">Mereu fără scări</string>
+    <string name="settings_zoom_buttons">Butoane pentru zoom</string>
+    <string name="settings_speed">Viteza ta este de %1$.1f km/h. Aplicația o învață în timp ce mergi.</string>
+    <string name="settings_speed_reset">Resetează viteza</string>
+    <string name="settings_forget_recent">Uită locurile recente</string>
+    <string name="settings_position">Poziție</string>
+    <string name="settings_position_explain">Spui o dată unde ești. Apoi aplicația numără pașii și citește busola. Las-o deschisă pe drum, altfel nu poate număra. Dacă poziția este greșită, atinge sus „%1$s”.</string>
+    <string name="settings_steps_denied">Aplicația nu are voie să numere pașii tăi. Pe drum atinge deci „%1$s”.</string>
+    <string name="settings_steps_allow">Permite pașii</string>
+    <string name="settings_links">Linkuri c3nav</string>
+    <string name="settings_links_explain">Linkurile către 40c3.c3nav.de se pot deschide direct aici. Adaugă adresa la adresele web acceptate din setările Android. O poate avea o singură aplicație.</string>
+    <string name="settings_links_open">Setează în Android</string>
+    <string name="settings_data">Datele hărții</string>
+    <string name="settings_data_running">Întreb c3nav …</string>
+    <string name="settings_data_failed">c3nav nu răspunde. Harta funcționează oricum.</string>
+    <string name="settings_data_confirmed">Ultima comparație cu c3nav: %1$s</string>
+    <string name="settings_data_unknown">Încă necomparat cu c3nav.</string>
+    <string name="settings_data_refresh">Compară acum</string>
+    <string name="settings_about">Despre aplicație</string>
+    <string name="settings_about_text">Congress Navi %1$s este neoficială și nu aparține nici de CCC, nici de c3nav. Harta și locurile vin de la c3nav.</string>
+    <string name="settings_privacy">Poziția ta rămâne pe telefon. c3nav află doar ce destinație alegi cu „%1$s”, fără poziția ta.</string>
+    <string name="settings_licences">Culorile și personajele vin din ghidul de stil al 40C3 (CC0). Fonturile sunt Jersey 10 și Handjet (SIL Open Font License) și Hack (MIT License), pictogramele sunt Material Symbols (Apache License 2.0).</string>
+    <string name="settings_easier">Mai ușor de folosit</string>
+    <string name="settings_on_wheels">Merg pe roți sau abia fac pași</string>
+    <string name="settings_on_wheels_hint">Atunci aplicația nu numără pași. Pe drum atinge „%1$s”.</string>
+    <string name="settings_simple_font">Font simplu</string>
+    <string name="settings_turns_along">Rotește harta cu mine pe drum</string>
+</resources>

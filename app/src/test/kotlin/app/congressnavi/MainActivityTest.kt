@@ -79,7 +79,7 @@ class MainActivityTest {
         ActivityScenario.launch<MainActivity>(intent(Intent.ACTION_MAIN)).use { scenario ->
             waitFor("Where to?")
             composeRule.onNodeWithText("Where to?").performClick()
-            composeRule.onNodeWithText("Settings").performClick()
+            composeRule.onNodeWithContentDescription("Settings").performClick()
             waitFor("Map data")
 
             scenario.onActivity {
@@ -94,7 +94,7 @@ class MainActivityTest {
         ActivityScenario.launch<MainActivity>(intent(Intent.ACTION_MAIN)).use {
             waitFor("Where to?")
             composeRule.onNodeWithText("Where to?").performClick()
-            composeRule.onNodeWithText("Settings").performClick()
+            composeRule.onNodeWithContentDescription("Settings").performClick()
             waitFor("Map data")
             composeRule.onNodeWithContentDescription("Back").performClick()
             waitFor("More")

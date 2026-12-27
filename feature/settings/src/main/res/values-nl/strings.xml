@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_buttons">Knoppen op het startscherm</string>
+    <string name="settings_buttons_explain">Kies een knop en daarna wat die moet tonen.</string>
+    <string name="settings_ways">Wegen en kaart</string>
+    <string name="settings_step_free">Altijd zonder trappen</string>
+    <string name="settings_zoom_buttons">Knoppen om te zoomen</string>
+    <string name="settings_speed">Je tempo is %1$.1f km/h. De app leert het terwijl je loopt.</string>
+    <string name="settings_speed_reset">Tempo resetten</string>
+    <string name="settings_forget_recent">Recente plekken vergeten</string>
+    <string name="settings_position">Locatie</string>
+    <string name="settings_position_explain">Je zegt één keer waar je bent. Daarna telt de app je stappen en leest het kompas. Houd de app onderweg open, anders kan hij niet meetellen. Klopt het niet, tik dan bovenaan op ‘%1$s’.</string>
+    <string name="settings_steps_denied">De app mag je stappen niet tellen. Onderweg tik je daarom op ‘%1$s’.</string>
+    <string name="settings_steps_allow">Stappen toestaan</string>
+    <string name="settings_links">Links van c3nav</string>
+    <string name="settings_links_explain">Links naar 40c3.c3nav.de kunnen direct hier openen. Voeg het adres daarvoor toe aan de ondersteunde webadressen in de instellingen van Android. Dat kan maar voor één app tegelijk.</string>
+    <string name="settings_links_open">Instellen in Android</string>
+    <string name="settings_data">Kaartgegevens</string>
+    <string name="settings_data_running">c3nav wordt gevraagd …</string>
+    <string name="settings_data_failed">c3nav is niet bereikbaar. De kaart werkt toch.</string>
+    <string name="settings_data_confirmed">Laatst vergeleken met c3nav: %1$s</string>
+    <string name="settings_data_unknown">Nog niet vergeleken met c3nav.</string>
+    <string name="settings_data_refresh">Nu vergelijken</string>
+    <string name="settings_about">Over de app</string>
+    <string name="settings_about_text">Congress Navi %1$s is onofficieel en hoort niet bij de CCC en niet bij c3nav. Kaart en plekken komen van c3nav.</string>
+    <string name="settings_privacy">Je locatie blijft op de telefoon. c3nav hoort alleen welke bestemming je met ‘%1$s’ kiest, zonder je locatie.</string>
+    <string name="settings_licences">Kleuren en figuren komen uit de stijlgids van de 40C3 (CC0). De lettertypen zijn Jersey 10 en Handjet (SIL Open Font License) en Hack (MIT License), de pictogrammen zijn Material Symbols (Apache License 2.0).</string>
+    <string name="settings_easier">Makkelijker te bedienen</string>
+    <string name="settings_on_wheels">Ik rol of zet nauwelijks stappen</string>
+    <string name="settings_on_wheels_hint">De app telt dan geen stappen. Onderweg tik je op ‘%1$s’.</string>
+    <string name="settings_simple_font">Eenvoudig lettertype</string>
+    <string name="settings_turns_along">Kaart onderweg met mij meedraaien</string>
+</resources>

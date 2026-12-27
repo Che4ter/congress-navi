@@ -103,6 +103,29 @@ class MapScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "es-w360dp-h640dp-420dpi")
+    fun home_spanish_smallPhone() = capture { it.standAt(hackerspace) }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h740dp-420dpi")
+    fun home_russian() = capture { it.standAt(hackerspace) }
+
+    @Test
+    @Config(qualifiers = "uk-w360dp-h740dp-420dpi")
+    fun destination_ukrainian() = capture {
+        it.standAt(hackerspace)
+        it.choose(hall)
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w360dp-h740dp-420dpi")
+    fun navigation_polish() = capture { walkTo(it) }
+
+    @Test
+    @Config(qualifiers = "ro-w360dp-h740dp-420dpi")
+    fun search_romanian() = capture { it.openSearch() }
+
+    @Test
     fun navigation_withoutCompass() = capture {
         standAt(HACKERSPACE)
         it.choose(hall)
