@@ -11,6 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -182,11 +185,18 @@ private fun Content(
     val below = if (content.search != null) Modifier.clearAndSetSemantics {} else Modifier
 
     CameraMoves(content, camera, heading, isFollowing = navigation != null && !isMoved, turns = turns, onFocus = { isMoved = false })
-    ScreenEvents(content.event, keepsOn = navigation != null)
+    var touches by remember { mutableIntStateOf(0) }
+    ScreenEvents(content.event, isNavigating = navigation != null, signOfLife = content.position to touches)
     // On the way the back button leaves the app, so that nobody ends the navigation by accident.
     BackHandler(content.sheet != Sheet.Home && navigation == null) { viewModel.close() }
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    val countTouches = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            touches++
+        }
+    }
+    BoxWithConstraints(modifier.fillMaxSize().then(countTouches)) {
         val isWide = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxHeight < 520.dp)
         val density = LocalDensity.current
         val sizePx = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
@@ -398,12 +408,15 @@ private const val QUIET_DEGREES = 3.0
 
 /** Vibrations, and a screen that stays on during the navigation. */
 @Composable
-private fun ScreenEvents(event: Event?, keepsOn: Boolean) {
+private fun ScreenEvents(event: Event?, isNavigating: Boolean, signOfLife: Any?) {
     val view = LocalView.current
-    DisposableEffect(view, keepsOn) {
-        view.keepScreenOn = keepsOn
-        onDispose { view.keepScreenOn = false }
+    // A phone that lies forgotten on a table would be empty soon.
+    LaunchedEffect(view, isNavigating, signOfLife) {
+        view.keepScreenOn = isNavigating
+        delay(FORGOTTEN_MILLIS)
+        view.keepScreenOn = false
     }
+    DisposableEffect(view) { onDispose { view.keepScreenOn = false } }
     var felt by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(event?.id) {
         if (event == null || event.id <= felt) return@LaunchedEffect
@@ -542,6 +555,7 @@ private val Event.Kind.message: Int?
     }
 
 private const val MESSAGE_MILLIS = 4_000L
+private const val FORGOTTEN_MILLIS = 300_000L
 private const val ARRIVAL_MILLIS = 20_000L
 
 /** Names, floors, direction and the way back to the visitor. */

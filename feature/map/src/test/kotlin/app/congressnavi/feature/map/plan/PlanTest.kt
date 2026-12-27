@@ -30,6 +30,32 @@ class PlanTest {
         assertEquals(-40f, at.y, 0.01f)
     }
 
+    private val drawn = PlanView(camera, Size(1080f, 2400f))
+
+    private fun needAfter(change: MapCamera.() -> MapCamera) = needOf(drawn, drawn.copy(camera = camera.change()))
+
+    /** Drawing takes most of the battery that the map needs, so a few steps have to do with the same picture. */
+    @Test
+    fun need_fewSteps_isNothing() {
+        assertEquals(Need.Nothing, needAfter { this })
+        assertEquals(Need.Nothing, needAfter { panned(Offset(0f, 60f)) })
+        assertEquals(Need.Nothing, needAfter { copy(up = 32.0) })
+    }
+
+    @Test
+    fun need_pictureNearlyUsedUp_isSoon() {
+        assertEquals(Need.Soon, needAfter { panned(Offset(100f, 0f)) })
+        assertEquals(Need.Soon, needAfter { copy(up = 36.0) })
+        assertEquals(Need.Soon, needAfter { copy(scale = scale * 1.3) })
+    }
+
+    @Test
+    fun need_edgeOnTheScreen_isNow() {
+        assertEquals(Need.Now, needAfter { panned(Offset(200f, 0f)) })
+        assertEquals(Need.Now, needAfter { copy(scale = scale * 0.7) })
+        assertEquals(Need.Now, needOf(drawn, drawn.copy(screen = Size(2400f, 1080f))))
+    }
+
     @Test
     fun changed_zoomAndTurn_keepsTheSpotUnderTheFinger() {
         val finger = Offset(120f, -80f)

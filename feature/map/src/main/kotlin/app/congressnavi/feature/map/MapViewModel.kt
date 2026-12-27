@@ -39,6 +39,7 @@ import app.congressnavi.core.positioning.afterPause
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -114,15 +115,17 @@ class MapViewModel(
         viewModelScope.launch {
             data.places.load()
             pack = data.map()
-            router = withContext(compute) { Router(pack.grid, pack.links) }
-            stepGrid = withContext(compute) { pack.grid.withStairs(pack.links.filter { it.kind != LinkKind.Elevator }) }
+            val places = data.places.data.value.places
+            coroutineScope {
+                launch(compute) { router = Router(pack.grid, pack.links) }
+                launch(compute) { stepGrid = pack.grid.withStairs(pack.links.filter { it.kind != LinkKind.Elevator }) }
+                launch(compute) { index = PlaceIndex(places) }
+            }
             val settings = data.settings.settings.first()
             speed = WalkingSpeed(settings.walkingSpeed)
             closed = data.reachability.closed.first()
             likelyClosed = data.reachability.likelyClosed.first()
             closedWithoutStairs = data.reachability.closedWithoutStairs.first()
-            val places = data.places.data.value.places
-            index = withContext(compute) { PlaceIndex(places) }
             state.value = MapUiState.Content(pack.floors, places, settings, focus = focusOn(overviewOf(places)))
             restore()
             restored.complete()
@@ -184,6 +187,7 @@ class MapViewModel(
         trustedPause = if (clock.now() - movedAt < WALKING) SHORT_PAUSE else LONG_PAUSE
         positioning.position.value?.let(::save)
         positioning.stop()
+        lastReach = null
         if (session != null) saveSpeed()
     }
 
@@ -445,6 +449,7 @@ class MapViewModel(
         }
     }
 
+    /** The ways to every place from one spot. That takes some 20 megabytes, so it goes when nobody needs it. */
     private var lastReach: Triple<MapPoint, Boolean, Reach?>? = null
     private val reachLock = Mutex()
 
@@ -495,6 +500,7 @@ class MapViewModel(
                 ?: return updateWay(destination, Way.None(destination.stepFree))
         }
         mustConfirm = false
+        lastReach = null
         session = GuidanceSession(summary.route, places, speed, clock.now())
         val first = summary.route.points.first()
         change {
@@ -588,6 +594,8 @@ class MapViewModel(
 
     private suspend fun routeFrom(point: MapPoint, destination: Sheet.Destination): Route? {
         val reach = reachFrom(point, destination.stepFree)
+        // Nobody needs the ways to all other places while walking.
+        lastReach = null
         return withContext(compute) { reach?.routeTo(destination.place.point) }
     }
 
