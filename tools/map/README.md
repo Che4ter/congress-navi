@@ -42,6 +42,14 @@ In den schmalen Lücken zwischen Stühlen und Tischen mischen sich die Farben de
 
 `DOORS` öffnet Durchgänge, die auf den Bildern wie Wände aussehen. Sie stammen aus Routen von c3nav.
 
+## Fehlende Treppen und Rolltreppen
+
+```sh
+python3 tools/map/missing_links.py ARBEITSORDNER
+```
+
+Das listet Treppen und Rolltreppen auf, die c3nav zwischen zwei Stockwerken zeichnet, über die im Paket aber keine Verbindung führt. Es braucht `levels.json`, `spaces.json`, `stairs.json` und `obstacles.json` (`GET /api/v2/mapdata/obstacles/`), die letzten zwei mit Geometrie. Die Zeichnung sagt nichts über die Richtung einer Rolltreppe und ob etwas offen ist. In `links` kommt eine Verbindung deshalb erst, wenn jemand vor Ort nachgeschaut hat. Treppen, die c3nav als Teil eines Stockwerks zeichnet, findet das Script nicht.
+
 ## Was das Script nicht anfasst
 
 Diese Teile von `map-pack.json` bleiben, wie sie sind, und lassen sich von Hand ändern.
