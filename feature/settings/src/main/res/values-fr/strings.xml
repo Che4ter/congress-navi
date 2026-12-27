@@ -30,4 +30,5 @@
     <string name="settings_on_wheels_hint">L’app ne compte alors pas de pas. En chemin, appuie sur « %1$s ».</string>
     <string name="settings_simple_font">Police simple</string>
     <string name="settings_turns_along">Tourner le plan avec moi en chemin</string>
+    <string name="settings_position_shared">L’app Taktfahrplan peut lire ta dernière position et ta vitesse de marche. Aucune autre app ne le peut.</string>
 </resources>

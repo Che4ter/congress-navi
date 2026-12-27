@@ -30,4 +30,5 @@
     <string name="settings_on_wheels_hint">Atunci aplicația nu numără pași. Pe drum atinge „%1$s”.</string>
     <string name="settings_simple_font">Font simplu</string>
     <string name="settings_turns_along">Rotește harta cu mine pe drum</string>
+    <string name="settings_position_shared">Aplicația Taktfahrplan poate citi ultima ta poziție și viteza ta de mers. Nicio altă aplicație nu poate.</string>
 </resources>

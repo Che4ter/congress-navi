@@ -35,11 +35,11 @@ import app.congressnavi.core.model.nearestOf
 import app.congressnavi.core.model.ownLink
 import app.congressnavi.core.model.parseMapLink
 import app.congressnavi.core.model.slug
+import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
 import app.congressnavi.core.positioning.Positioning
 import app.congressnavi.core.positioning.afterPause
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -345,7 +345,7 @@ class MapViewModel(
     /** Null if nobody knows well enough where the visitor is. Then the app asks instead of leading off from there. */
     private fun knownPosition(): Position? = positioning.position.value?.takeIf { position ->
         // Without steps the position does not get worse by itself, so it only counts for a while.
-        position.accuracy < VAGUE_METRES && (followsSteps || clock.now() - movedAt < FORGET_AFTER)
+        position.accuracy < VAGUE_METRES && (followsSteps || clock.now() - movedAt < FORGET_POSITION_AFTER)
     }
 
     private fun place(position: Position) {
@@ -697,7 +697,7 @@ class MapViewModel(
         saved.get<DoubleArray>(SAVED_POSITION)?.let { (x, y, level, accuracy, at) ->
             val point = MapPoint(x, y, Level.ofId(level.toInt()) ?: return@let)
             val pause = clock.now() - Instant.fromEpochMilliseconds(at.toLong())
-            if (positioning.position.value != null || pause !in Duration.ZERO..FORGET_AFTER) return@let
+            if (positioning.position.value != null || pause !in Duration.ZERO..FORGET_POSITION_AFTER) return@let
             place(Position(point, accuracy + RESTORED_METRES).afterPause(pause))
         }
         positioning.position.value?.let {
@@ -745,7 +745,6 @@ class MapViewModel(
         val LONG_PAUSE = 30.seconds
         val SHORT_PAUSE = 10.seconds
         val WALKING = 4.seconds
-        val FORGET_AFTER = 15.minutes
 
         /** Kinds that nobody recognises as «this is next to me». */
         val withoutSign = setOf(PlaceKind.Building, PlaceKind.Gate, PlaceKind.Room, PlaceKind.Other)

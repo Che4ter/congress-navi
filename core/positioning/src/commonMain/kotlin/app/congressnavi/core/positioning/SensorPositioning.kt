@@ -44,6 +44,16 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     override val heading: StateFlow<Double?> = headingState.asStateFlow()
     override val countsSteps: StateFlow<Boolean> = countsStepsState.asStateFlow()
 
+    override fun lastKnown(followsSteps: Boolean): KnownPosition? {
+        val position = positionState.value ?: return null
+        val counts = followsSteps && countsStepsState.value
+        // While steps count, a visitor without any is still at the same place.
+        val seenAt = if (counts) stoppedAt ?: sensors.now() else positionSetAt
+        val age = (sensors.now() - seenAt).milliseconds
+        if (age > FORGET_POSITION_AFTER) return null
+        return KnownPosition(position, age, bySteps = counts && lastStep.let { it != null && it > positionSetAt })
+    }
+
     override fun setPosition(position: Position) {
         rememberChosenFloor(position.point.level)
         positionState.value = position

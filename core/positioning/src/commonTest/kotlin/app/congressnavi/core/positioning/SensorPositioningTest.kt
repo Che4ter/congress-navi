@@ -18,6 +18,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 class SensorPositioningTest {
     private class FakeSensors : MotionSensors {
@@ -53,6 +55,41 @@ class SensorPositioningTest {
     private fun compass(degrees: Double, field: Double = 49.0) = Measurement.Compass(sensors.time, degrees, field, 49.0)
 
     private fun turn(degrees: Double, tilt: Double = 30.0) = Measurement.Turn(sensors.time, Attitude(matrix(degrees, tilt), 0))
+
+    @Test
+    fun lastKnown_whileStepsCount_isNew() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        sensors.time = 20 * 60_000L
+        assertEquals(KnownPosition(start, Duration.ZERO, bySteps = false), positioning.lastKnown(followsSteps = true))
+    }
+
+    @Test
+    fun lastKnown_afterStop_growsOldAndIsForgotten() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        sensors.time = 60_000
+        positioning.stop()
+        sensors.time += 15 * 60_000
+        assertEquals(15.minutes, positioning.lastKnown(followsSteps = true)?.age)
+        sensors.time++
+        assertNull(positioning.lastKnown(followsSteps = true))
+    }
+
+    /** Nobody counts the steps of somebody who rolls, so the position may be wrong although the app is open. */
+    @Test
+    fun lastKnown_withoutSteps_countsFromTheLastTap() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        sensors.time = 5 * 60_000L
+        assertEquals(5.minutes, positioning.lastKnown(followsSteps = false)?.age)
+        sensors.countsSteps = false
+        positioning.start(grid, links)
+        assertEquals(5.minutes, positioning.lastKnown(followsSteps = true)?.age)
+    }
+
+    @Test
+    fun lastKnown_unknownPosition_isNull() = assertNull(positioning.lastKnown(followsSteps = true))
 
     @Test
     fun heading_trueNorth_isTurnedToThePlan() {

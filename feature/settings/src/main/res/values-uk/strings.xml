@@ -30,4 +30,5 @@
     <string name="settings_on_wheels_hint">Тоді застосунок не рахує кроків. Дорогою натискай «%1$s».</string>
     <string name="settings_simple_font">Простий шрифт</string>
     <string name="settings_turns_along">Повертати карту зі мною дорогою</string>
+    <string name="settings_position_shared">Застосунок Taktfahrplan може прочитати твоє останнє місцеположення та швидкість ходьби. Інші застосунки не можуть.</string>
 </resources>

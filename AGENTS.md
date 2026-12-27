@@ -9,12 +9,12 @@ Aufbau, Module und Entscheide stehen im [Design](docs/superpowers/specs/2026-12-
 ## Regeln
 
 - Abhängigkeiten zeigen nur nach unten (UI, data und positioning, model). Kein Feature hängt von einem anderen Feature ab.
-- Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt. Er steht in keiner Anfrage und in keinem Log.
+- Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt. Er steht in keiner Anfrage und in keinem Log. Auf dem Handy liest ihn nur Taktfahrplan über den `PositionProvider`.
 - c3nav wird geschont. Anfragen gibt es nur beim Öffnen der App (höchstens alle 15 Minuten), bei «Jetzt abgleichen» und bei «Los». Es gibt keine automatischen Wiederholungen.
 - Versionen stehen nur in `gradle/libs.versions.toml`. Neue Plugins zusätzlich in `build.gradle.kts` mit `apply false` eintragen, sonst laden Module sie doppelt.
 - Farben, Schriften und Icons kommen aus `:core:designsystem`. Rohe Farbwerte stehen nur dort.
 - DTOs sind `internal`. In `:core:*` gilt `explicitApi()`, öffentliche Deklarationen haben KDoc.
-- Jeder sichtbare Text steht in `values` (Englisch) und `values-de` (Hochdeutsch mit ss und «»).
+- Jeder sichtbare Text steht in `values` (Englisch), `values-de` (Hochdeutsch mit ss und «») und den acht weiteren Sprachen.
 - Tests heissen `unit_state_result` und nutzen Fakes aus `:core:testing`.
 
 ## Neues Modul

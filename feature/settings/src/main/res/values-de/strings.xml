@@ -30,4 +30,5 @@
     <string name="settings_on_wheels_hint">Die App zählt dann keine Schritte. Unterwegs tippst du auf «%1$s».</string>
     <string name="settings_simple_font">Einfache Schrift</string>
     <string name="settings_turns_along">Karte unterwegs mit mir drehen</string>
+    <string name="settings_position_shared">Die App Taktfahrplan darf deine letzte Position und dein Gehtempo lesen. Andere Apps können das nicht.</string>
 </resources>
