@@ -20,11 +20,28 @@ The keystore is never in the repository. A `keystore.properties` next to it has 
 
 `congressnavi.releases.certificate` in `gradle.properties` is the SHA-256 of the only certificate that releases may have. Without the keystore everything but the release still builds.
 
+## Signal logs
+
+The settings of the app record a signal log. This sends one through the positioning of the current code and shows where it differs from the phone back then:
+
+```sh
+./gradlew -q :core:data:replay --args="/path/to/log.txt"           # as it was
+./gradlew -q :core:data:replay --args="/path/to/log.txt no-taps"   # without the positions set by hand
+```
+
+A log and its replay tell where somebody was, so neither ever goes into the repository.
+
 ## Release
 
-1. Raise `congressnavi` in `gradle/libs.versions.toml`.
-2. Add a section `## <version> (<date>)` to `CHANGELOG.md`. It becomes the text of the release.
-3. Commit, then start the release with `git push origin main:release`.
+Write what is new below `## Unreleased` in `CHANGELOG.md` and commit it, then run this on `main` or on a branch that starts there:
+
+```sh
+tools/release.sh <version>
+```
+
+It runs all checks, raises the version, turns `## Unreleased` into the section of the version and asks before it pushes `main` and `release`. Then it waits for the workflow and verifies the APK of the draft. It needs `gh`, `ANDROID_HOME` and a clean checkout.
+
+By hand it is raising `congressnavi` in `gradle/libs.versions.toml`, a section `## <version> (<date>)` in `CHANGELOG.md`, a commit and `git push origin main main:release`.
 
 The [workflow](../.github/workflows/release.yml) runs all checks but the slow tests. At the same time it builds and signs the APK and verifies its certificate. If both succeed it drafts a release. Publish the draft by hand, GitHub then creates the tag `v<version>`. A version that already has a release or a draft is refused.
 

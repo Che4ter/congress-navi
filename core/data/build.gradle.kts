@@ -22,3 +22,13 @@ kotlin {
         }
     }
 }
+
+// Not a test, but it lives next to them because the app does not need it. See SignalReplay.kt.
+tasks.register<JavaExec>("replay") {
+    description = "Sends a signal log through the positioning of today."
+    group = "help"
+    val tests = kotlin.jvm().compilations["test"]
+    classpath(tests.output.allOutputs, tests.runtimeDependencyFiles)
+    mainClass = "app.congressnavi.core.data.SignalReplayKt"
+    jvmArgs("-Dstdout.encoding=UTF-8")
+}

@@ -46,4 +46,5 @@ Commits gehören `Che4ter` und tragen keine Zeilen über Claude oder eine Sessio
 - In `:app` ersetzt `TestApplication` die echte Application (`app/src/test/resources/robolectric.properties`).
 - Ein Screenshot ändert sich nur mit Absicht. Danach das Modul mit `recordRoborazziDebug` neu aufnehmen und das Bild ansehen.
 - Was man in der App merkt, kommt auf Englisch und kurz in `CHANGELOG.md`. Signieren und Releases stehen in [building.md](docs/building.md). Signiert wird nur in GitHub Actions, Keys und Passwörter kommen nie ins Repo oder in einen Log.
+- Änderungen an der Ortung zuerst mit einem echten Signalprotokoll prüfen, `:core:data:replay` spielt es ab. Einen Release macht `tools/release.sh`, beides steht in [building.md](docs/building.md).
 - Die Karte neu bauen geht mit `tools/map`, siehe [Anleitung](tools/map/README.md).
