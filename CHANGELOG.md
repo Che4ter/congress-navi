@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-27)
 
 - Experimental, off by default: the app learns places. Say where you are with “Wrong?”, and it recognises that place and its floor by Wi-Fi the next time. You find it in the settings.
 
