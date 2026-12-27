@@ -3,5 +3,5 @@
     <!-- The product name, the same in every language. -->
     <string name="app_name" translatable="false">Congress Navi</string>
     <!-- SHA-256 of the public certificate that signs the releases of Taktfahrplan. -->
-    <string name="taktfahrplan_certificate" translatable="false">ab3a7bb44d9d3b7591db4fcb328c118a4e50bb14124f813b1fab2fc1c4825d70</string>
+    <string name="taktfahrplan_certificate" translatable="false">d6e9f7e61658634761e8aeac707c14d578e6716a5910fa687be60aae7f580b4c</string>
 </resources>
