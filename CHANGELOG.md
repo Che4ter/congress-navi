@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-27)
 
 - When you open the app after a while in another place, it takes the position from Wi-Fi at once. Before it kept the old one.
 - “Search now” no longer claims that you have the newest version when it could not find out.
