@@ -433,7 +433,7 @@ class RepositoriesTest {
     fun settings_changes_surviveRestart() = runBlocking {
         val settings = container().settings
         assertEquals(Settings(), settings.settings.first())
-        settings.update { it.copy(quickCategories = listOf(PlaceCategory.Shop) + it.quickCategories.take(3), stepFree = true, allNames = true, zoomButtons = true, walkingSpeed = 1.3) }
+        settings.update { it.copy(quickCategories = listOf(PlaceCategory.Shop) + it.quickCategories.take(3), stepFree = true, allNames = true, zoomButtons = true, turnsAlong = false, onWheels = true, simpleFont = true, walkingSpeed = 1.3) }
         settings.toggleFavorite(5)
         repeat(10) { settings.addRecent(it) }
         settings.addRecent(4)

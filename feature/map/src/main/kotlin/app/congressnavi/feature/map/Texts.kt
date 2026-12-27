@@ -112,6 +112,10 @@ internal val LinkKind.icon: Int
         LinkKind.Elevator -> CongressIcons.Elevator
     }
 
+@get:DrawableRes
+internal val RouteStep.icon: Int
+    get() = if (this is RouteStep.Change) kind.icon else CongressIcons.Walk
+
 /** For example «Rolltreppe hoch ins 1. OG». */
 @Composable
 @ReadOnlyComposable
@@ -169,9 +173,9 @@ internal fun RouteSummary.stepText(index: Int): String {
     val step = route.steps[index]
     if (step is RouteStep.Change) return step.text()
     val halls = halls[index]
-    if (halls.isEmpty()) return stringResource(R.string.step_walk)
     val language = appLanguage()
-    return stringResource(R.string.step_through, halls.joinToString(", ") { it.of(language) })
+    val text = if (halls.isEmpty()) stringResource(R.string.step_walk) else stringResource(R.string.step_through, halls.joinToString(", ") { it.of(language) })
+    return if (step is RouteStep.Walk && step.hasSteps) "$text, ${stringResource(R.string.step_with_stairs)}" else text
 }
 
 /** The next stairs, escalator or elevator from step [index] on. */

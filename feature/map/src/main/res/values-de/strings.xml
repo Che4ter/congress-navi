@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="back">Zurück</string>
     <!-- Swiss spelling, which the check does not know. -->
     <string name="close" tools:ignore="Typos">Schliessen</string>
     <string name="minutes">%1$d min</string>
@@ -45,7 +44,6 @@
     <string name="search_favorites">Favoriten</string>
     <string name="search_recent">Zuletzt</string>
     <string name="search_more">Mehr</string>
-    <string name="search_settings">Einstellungen</string>
     <string name="search_nothing">Nichts gefunden</string>
     <string name="search_nothing_hint">Versuch den Namen der Assembly, eine Halle wie B2 oder ein Planquadrat wie 17M.</string>
     <string name="place_star">Als Favorit merken</string>
@@ -53,7 +51,6 @@
     <string name="place_share">Ort teilen</string>
     <string name="place_arrival">Ankunft %1$s</string>
     <string name="place_from">Ab %1$s</string>
-    <string name="place_go">Los</string>
     <string name="place_checking">Moment …</string>
     <string name="place_step_free">Ohne Treppen</string>
     <string name="place_show_others">Andere zeigen</string>
@@ -65,15 +62,13 @@
     <string name="position_ask_hint">Einen Ort in deiner Nähe wählen</string>
     <string name="position_known">Dein Standort</string>
     <string name="position_accuracy">±%1$d m</string>
-    <string name="position_wrong">Stimmt nicht?</string>
     <string name="position_title">Was ist neben dir?</string>
-    <string name="position_explain">Such eine Assembly, einen Saal oder ein WC, das du gerade siehst. Der Standort bleibt auf deinem Handy.</string>
+    <string name="position_explain">Such eine Assembly, einen Saal oder ein WC, das du gerade siehst oder kennst. Der Standort bleibt auf deinem Handy.</string>
     <string name="position_other">Etwas anderes</string>
     <string name="position_share">Standort teilen</string>
     <string name="navigation_arrival">an %1$s</string>
     <string name="navigation_end">Beenden</string>
     <string name="navigation_arrived">Ich bin da</string>
-    <string name="navigation_next">Weiter</string>
     <string name="navigation_done">Erledigt</string>
     <string name="navigation_on_level">Bin %1$s</string>
     <string name="navigation_then">Dann</string>
@@ -86,7 +81,6 @@
     <string name="arrived_title">Du bist da</string>
     <string name="arrived_done">Fertig</string>
     <string name="map_description">Hallenplan, %1$s</string>
-    <string name="map_show_names">Namen der Assemblies zeigen</string>
     <string name="map_hide_names">Namen der Assemblies ausblenden</string>
     <string name="map_pick_level">%1$s, Etage wechseln</string>
     <string name="map_zoom_in">Vergrössern</string>
@@ -101,7 +95,7 @@
     <string name="message_closed_after_all">c3nav meldet gerade, dass dieser Ort nicht erreichbar ist.</string>
     <string name="message_not_checked">c3nav ist nicht erreichbar. Der Weg ist nicht geprüft.</string>
     <string name="message_unknown_place">Diesen Ort kennt die App nicht.</string>
-    <string name="message_steps_denied">Ohne Schritte tippst du dich unterwegs mit «Weiter» durch.</string>
+    <string name="message_steps_denied">Ohne Schritte tippst du dich unterwegs mit «%1$s» durch.</string>
     <string name="steps_title">Schritte zählen?</string>
     <string name="steps_text">Dann weiss die App, wie weit du bist, und sagt dir von selbst, was als Nächstes kommt. Die Schritte bleiben auf deinem Handy.</string>
     <string name="steps_yes">Erlauben</string>
@@ -114,4 +108,20 @@
     <string name="minutes_late">%1$d min zu spät</string>
     <string name="spot">Punkt auf der Karte</string>
     <string name="spot_near">Punkt bei %1$s</string>
+    <string name="step_with_stairs">mit ein paar Stufen</string>
+    <string name="direction_left">Nach links</string>
+    <string name="direction_right">Nach rechts</string>
+    <string name="direction_behind">Hinter dir</string>
+    <string name="navigation_no_compass">Kein Kompass. Der Pfeil passt zur Karte, nicht zu deiner Blickrichtung.</string>
+    <string name="level_on_way">auf deinem Weg</string>
+    <string name="level_you">du bist hier</string>
+    <string name="search_count">Treffer: %1$d</string>
+    <string name="search_known">Deine Orte</string>
+    <string name="search_landmarks">Bekannte Orte</string>
+    <string name="position_accuracy_spoken">auf %1$d Meter genau</string>
+    <string name="place_step_free_hint">Auch ohne Rolltreppen. Rampen, Schwellen und defekte Aufzüge kennt die App nicht.</string>
+    <string name="map_left">Karte nach links</string>
+    <string name="map_right">Karte nach rechts</string>
+    <string name="map_up">Karte nach oben</string>
+    <string name="map_down">Karte nach unten</string>
 </resources>

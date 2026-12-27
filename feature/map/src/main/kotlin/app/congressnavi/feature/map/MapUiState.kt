@@ -7,6 +7,7 @@ import app.congressnavi.core.model.LocalizedText
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceCategory
+import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.Route
 import app.congressnavi.core.model.TurnHint
@@ -36,6 +37,9 @@ sealed interface MapUiState {
     ) : MapUiState {
         val favorites: List<Place> get() = settings.favorites.mapNotNull(::place)
         val recent: List<Place> get() = (settings.recent - settings.favorites.toSet()).mapNotNull(::place)
+
+        /** Places that many know, for somebody who does not see what is around. */
+        val landmarks: List<Place> get() = places.filter { it.kind == PlaceKind.Help || it.kind == PlaceKind.Stage }
 
         /** The way on the map, planned or under way. */
         val route: Route? get() = when (sheet) {

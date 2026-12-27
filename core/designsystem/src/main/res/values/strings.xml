@@ -11,4 +11,10 @@
     <string name="category_elevator">Elevator</string>
     <string name="category_smoking">Smoking</string>
     <string name="category_shop">Shops</string>
+    <string name="common_back">Back</string>
+    <string name="common_settings">Settings</string>
+    <string name="common_go">Go</string>
+    <string name="common_next">Next</string>
+    <string name="common_wrong_position">Wrong?</string>
+    <string name="common_show_names">Show names of assemblies</string>
 </resources>

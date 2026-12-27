@@ -25,6 +25,12 @@ class ColorContrastTest {
         assertReadable("$mode map names", colors.map.label, colors.map.halo)
         assertReadable("$mode muted map names", colors.map.labelMuted, colors.map.halo)
         assertReadable("$mode walls", colors.map.wall, colors.map.floor.compositeOver(Color.Black), least = 3.0)
+        assertReadable("$mode stairs", colors.map.stairs, colors.map.floor, least = 3.0)
+        with(colors.map) {
+            for ((name, zone) in mapOf("help" to help, "hall" to hall, "bar" to bar, "sessions" to sessions, "project" to project, "service" to service, "food" to food, "aid" to firstAid)) {
+                assertReadable("$mode $name", zone.line, floor, least = 3.0)
+            }
+        }
     }
 
     @Test

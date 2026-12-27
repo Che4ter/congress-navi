@@ -232,7 +232,7 @@ class MapViewModel(
     fun openCategory(category: PlaceCategory) {
         val now = content ?: return
         if (!category.interchangeable) return listCategory(category)
-        val stepFree = now.settings.stepFree
+        val stepFree = now.settings.stepFree || category == PlaceCategory.AccessibleWc
         val point = knownPosition()?.point
             ?: return change { copy(search = Search(forPosition = true, thenCategory = category)) }
         routing?.cancel()
@@ -326,8 +326,11 @@ class MapViewModel(
 
     /** Back to the start screen, or to the place that the visitor wants to go to. */
     fun close() {
-        (content?.sheet as? Sheet.PickPosition)?.back?.let { return show(it.copy(resumes = false)) }
+        val sheet = content?.sheet
+        (sheet as? Sheet.PickPosition)?.back?.let { return show(it.copy(resumes = false)) }
         endSession()
+        // Back to the card, so that a tap by mistake costs only one more.
+        if (sheet is Sheet.Navigation) return show(sheet.destination)
         routing?.cancel()
         saved[SAVED_LINK] = null
         change { copy(sheet = Sheet.Home, search = null).run { position?.let { lookAt(it.point) } ?: this } }
@@ -336,10 +339,13 @@ class MapViewModel(
 
     // The position
 
+    /** Whether the position moves by itself. A phone hears no steps from somebody in a wheelchair. */
+    private val followsSteps: Boolean get() = positioning.countsSteps.value && content?.settings?.onWheels != true
+
     /** Null if nobody knows well enough where the visitor is. Then the app asks instead of leading off from there. */
     private fun knownPosition(): Position? = positioning.position.value?.takeIf { position ->
         // Without steps the position does not get worse by itself, so it only counts for a while.
-        position.accuracy < VAGUE_METRES && (positioning.countsSteps.value || clock.now() - movedAt < FORGET_AFTER)
+        position.accuracy < VAGUE_METRES && (followsSteps || clock.now() - movedAt < FORGET_AFTER)
     }
 
     private fun place(position: Position) {
@@ -508,7 +514,7 @@ class MapViewModel(
         val progress = guidance.progress
         val route = sheet.route.route
         // Steps without a direction lead nowhere, so then the visitor taps through the way as well.
-        val byHand = !positioning.countsSteps.value || positioning.heading.value == null
+        val byHand = !followsSteps || positioning.heading.value == null
         change {
             val before = this.sheet as? Sheet.Navigation ?: return@change this
             copy(
@@ -610,6 +616,10 @@ class MapViewModel(
     // The map
 
     fun showLevel(level: Level) = change { copy(level = level) }
+
+    fun setTurnsAlong(turns: Boolean) {
+        viewModelScope.launch { data.settings.update { it.copy(turnsAlong = turns) } }
+    }
 
     fun toggleNames() {
         viewModelScope.launch { data.settings.update { it.copy(allNames = !it.allNames) } }

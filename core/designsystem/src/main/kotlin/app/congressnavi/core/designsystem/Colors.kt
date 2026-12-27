@@ -2,6 +2,7 @@ package app.congressnavi.core.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /** Colors with a fixed meaning that Material has no role for. */
 public data class CongressColors(
@@ -65,8 +66,8 @@ internal object Palette {
     val Taupe = Color(0xFFB69D93)
 }
 
-/** On light floors the zones are the style guide colours, mixed with the floor. */
-private fun lightZone(color: Color) = ZoneColors(fill = color.copy(alpha = 0.4f), line = color.copy(alpha = 0.9f))
+/** On light floors the zones are the style guide colours, mixed with the floor. The darker line keeps them apart. */
+private fun lightZone(color: Color) = ZoneColors(fill = color.copy(alpha = 0.4f), line = lerp(color, Palette.Black, 0.35f))
 
 /** On dark floors mixing would turn violet into grey, so every zone has its own dark tone. */
 private fun darkZone(fill: Long, line: Color) = ZoneColors(fill = Color(fill), line = line)
@@ -87,7 +88,7 @@ internal val lightColors = CongressColors(
         closedHatch = Color(0xFFB9CFAB),
         wall = Color(0xFF0B2408),
         wallSide = Color(0xFF6F9A72),
-        stairs = Palette.Sage,
+        stairs = Color(0xFF558459),
         obstacle = Color(0xFFFFFFFF),
         obstacleSide = Color(0xFF8FB08A),
         label = Palette.Black,

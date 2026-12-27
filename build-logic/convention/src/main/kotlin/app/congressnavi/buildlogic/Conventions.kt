@@ -43,6 +43,8 @@ internal fun Project.configureAndroid(android: CommonExtension) {
     configureLint(android.lint)
     tasks.withType<Test>().configureEach {
         maxHeapSize = "2g"
+        // Each process needs up to three gigabytes with the pictures of Robolectric.
+        maxParallelForks = 2
     }
     dependencies.add("testImplementation", libs.findLibrary("junit").get())
 }

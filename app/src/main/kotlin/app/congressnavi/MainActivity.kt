@@ -11,9 +11,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.navigation.AppNavigation
+import kotlinx.coroutines.flow.map
 
 class MainActivity : ComponentActivity() {
     /** What another app wants to open, until the map has taken it. */
@@ -28,7 +31,8 @@ class MainActivity : ComponentActivity() {
         if (intent.action != Intent.ACTION_MAIN) keepOnBack()
         val container = (application as AppContainerOwner).container
         setContent {
-            CongressTheme { AppNavigation(container, link, onLinkTaken = { link = null }) }
+            val simpleFont by remember { container.data.settings.settings.map { it.simpleFont } }.collectAsStateWithLifecycle(false)
+            CongressTheme(simpleFont) { AppNavigation(container, link, onLinkTaken = { link = null }) }
         }
     }
 
