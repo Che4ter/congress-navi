@@ -4,6 +4,8 @@ import app.congressnavi.core.model.House.point
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -18,6 +20,21 @@ class GuidanceSessionTest {
             left -= length
         }
         return route.points.last()
+    }
+
+    @Test
+    fun aligned_onlyWhenFacingTheWay() {
+        val route = assertNotNull(House.route(point(2.0, 2.0), point(38.0, 2.0)))
+        fun walk(heading: (Double) -> Double) = GuidanceSession(route, emptyList(), WalkingSpeed(1.0), start).let { session ->
+            (0..14).map { session.update(Position(along(route, it * 0.7), 3.0), heading(it * 0.7), start + (it * 500).milliseconds) }
+        }
+        val bearing = assertNotNull(walk { 0.0 }.first().progress.bearing)
+        val sideways = walk { bearing + 90 }
+        assertNotNull(sideways.first().turn)
+        // The hint ends after a few metres, because people look around. That is no «right direction».
+        assertNull(sideways.last().turn)
+        assertTrue(sideways.none { it.isAligned })
+        assertEquals(1, walk { if (it < 2) bearing + 90 else bearing }.count { it.isAligned })
     }
 
     @Test

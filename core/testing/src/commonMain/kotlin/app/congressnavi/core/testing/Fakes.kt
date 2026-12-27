@@ -22,6 +22,7 @@ import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.Zone
 import app.congressnavi.core.positioning.Positioning
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -131,6 +132,10 @@ public class FakeReachabilityRepository(closed: Set<Int> = TestBuilding.pack.clo
     private val state = MutableStateFlow(closed)
     override val closed: Flow<Set<Int>> = state
     override val likelyClosed: MutableStateFlow<Set<Int>> = MutableStateFlow(emptySet())
+    override val closedWithoutStairs: MutableStateFlow<Set<Int>> = MutableStateFlow(emptySet())
+
+    /** How long c3nav takes for an answer. */
+    public var delayMillis: Long = 0
 
     /** What c3nav would say. Places that are not listed cannot be checked. */
     public val answers: MutableMap<Int, Reachability> = mutableMapOf()
@@ -140,8 +145,9 @@ public class FakeReachabilityRepository(closed: Set<Int> = TestBuilding.pack.clo
 
     override suspend fun check(placeId: Int, stepFree: Boolean): Reachability {
         asked += placeId
+        delay(delayMillis)
         val answer = answers[placeId] ?: Reachability.Unknown
-        if (answer == Reachability.Closed) state.value += placeId
+        if (answer == Reachability.Closed) (if (stepFree) closedWithoutStairs else state).value += placeId
         return answer
     }
 }

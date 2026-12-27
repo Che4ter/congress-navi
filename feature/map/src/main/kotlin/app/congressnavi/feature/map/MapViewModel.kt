@@ -81,7 +81,7 @@ class MapViewModel(
     private var likelyClosed: Set<Int> = emptySet()
 
     /** Places c3nav refused without stairs. With stairs they may be fine. */
-    private val closedWithoutStairs = mutableSetOf<Int>()
+    private var closedWithoutStairs: Set<Int> = emptySet()
     private var isVisible = false
     private var hiddenAt: Instant? = null
 
@@ -119,6 +119,7 @@ class MapViewModel(
             speed = WalkingSpeed(settings.walkingSpeed)
             closed = data.reachability.closed.first()
             likelyClosed = data.reachability.likelyClosed.first()
+            closedWithoutStairs = data.reachability.closedWithoutStairs.first()
             val places = data.places.data.value.places
             index = withContext(compute) { PlaceIndex(places) }
             state.value = MapUiState.Content(pack.floors, places, settings, focus = focusOn(overviewOf(places)))
@@ -145,11 +146,14 @@ class MapViewModel(
             }
         }
         viewModelScope.launch {
-            combine(data.reachability.closed, data.reachability.likelyClosed, ::Pair).collect { (known, likely) ->
-                val target = (content?.sheet as? Sheet.Navigation)?.destination?.place?.id
-                if (target in known && target !in closed) change { copy(event = event(Event.Kind.ClosedAfterAll)) }
+            val reachability = data.reachability
+            combine(reachability.closed, reachability.closedWithoutStairs, reachability.likelyClosed, ::Triple).collect { (known, withoutStairs, likely) ->
+                val target = (content?.sheet as? Sheet.Navigation)?.destination
+                val wasClosed = target?.isClosed
                 closed = known
+                closedWithoutStairs = withoutStairs
                 likelyClosed = likely
+                if (wasClosed == false && target.isClosed) change { copy(event = event(Event.Kind.ClosedAfterAll)) }
                 refreshTimes()
             }
         }
@@ -222,6 +226,11 @@ class MapViewModel(
         show(Sheet.Destination(place, stepFree = now.settings.stepFree))
     }
 
+    private val Sheet.Destination.isClosed: Boolean get() = place.id in closed || stepFree && place.id in closedWithoutStairs
+
+    /** Places that are not worth a suggestion. */
+    private fun refused(stepFree: Boolean) = closed + likelyClosed + if (stepFree) closedWithoutStairs else emptySet()
+
     /** Leads to the closest place of a kind, or lists all if the visitor surely wants a certain one. */
     fun openCategory(category: PlaceCategory) {
         val now = content ?: return
@@ -231,8 +240,7 @@ class MapViewModel(
             ?: return change { copy(search = Search(forPosition = true, thenCategory = category)) }
         routing?.cancel()
         routing = viewModelScope.launch {
-            val refused = closed + likelyClosed + if (stepFree) closedWithoutStairs else emptySet()
-            val nearest = placesOf(category, now.places, refused, stepFree, reachFrom(point, stepFree)).firstOrNull()
+            val nearest = placesOf(category, now.places, refused(stepFree), stepFree, reachFrom(point, stepFree)).firstOrNull()
             if (nearest?.metres == null) listCategory(category) else show(Sheet.Destination(nearest.place, category, stepFree))
         }
     }
@@ -264,7 +272,7 @@ class MapViewModel(
                 change { copy(level = destination.place.point.level, focus = focusOn(listOf(destination.place.point))) }
                 return@launch
             }
-            val route = if (destination.place.id in closed) null else {
+            val route = if (destination.isClosed) null else {
                 val reach = reachFrom(start, destination.stepFree)
                 withContext(compute) { reach?.routeTo(destination.place.point) }
             }
@@ -415,7 +423,7 @@ class MapViewModel(
         if (session != null) return
         val point = knownPosition()?.point
         val last = timedFor
-        val next = point?.let { TimesFor(it, now.settings.stepFree, speed.value, closed + likelyClosed, now.places) }
+        val next = point?.let { TimesFor(it, now.settings.stepFree, speed.value, refused(now.settings.stepFree), now.places) }
         if (next == last || next != null && last != null && last.point.isNear(next.point) && last == next.copy(point = last.point)) return
         timedFor = next
         timing?.cancel()
@@ -453,6 +461,9 @@ class MapViewModel(
         routing = viewModelScope.launch {
             updateWay(destination, way.copy(isChecking = true))
             val answer = if (destination.place.id > 0) data.reachability.check(destination.place.id, destination.stepFree) else Reachability.Open
+            // Somebody who opened a list or picks the position meanwhile looks for something else.
+            val now = content
+            if (now?.search != null || (now?.sheet as? Sheet.Destination)?.place?.id != destination.place.id) return@launch updateWay(destination, way)
             when {
                 answer != Reachability.Closed -> {
                     begin(destination.copy(way = way), way.summary)

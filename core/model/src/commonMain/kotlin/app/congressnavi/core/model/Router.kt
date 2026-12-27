@@ -81,7 +81,7 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
             for (direction in offsets.indices) {
                 val next = cell + offsets[direction]
                 val cost = grid.cost[next].toInt()
-                if (cost == 0) continue
+                if (cost == 0 || direction >= 4 && grid.isGap(cell, next)) continue
                 val total = here + (if (direction < 4) STRAIGHT else DIAGONAL) * cost / 10
                 if (total < distance[next]) {
                     distance[next] = total

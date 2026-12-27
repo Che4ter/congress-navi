@@ -1,9 +1,11 @@
 package app.congressnavi.feature.map
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -58,6 +60,19 @@ class MapGesturesTest {
         composeRule.waitForIdle()
         assertTrue(content.sheet is Sheet.Navigation)
         assertTrue(isCentered())
+    }
+
+    @Test
+    fun search_betterMatches_areOnTheScreen() {
+        positioning.position.value = null
+        viewModel.close()
+        viewModel.openSearch()
+        for (query in listOf("ha", "hal", "hall")) {
+            viewModel.search(query)
+            composeRule.waitForIdle()
+            val best = checkNotNull(content.search).results.first().name.de
+            composeRule.onAllNodes(hasText(best)).onFirst().assertIsDisplayed()
+        }
     }
 
     @Test
