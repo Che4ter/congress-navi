@@ -15,6 +15,9 @@ import app.congressnavi.feature.map.MapScreen
 import app.congressnavi.feature.map.MapViewModel
 import app.congressnavi.feature.settings.SettingsScreen
 import app.congressnavi.feature.settings.SettingsViewModel
+import app.congressnavi.feature.update.UpdateBanner
+import app.congressnavi.feature.update.UpdateSettings
+import app.congressnavi.feature.update.UpdateViewModel
 import kotlinx.serialization.Serializable
 
 /** The map, always at the bottom of the stack. */
@@ -44,13 +47,14 @@ internal fun AppNavigation(container: AppContainer, link: String?, onLinkTaken: 
                     viewModel.openLink(link)
                     onLinkTaken()
                 }
-                MapScreen(viewModel, onSettings = openSettings)
+                MapScreen(viewModel, onSettings = openSettings, homeNotice = { UpdateBanner(viewModel { UpdateViewModel(container.updates) }) })
             }
             entry<SettingsKey> {
                 SettingsScreen(
                     viewModel = viewModel { SettingsViewModel(container.data) },
                     appVersion = container.version,
                     onBack = { backStack.remove(SettingsKey) },
+                    updates = { UpdateSettings(viewModel { UpdateViewModel(container.updates) }) },
                 )
             }
         },

@@ -14,6 +14,7 @@ Unofficial Android app that shows the way at the 40C3. Map, search and routing w
 - Navigation with compass and steps that finds a new way when you take a wrong turn
 - Ways without stairs
 - Opens c3nav links and `congressnavi://to/<place>`
+- Finds and installs its own updates from the releases, if you want
 - Ten languages, works with TalkBack
 
 You tell the app once where you are, then it counts your steps. It does not locate you by itself.

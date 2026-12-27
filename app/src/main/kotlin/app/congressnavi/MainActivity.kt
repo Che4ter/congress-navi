@@ -36,6 +36,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as AppContainerOwner).container.updates.checkIfDue()
+    }
+
     private fun keepOnBack() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             // Android knows this callback and shows the home screen while the finger still moves.

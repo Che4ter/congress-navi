@@ -15,6 +15,7 @@ Commits gehören `Che4ter` und tragen keine Zeilen über Claude oder eine Sessio
 - Abhängigkeiten zeigen nur nach unten (UI, data und positioning, model). Kein Feature hängt von einem anderen Feature ab.
 - Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt oder die WLAN-Ortung eingeschaltet hat. Mit ihr gehen die Access Points des Kongresses an c3nav, nie fremde Netze und nie die Position selbst. Er steht in keinem Log. Auf dem Handy liest ihn nur Taktfahrplan über den `PositionProvider`. Der Standort von Android dient nur der Frage, ob jemand am Kongress ist, und wird nie gespeichert.
 - c3nav wird geschont. Anfragen gibt es nur beim Öffnen der App (höchstens alle 15 Minuten), bei «Jetzt abgleichen», bei «Los» und bei eingeschalteter WLAN-Ortung (offen und in Bewegung, höchstens alle 30 Sekunden, ohne Treffer immer seltener). Es gibt keine automatischen Wiederholungen.
+- Updates der App gibt es nur in `:core:update` und `:feature:update`. Gefragt wird github.com höchstens einmal pro Stunde, installiert wird nur auf Tippen. Der Hinweis steht nur auf dem Startblatt und in den Einstellungen, nie unterwegs.
 - Versionen stehen nur in `gradle/libs.versions.toml`. Neue Plugins zusätzlich in `build.gradle.kts` mit `apply false` eintragen, sonst laden Module sie doppelt.
 - Farben, Schriften und Icons kommen aus `:core:designsystem`. Rohe Farbwerte stehen nur dort.
 - DTOs sind `internal`. In `:core:*` gilt `explicitApi()`, öffentliche Deklarationen haben KDoc.

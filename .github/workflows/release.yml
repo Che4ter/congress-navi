@@ -103,6 +103,7 @@ jobs:
           apk="congress-navi-$VERSION.apk"
           mv app/build/outputs/apk/release/app-release.apk "$apk"
           sha256sum "$apk" > "$apk.sha256"
+          tools/latest-json.sh "$apk" > latest.json
           tools/release-notes.sh > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" "$apk" "$apk.sha256" --draft --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "$apk" "$apk.sha256" latest.json --draft --target "$GITHUB_SHA" \
             --title "Congress Navi $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

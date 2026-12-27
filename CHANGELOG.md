@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 (2026-12-27)
+
+- The app tells you on the start screen when there is a new version, and installs it if you want. Android asks you once to allow that.
+- For this it asks github.com when you open it, usually once an hour at most. You can turn it off in the settings.
+
 ## 0.6.0 (2026-12-27)
 
 - The app can find you by Wi-Fi. Tap the location button and agree. It sends c3nav the access points of the congress that your phone hears, and c3nav works out where you are.

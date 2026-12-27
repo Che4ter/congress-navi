@@ -17,5 +17,7 @@
     <!-- With an include, only what is listed is transferred. -->
     <device-transfer>
         <include domain="file" path="settings.preferences_pb" />
+        <!-- Whether the visitor wants the app to look for updates. -->
+        <include domain="file" path="update.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

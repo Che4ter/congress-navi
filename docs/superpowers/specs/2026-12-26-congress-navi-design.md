@@ -27,6 +27,7 @@ Spec review: 2026-12-26, unabhängiger Builder Check mit 5 Fragen und 14 Mängel
 | Speicher | Kein Room. Die Orte sind eine Liste mit 1000 Einträgen, die ohnehin ganz im Speicher liegt, damit Suche und Karte sofort reagieren. Favoriten und Verlauf sind kurze ID-Listen. |
 | Reihenfolge | 1. Karte, Suche, Zielkarte, Weg, Links, Prüfung der Erreichbarkeit (APK 0.1). 2. Navigation mit Drehen, Schritten, Rerouting, Ankunft und Etagenwechsel von Hand oder per Luftdruck (APK 0.2). 3. Review, Accessibility und Sprachen (APK 0.3). 4. WLAN und RTT, erst nach einem positiven `locate`-Test vor Ort. |
 | Verteilung | nur privat per Sideload. Ein Push auf den Branch `release` baut, signiert und prüft die APK in GitHub Actions und legt einen Entwurf an, siehe [building.md](../../building.md). Öffentlich erst nach Rücksprache mit dem c3nav-Team. |
+| Updates | Der Updater von Taktfahrplan, übernommen in 0.6.1. Die App liest `latest.json` vom neusten Release auf GitHub, lädt die APK, prüft Hash, Paket, Version und Zertifikat und übergibt sie Android. Ein eigener Weg, weil es keinen Store gibt. |
 | Lizenz | GPL-3.0-or-later für den Code, ohne die Kartendaten von c3nav |
 
 ## Was besser wird als in c3nav
@@ -76,8 +77,10 @@ Der Ablauf bestimmt, was du tun musst. Alles Weitere ist nur Anzeige oder steckt
 | `:core:positioning` | KMP | Standort und Blickrichtung aus Schritten, Kompass und Luftdruck, später WLAN und RTT. Die Rechnung ist reine Logik, nur das Lesen der Sensoren ist Android. | model |
 | `:core:designsystem` | Android | Theme, Farbrollen, Fonts, Icons, Farbe und Icon pro Ortsart, Bausteine wie Box und Hauptknopf | model |
 | `:core:testing` | KMP | Fakes und Fixtures | model, data, positioning |
+| `:core:update` | Android | neue Versionen auf GitHub finden, laden, prüfen und installieren | nichts |
 | `:feature:map` | Android | Karte mit Suche, Zielkarte und Navigation | designsystem, data, positioning |
 | `:feature:settings` | Android | Schnellknöpfe, Gehtempo, ohne Treppen, Ortung, Links öffnen, Stand der Daten | designsystem, data |
+| `:feature:update` | Android | Hinweis auf dem Startblatt und Abschnitt in den Einstellungen | designsystem, update |
 
 ## Daten
 
@@ -294,6 +297,9 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 | `ACCESS_COARSE_LOCATION` | 0.5 | beim ersten Tippen auf den Standortknopf oder auf «Standort erlauben» in den Einstellungen | keine Prüfung, ob du vor Ort bist |
 | `ACCESS_FINE_LOCATION` | 0.6 | beim Einschalten der WLAN-Ortung | Standort von Hand |
 | `NEARBY_WIFI_DEVICES` | 0.6 | zusammen mit dem Standort, nur für RTT | keine Distanzmessung |
+| `ACCESS_NETWORK_STATE` | 0.6.1 | nie, normale Berechtigung. Sagt, ob das Netz getaktet ist. | |
+| `REQUEST_INSTALL_PACKAGES` | 0.6.1 | beim Tippen auf «Aktualisieren», in den Einstellungen von Android | Update von Hand |
+| `UPDATE_PACKAGES_WITHOUT_USER_ACTION` | 0.6.1 | nie, normale Berechtigung | Android fragt bei jedem Update |
 
 - Vibriert wird über das haptische Feedback der View, das braucht keine Berechtigung.
 - «Ungefährer Standort» reicht für WLAN-Scans nicht. Die App sagt das und bleibt beim Standort von Hand. Gleiches gilt bei ausgeschalteter Ortung im System.
@@ -301,7 +307,7 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 - **Bildschirm:** Während der Navigation bleibt er an. Es gibt keinen Service im Hintergrund, die App zählt also nur, solange sie offen ist. Das steht in den Einstellungen und in der Frage nach den Schritten. Kommt die App nach mehr als 30 s Pause zurück, fragt sie «Bist du noch hier?».
 - **Aufzeichnung von Läufen** für die Abstimmung ist nicht gebaut. Sie käme nur in den Debug-Build.
 
-c3nav sieht Anfragen für die Ortsliste und die Prüfung von Zielen, bei eingeschalteter Ortung auch die sichtbaren Access Points. Die App erklärt das in den Einstellungen, für die WLAN-Ortung vor dem ersten Mal. Auf dem Handy darf nur Taktfahrplan die letzte Position lesen. Der Standort geht nie an c3nav, ausser als Liste der Access Points bei eingeschalteter WLAN-Ortung. Kein Tracking, kein Verlauf der Position, keine Logs mit Orten.
+c3nav sieht Anfragen für die Ortsliste und die Prüfung von Zielen, bei eingeschalteter Ortung auch die sichtbaren Access Points. Die App erklärt das in den Einstellungen, für die WLAN-Ortung vor dem ersten Mal. Auf dem Handy darf nur Taktfahrplan die letzte Position lesen. Der Standort geht nie an c3nav, ausser als Liste der Access Points bei eingeschalteter WLAN-Ortung. GitHub sieht bei der Suche nach Updates die IP-Adresse und die Version der App, das lässt sich ausschalten. Kein Tracking, kein Verlauf der Position, keine Logs mit Orten.
 
 ## Accessibility
 

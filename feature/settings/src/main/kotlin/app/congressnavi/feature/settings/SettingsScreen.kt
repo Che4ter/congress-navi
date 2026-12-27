@@ -65,9 +65,15 @@ import app.congressnavi.core.designsystem.style
 import app.congressnavi.core.model.PlaceCategory
 import java.text.DateFormat
 
-/** Everything that can be changed, on one page. */
+/** Everything that can be changed, on one page. [updates] is the section about new versions of the app. */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    appVersion: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    updates: @Composable () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val steps = rememberPermission(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -142,6 +148,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             FramedButton(stringResource(R.string.settings_data_refresh), viewModel::refresh)
+
+            updates()
 
             Section(R.string.settings_about)
             Hint(stringResource(R.string.settings_about_text, appVersion))

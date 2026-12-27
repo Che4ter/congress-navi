@@ -108,13 +108,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 
-/** The map with everything on it. */
+/** The map with everything on it. [homeNotice] comes first on the start sheet, and never while the visitor is on the way. */
 @Composable
 fun MapScreen(
     viewModel: MapViewModel,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     drawing: CoroutineDispatcher = rememberDrawingDispatcher(),
+    homeNotice: @Composable () -> Unit = {},
 ) {
     LifecycleStartEffect(viewModel) {
         viewModel.onVisible()
@@ -126,7 +127,7 @@ fun MapScreen(
         MapUiState.Loading -> Box(modifier.fillMaxSize().background(CongressTheme.colors.map.outside), Alignment.Center) {
             Barbara(Modifier.size(96.dp))
         }
-        is MapUiState.Content -> Content(content, heading, viewModel, onSettings, drawing, modifier)
+        is MapUiState.Content -> Content(content, heading, viewModel, onSettings, drawing, homeNotice, modifier)
     }
 }
 
@@ -146,6 +147,7 @@ private fun Content(
     viewModel: MapViewModel,
     onSettings: () -> Unit,
     drawing: CoroutineDispatcher,
+    homeNotice: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val camera = rememberMapCameraState()
@@ -316,6 +318,7 @@ private fun Content(
             content = content,
             viewModel = viewModel,
             onSettings = onSettings,
+            homeNotice = homeNotice,
             modifier = if (isWide) {
                 below.align(Alignment.TopStart).width(sheetWidth).fillMaxHeight().covers(Part.Sheet)
             } else {
@@ -497,6 +500,7 @@ private fun SheetArea(
     content: MapUiState.Content,
     viewModel: MapViewModel,
     onSettings: () -> Unit,
+    homeNotice: @Composable () -> Unit,
     insets: WindowInsets,
     modifier: Modifier = Modifier,
 ) {
@@ -538,7 +542,10 @@ private fun SheetArea(
         FrameDivider()
         Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(insets)) {
             when (val sheet = content.sheet) {
-                Sheet.Home -> HomeSheet(content.settings.quickCategories, viewModel::openSearch, viewModel::openCategory, onSettings)
+                Sheet.Home -> {
+                    homeNotice()
+                    HomeSheet(content.settings.quickCategories, viewModel::openSearch, viewModel::openCategory, onSettings)
+                }
                 is Sheet.Destination -> DestinationSheet(
                     destination = sheet,
                     isFavorite = sheet.place.id in content.settings.favorites,

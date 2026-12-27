@@ -6,6 +6,7 @@ import app.congressnavi.core.positioning.AndroidMotionSensors
 import app.congressnavi.core.positioning.AndroidVenue
 import app.congressnavi.core.positioning.AndroidWifi
 import app.congressnavi.core.positioning.SensorPositioning
+import app.congressnavi.core.update.AppUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,7 @@ class CongressNaviApplication : Application(), AppContainerOwner {
             positioning = SensorPositioning(AndroidMotionSensors(this)),
             venue = AndroidVenue(this),
             wifi = AndroidWifi(this),
+            updates = AppUpdates(this, applicationScope),
             version = version,
         )
     }

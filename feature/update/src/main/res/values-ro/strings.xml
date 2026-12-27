@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available">Versiune nouă %1$s disponibilă</string>
+    <string name="update_start">Actualizează</string>
+    <string name="update_later">Mai târziu</string>
+    <string name="update_cancel">Anulează</string>
+    <string name="update_retry">Încearcă din nou</string>
+    <string name="update_close">Închide</string>
+    <string name="update_needs_permission">Android lasă aplicația să își instaleze actualizarea doar dacă permiți asta în setările sistemului.</string>
+    <string name="update_open_settings">Deschide setările</string>
+    <string name="update_metered">Rețeaua ta este contorizată, iar descărcarea are %1$s.</string>
+    <string name="update_load_anyway">Descarcă oricum</string>
+    <string name="update_downloading">%1$s din %2$s descărcați</string>
+    <string name="update_verifying">Se verifică fișierul</string>
+    <string name="update_ready">Gata de instalare. Aplicația se închide, apoi o poți deschide din nou.</string>
+    <string name="update_install">Instalează</string>
+    <string name="update_confirm">Android te întreabă dacă vrei să actualizezi aplicația.</string>
+    <string name="update_continue">Continuă</string>
+    <string name="update_installing">Se instalează. Aplicația se închide imediat.</string>
+    <string name="update_failed_offline">Conexiunea s-a întrerupt. Aplicația ta funcționează ca înainte.</string>
+    <string name="update_failed_intercepted">Rețeaua aceasta nu lasă aplicația să ajungă la GitHub. Poate trebuie să te autentifici mai întâi în browser.</string>
+    <string name="update_failed_server">GitHub nu livrează fișierul acum. Încearcă mai târziu.</string>
+    <string name="update_failed_storage">Nu este destul spațiu pe telefon. Eliberează spațiu și încearcă din nou.</string>
+    <string name="update_failed_damaged">Fișierul a ajuns deteriorat și a fost șters.</string>
+    <string name="update_failed_untrusted">Fișierul nu se potrivește cu aplicația instalată și a fost șters. Aplicația ta rămâne cum este.</string>
+    <string name="update_failed_declined">Nu s-a actualizat. Aplicația ta rămâne cum este.</string>
+    <string name="update_failed_blocked">Telefonul acesta nu permite instalarea.</string>
+    <string name="update_failed_installation">Android nu a putut instala actualizarea. Aplicația ta rămâne cum este.</string>
+    <string name="update_title">Actualizări</string>
+    <string name="update_search">Caută actualizări</string>
+    <string name="update_search_hint">La deschidere, aplicația întreabă github.com care este cea mai nouă versiune, de obicei cel mult o dată pe oră și mai devreme după o eroare. GitHub vede adresa ta IP și versiunea acestei aplicații.</string>
+</resources>

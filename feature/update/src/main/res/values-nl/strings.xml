@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available">Nieuwe versie %1$s beschikbaar</string>
+    <string name="update_start">Bijwerken</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Annuleren</string>
+    <string name="update_retry">Opnieuw proberen</string>
+    <string name="update_close">Sluiten</string>
+    <string name="update_needs_permission">Android laat de app haar update pas installeren als je dat in de systeeminstellingen toestaat.</string>
+    <string name="update_open_settings">Instellingen openen</string>
+    <string name="update_metered">Je netwerk heeft een datalimiet en de download is %1$s.</string>
+    <string name="update_load_anyway">Toch downloaden</string>
+    <string name="update_downloading">%1$s van %2$s gedownload</string>
+    <string name="update_verifying">Bestand wordt gecontroleerd</string>
+    <string name="update_ready">Klaar om te installeren. De app sluit daarbij, daarna kun je haar weer openen.</string>
+    <string name="update_install">Installeren</string>
+    <string name="update_confirm">Android vraagt of je de app wilt bijwerken.</string>
+    <string name="update_continue">Doorgaan</string>
+    <string name="update_installing">Wordt geïnstalleerd. De app sluit zo meteen.</string>
+    <string name="update_failed_offline">De verbinding is verbroken. Je app werkt nog zoals voorheen.</string>
+    <string name="update_failed_intercepted">Dit netwerk laat de app niet door naar GitHub. Misschien moet je je eerst in de browser aanmelden.</string>
+    <string name="update_failed_server">GitHub levert het bestand nu niet. Probeer het later opnieuw.</string>
+    <string name="update_failed_storage">Er is te weinig ruimte op de telefoon. Maak ruimte vrij en probeer het opnieuw.</string>
+    <string name="update_failed_damaged">Het bestand kwam beschadigd aan en is verwijderd.</string>
+    <string name="update_failed_untrusted">Het bestand past niet bij de geïnstalleerde app en is verwijderd. Je app blijft zoals hij is.</string>
+    <string name="update_failed_declined">Niet bijgewerkt. Je app blijft zoals hij is.</string>
+    <string name="update_failed_blocked">Deze telefoon staat de installatie niet toe.</string>
+    <string name="update_failed_installation">Android kon de update niet installeren. Je app blijft zoals hij is.</string>
+    <string name="update_title">Updates</string>
+    <string name="update_search">Naar updates zoeken</string>
+    <string name="update_search_hint">Bij het openen vraagt de app github.com naar de nieuwste versie, normaal hoogstens één keer per uur en na een fout eerder. GitHub ziet je IP-adres en de versie van deze app.</string>
+</resources>

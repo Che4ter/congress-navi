@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available">Nouvelle version %1$s disponible</string>
+    <string name="update_start">Mettre à jour</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_cancel">Annuler</string>
+    <string name="update_retry">Réessayer</string>
+    <string name="update_close">Fermer</string>
+    <string name="update_needs_permission">Android ne laisse l’app installer sa mise à jour que si tu l’autorises dans les réglages du système.</string>
+    <string name="update_open_settings">Ouvrir les réglages</string>
+    <string name="update_metered">Ta connexion est limitée et le téléchargement fait %1$s.</string>
+    <string name="update_load_anyway">Télécharger quand même</string>
+    <string name="update_downloading">%1$s sur %2$s téléchargés</string>
+    <string name="update_verifying">Vérification du fichier</string>
+    <string name="update_ready">Prêt à installer. L’app se ferme alors, ensuite tu peux la rouvrir.</string>
+    <string name="update_install">Installer</string>
+    <string name="update_confirm">Android te demande si tu veux mettre l’app à jour.</string>
+    <string name="update_continue">Continuer</string>
+    <string name="update_installing">Installation en cours. L’app va se fermer.</string>
+    <string name="update_failed_offline">La connexion a été coupée. Ton app fonctionne comme avant.</string>
+    <string name="update_failed_intercepted">Ce réseau ne laisse pas l’app accéder à GitHub. Tu dois peut-être d’abord t’y connecter dans le navigateur.</string>
+    <string name="update_failed_server">GitHub ne fournit pas le fichier en ce moment. Réessaie plus tard.</string>
+    <string name="update_failed_storage">Il n’y a pas assez de place sur le téléphone. Libère de l’espace et réessaie.</string>
+    <string name="update_failed_damaged">Le fichier est arrivé endommagé et a été supprimé.</string>
+    <string name="update_failed_untrusted">Le fichier ne correspond pas à l’app installée et a été supprimé. Ton app reste telle quelle.</string>
+    <string name="update_failed_declined">Pas de mise à jour. Ton app reste telle quelle.</string>
+    <string name="update_failed_blocked">Ce téléphone n’autorise pas l’installation.</string>
+    <string name="update_failed_installation">Android n’a pas pu installer la mise à jour. Ton app reste telle quelle.</string>
+    <string name="update_title">Mises à jour</string>
+    <string name="update_search">Chercher des mises à jour</string>
+    <string name="update_search_hint">À l’ouverture, l’app demande à github.com la dernière version, normalement une fois par heure au plus et plus tôt après une erreur. GitHub voit ton adresse IP et la version de cette app.</string>
+</resources>

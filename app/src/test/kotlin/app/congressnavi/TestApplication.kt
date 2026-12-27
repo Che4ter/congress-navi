@@ -8,5 +8,5 @@ import app.congressnavi.core.testing.FakeWifi
 
 /** Stands in for [CongressNaviApplication], so that no test needs sensors or a network. */
 class TestApplication : Application(), AppContainerOwner {
-    override var container = AppContainer(FakeDataContainer(), FakePositioning(), FakeVenue(), FakeWifi(), "test")
+    override var container = AppContainer(FakeDataContainer(), FakePositioning(), FakeVenue(), FakeWifi(), FakeAppUpdates(), "test")
 }

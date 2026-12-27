@@ -35,7 +35,7 @@ class PositionProviderTest {
         val clock = object : Clock {
             override fun now() = now
         }
-        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, FakeVenue(), FakeWifi(), "test", clock)
+        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, FakeVenue(), FakeWifi(), FakeAppUpdates(), "test", clock)
         positioning.position.value = Position(MapPoint(250.5, 300.25, Level.Mezzanine), 6.0)
     }
 
