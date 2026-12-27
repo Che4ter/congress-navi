@@ -3,6 +3,7 @@
 ## 0.6.2 (2026-12-27)
 
 - The location button shows an animation while the app looks for you.
+- The name of a stage no longer disappears when you stand in the middle of it.
 
 ## 0.6.1 (2026-12-27)
 

@@ -51,6 +51,9 @@ internal class ShownLabels {
     var labels: List<PlacedLabel> = emptyList()
 }
 
+/** From the middle of a stage to its closest wall, in metres. */
+private const val HALF_STAGE = 20
+
 @Composable
 internal fun PlanOverlay(
     state: MapCameraState,
@@ -90,7 +93,9 @@ internal fun PlanOverlay(
             rules = overlay.rules,
             zoom = state.zoom,
             screen = size,
-            covered = covered() + changeBoxes.map { it.second } + listOfNotNull(meBox),
+            covered = covered() + changeBoxes.map { it.second },
+            me = meBox,
+            aside = (HALF_STAGE * state.camera.scale).toFloat(),
             before = shown.labels.mapTo(HashSet()) { it.place.id },
             sizes = labels,
             project = { state.project(it.point) },

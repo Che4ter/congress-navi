@@ -241,6 +241,11 @@ class MapScreenshotTest {
         composeRule.onNode(hasContentDescription("Etage", substring = true) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
+    /** The name of the hall stays readable next to the visitor. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-420dpi")
+    fun home_insideStage_dark() = capture { it.standAt(RealMap.place("distribute")) }
+
     @Test
     fun home_locating() = captureLocating()
 

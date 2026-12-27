@@ -101,7 +101,8 @@ private fun LabelRules.styleFor(kind: PlaceKind, zoom: Double): LabelStyle? {
 
 /**
  * Chooses the names for the map so that none covers another or one of the [covered] areas. Names from [before] win
- * against equals, so that they do not flicker while the map moves.
+ * against equals, so that they do not flicker while the map moves. The name of a
+ * stage moves at most [aside] pixels to make space for the visitor at [me]. Further away it would name the wrong stage.
  */
 internal fun placeLabels(
     places: List<Place>,
@@ -109,6 +110,8 @@ internal fun placeLabels(
     zoom: Double,
     screen: Size,
     covered: List<Rect>,
+    me: Rect?,
+    aside: Float,
     before: Set<Int>,
     sizes: LabelSizes,
     project: (Place) -> Offset,
@@ -129,24 +132,41 @@ internal fun placeLabels(
         if (at !in view) return@mapNotNull null
         Candidate(place, at, style, if (isSelected) -2 else if (isLandmark) -1 else place.kind.rank)
     }
-    val taken = covered.toMutableList()
+    val taken = (covered + listOfNotNull(me)).toMutableList()
     val result = mutableListOf<PlacedLabel>()
     val order = compareBy<Candidate>({ it.rank }, { it.place.id !in before }, { it.place.id })
     for (candidate in candidates.sortedWith(order)) {
-        val size = sizes.of(candidate.place, candidate.style)
-        val box = Rect(candidate.at - Offset(size.width / 2, size.height / 2), size)
-        if (candidate.style != LabelStyle.Selected && taken.any(box::overlaps)) continue
+        var style = candidate.style
+        var box = boxAt(candidate.at, sizes.of(candidate.place, style))
+        if (candidate.place.kind == PlaceKind.Stage && style != LabelStyle.Selected && me != null && box.overlaps(me)) {
+            // The visitor already marks the spot, so the name alone is enough.
+            style = LabelStyle.Text
+            val name = boxAt(candidate.at, sizes.of(candidate.place, style))
+            box = (listOf(name) + name.nextTo(me)).firstOrNull { (it.center - candidate.at).getDistance() <= aside && taken.none(it::overlaps) } ?: continue
+        } else if (style != LabelStyle.Selected && taken.any(box::overlaps)) {
+            continue
+        }
         taken += box
         result += PlacedLabel(
             place = candidate.place,
             box = box,
-            style = candidate.style,
+            style = style,
             isFaint = rules.navigating && candidate.rank > PlaceKind.Building.rank,
         )
         if (result.size == MOST_LABELS) break
     }
     return result
 }
+
+private fun boxAt(middle: Offset, size: Size) = Rect(middle - Offset(size.width / 2, size.height / 2), size)
+
+/** This box moved to the four sides of [other], the shortest way first. */
+private fun Rect.nextTo(other: Rect): List<Rect> = listOf(
+    Offset(other.right - left, 0f),
+    Offset(other.left - right, 0f),
+    Offset(0f, other.bottom - top),
+    Offset(0f, other.top - bottom),
+).sortedBy { it.getDistanceSquared() }.map(::translate)
 
 /** The place under a finger. A visible name counts first, then the closest place within [reach] pixels. */
 internal fun placeAt(

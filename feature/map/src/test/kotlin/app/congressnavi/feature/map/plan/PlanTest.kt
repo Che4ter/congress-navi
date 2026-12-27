@@ -72,14 +72,16 @@ class PlanTest {
     private val crowd = List(200) { place(it + 1, "Place $it", PlaceKind.Assembly, 100.0 + it % 20 * 2, 400.0 + it / 20 * 2) } +
         place(300, "Bar", PlaceKind.Bar, 120.0, 410.0) + place(301, "Upstairs", PlaceKind.Bar, 122.0, 412.0, Level.First)
 
-    private fun labels(rules: LabelRules, zoom: Double = 10.0, covered: List<Rect> = emptyList(), before: Set<Int> = emptySet(), places: List<Place> = crowd) = placeLabels(
+    private fun labels(rules: LabelRules, zoom: Double = 10.0, covered: List<Rect> = emptyList(), before: Set<Int> = emptySet(), places: List<Place> = crowd, me: Rect? = null) = placeLabels(
         places = places,
         rules = rules,
         zoom = zoom,
         screen = Size(1000f, 1000f),
         covered = covered,
+        me = me,
+        aside = (20 * zoom).toFloat(),
         before = before,
-        sizes = { _, _ -> Size(60f, 20f) },
+        sizes = { _, style -> if (style == LabelStyle.Text) Size(60f, 20f) else Size(60f, 50f) },
         project = { Offset(((it.point.x - 100) * zoom).toFloat(), ((it.point.y - 400) * zoom).toFloat()) },
     )
 
@@ -106,6 +108,26 @@ class PlanTest {
     @Test
     fun placeLabels_wholeHall_hasNoAssemblies() {
         assertTrue(labels(LabelRules(Level.Ground, allNames = true), zoom = 3.0).none { it.place.kind == PlaceKind.Assembly })
+    }
+
+    /** Somebody in the middle of a hall still wants to read which one it is. */
+    @Test
+    fun placeLabels_visitorInTheMiddleOfAStage_nameMovesAside() {
+        val stage = place(1, "Stage", PlaceKind.Stage, 140.0, 440.0)
+        val bar = place(2, "Bar", PlaceKind.Bar, 180.0, 440.0)
+        val at = Offset(400f, 400f)
+        val me = Rect(at + Offset(-20f, 0f), 26f)
+        val label = labels(LabelRules(Level.Ground), places = listOf(stage), me = me).single()
+        assertTrue(!label.box.overlaps(me))
+        assertTrue((label.box.center - at).getDistance() < 60)
+        assertEquals(LabelStyle.Text, label.style)
+        // Seen from far away the name would end up on the next stage.
+        val far = Rect(Offset(40f, 40f), 26f)
+        assertTrue(labels(LabelRules(Level.Ground), zoom = 1.0, places = listOf(stage), me = far).isEmpty())
+        // Small places are exactly where their name is, so that one would be wrong elsewhere.
+        assertTrue(labels(LabelRules(Level.Ground), places = listOf(bar), me = Rect(Offset(800f, 400f), 26f)).isEmpty())
+        // Without space next to the visitor there is no name.
+        assertTrue(labels(LabelRules(Level.Ground), places = listOf(stage), me = me, covered = listOf(Rect(at, 150f))).isEmpty())
     }
 
     @Test
