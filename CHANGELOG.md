@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-27)
 
 - The app looks for updates every 15 minutes at most when you open it. “Search now” in the settings looks right away.
 - Hold any spot on the map to open it. The star saves it to your favorites, as it does for places.
