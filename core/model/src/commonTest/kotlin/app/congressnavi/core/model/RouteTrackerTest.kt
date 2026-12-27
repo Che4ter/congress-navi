@@ -147,6 +147,32 @@ class RouteTrackerTest {
         assertEquals(Decision.Reroute, tracker.update(away, 6.0, 34_000).decision)
     }
 
+    /** The way said to go on behind the stairs, although the visitor was 30 metres away from them. */
+    @Test
+    fun tracker_otherStairsBeforeTheOnesOnTheWay_needsANewWay() {
+        val points = listOf(point(0.0, 0.0), point(40.0, 0.0), point(55.0, 0.0, Level.First), point(100.0, 0.0, Level.First))
+        val steps = listOf(
+            RouteStep.Walk(0, 1, 40.0),
+            RouteStep.Change(1, 2, 15.0, LinkKind.Stairs, Level.Ground, Level.First),
+            RouteStep.Walk(2, 3, 45.0),
+        )
+        val tracker = RouteTracker(Route(points, steps), 0)
+        tracker.update(point(10.0, 0.0), 8.0, 20_000)
+        val away = point(10.0, 0.0, Level.First)
+        val progress = tracker.update(away, 8.0, 21_000)
+        assertEquals(0, progress.step)
+        assertEquals(away, progress.shown)
+        assertEquals(Decision.Reroute, progress.decision)
+    }
+
+    @Test
+    fun tracker_alreadyWalkedOnBehindTheStairs_keepsTheRoute() {
+        val tracker = onLongStairs()
+        val progress = tracker.update(point(44.0, 2.0, Level.First), 5.0, 40_000)
+        assertEquals(2, progress.step)
+        assertEquals(Decision.Keep, progress.decision)
+    }
+
     @Test
     fun tracker_elevatorStopsInBetween_keepsTheRoute() {
         val tracker = onLongStairs(LinkKind.Elevator, Level.Third)

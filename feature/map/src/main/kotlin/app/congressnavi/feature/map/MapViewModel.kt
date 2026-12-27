@@ -11,6 +11,7 @@ import app.congressnavi.core.data.addRecent
 import app.congressnavi.core.data.removeFavorite
 import app.congressnavi.core.data.saveFavorite
 import app.congressnavi.core.data.toggleFavorite
+import app.congressnavi.core.model.AFTER_STAIRS_METRES
 import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.Decision
 import app.congressnavi.core.model.Guidance
@@ -804,7 +805,7 @@ class MapViewModel(
             if (progress.decision == Decision.Reroute) return reroute(sheet, guidance, position)
         }
         showProgress(sheet, guidance, position)
-        guidance.leftChangeAt?.let { place(Position(it, AFTER_CHANGE_METRES)) }
+        guidance.leftChangeAt?.let { place(Position(it, AFTER_STAIRS_METRES)) }
     }
 
     private fun showProgress(sheet: Sheet.Navigation, guidance: Guidance, position: Position) {

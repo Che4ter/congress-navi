@@ -854,6 +854,18 @@ class MapViewModelTest {
         assertEquals(Level.First, viewModel.content.level)
     }
 
+    /** The floor already changes halfway, so nobody may be taken for further than the end of the stairs. */
+    @Test
+    fun change_positionAlreadyAtItsEnd_staysThere() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        val route = viewModel.navigation.route.route
+        val change = route.steps.first { it is RouteStep.Change } as RouteStep.Change
+        standAt(route.points[change.first])
+        standAt(route.points[change.last], accuracy = 9.0)
+        assertEquals(Position(route.points[change.last], 9.0), positioning.position.value)
+        assertTrue(route.steps[viewModel.navigation.on.step] is RouteStep.Walk)
+    }
+
     /** Somebody took the escalator next to the stairs, and the app moved them to the end of the stairs. */
     @Test
     fun change_overOtherStairs_staysWhereTheSensorsAre() = runTest(main) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- On stairs and escalators your position waits at their end until you get there. Before it was already some metres ahead.
+- On stairs up to level 1 the app shows level 1 from halfway on. Before it showed the mezzanine until you were up.
+- If you take stairs that are not on the way, the app finds a new way at once. Before the instruction could already go on behind the right ones.
+
 ## 0.13.1 (2026-12-27)
 
 - The map has two more escalators that c3nav does not use, up in Hall B2 and down in Hall A4.

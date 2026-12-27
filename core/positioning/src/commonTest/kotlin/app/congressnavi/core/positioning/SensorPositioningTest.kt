@@ -5,6 +5,7 @@ import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.LinkKind
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.Position
+import app.congressnavi.core.model.VAGUE_METRES
 import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.planBearingOf
 import app.congressnavi.core.model.turnDegrees
@@ -403,6 +404,36 @@ class SensorPositioningTest {
         assertEquals(0.0, assertNotNull(positioning.position.value).point.planDistanceTo(MapPoint(40.0, 50.0, Level.First)), 2.0)
     }
 
+    /** Hardly any stairs have a door to the mezzanine, but the app showed it on the second half of the way up. */
+    @Test
+    fun pressure_halfwayUpStairs_showsTheFloorAtTheirEnd() {
+        val stairs = listOf(FloorLink(LinkKind.Stairs, MapPoint(22.0, 50.0, Level.Ground), MapPoint(40.0, 50.0, Level.First), 20.0))
+        positioning.start(grid, stairs)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        height(12) { it * 0.35 }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+    }
+
+    /** The air pressure needs some seconds to be steady. Only the steps from then on lead away from the stairs. */
+    @Test
+    fun steps_whileTheHeightSettles_leadAwayFromTheStairs() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        fun walk(seconds: Int, metres: (Double) -> Double) = repeat(seconds) { second ->
+            height(1) { metres(second + it) }
+            report(turn(36.92 + 90))
+            report(compass(36.92 + 90))
+            repeat(2) { report(Measurement.Step(sensors.time)) }
+        }
+        walk(20) { it * 0.35 }
+        val end = assertNotNull(positioning.position.value).point
+        assertEquals(0.0, end.planDistanceTo(links.first().to), 2.0)
+        walk(8) { 7.0 }
+        assertEquals(40 + 16 * 0.7, assertNotNull(positioning.position.value).point.x, 3.0)
+    }
+
     /** A real escalator got slow at half its height, and the app took that for the floor in between. */
     @Test
     fun pressure_escalatorPausesInBetween_isNoFloor() {
@@ -452,7 +483,7 @@ class SensorPositioningTest {
         positioning.setPosition(Position(MapPoint(90.0, 90.0, Level.Ground), 3.0))
         height(15) { 0.0 }
         height(20) { 3.0 }
-        assertTrue(assertNotNull(positioning.position.value).accuracy > 25)
+        assertTrue(assertNotNull(positioning.position.value).accuracy > VAGUE_METRES)
     }
 
     @Test

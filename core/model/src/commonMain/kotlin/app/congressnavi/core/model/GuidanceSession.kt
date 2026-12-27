@@ -12,8 +12,8 @@ public data class Guidance(
     val secondsLeft: Double,
     val arrival: Instant,
     /**
-     * The visitor passed stairs or an elevator without pressing a button, so the position has to jump there. Null if they
-     * took other ones than those on the way.
+     * The visitor passed stairs or an elevator without pressing a button, so the position has to jump there. If several
+     * stairs are close, the way tells best which ones they took.
      */
     val leftChangeAt: MapPoint? = null,
     /** The visitor just turned to the right direction. */
@@ -58,7 +58,7 @@ public class GuidanceSession(
             secondsLeft = secondsLeft,
             arrival = steadyArrival(now + secondsLeft.seconds),
             leftChangeAt = route.steps.subList(stepBefore, maxOf(stepBefore, progress.step)).filterIsInstance<RouteStep.Change>().lastOrNull()
-                ?.takeIf { tracker.isAlong(it, position) }?.let(tracker::pointBehind),
+                ?.let { tracker.endOf(it, position) },
             isAligned = turnBefore != null && facesAhead(progress, heading) && progress.decision == Decision.Keep,
         )
     }
