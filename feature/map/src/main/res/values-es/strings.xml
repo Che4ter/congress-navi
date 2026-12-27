@@ -88,6 +88,7 @@
     <string name="map_zoom_in">Acercar</string>
     <string name="map_zoom_out">Alejar</string>
     <string name="map_center">Centrar en mí</string>
+    <string name="map_set_position">Indicar mi posición</string>
     <string name="map_straighten">Enderezar el plano</string>
     <string name="map_turn_along">Girar el plano conmigo</string>
     <string name="map_fix">Fijar el plano</string>

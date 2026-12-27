@@ -88,6 +88,7 @@
     <string name="map_zoom_in">Ingrandisci</string>
     <string name="map_zoom_out">Rimpicciolisci</string>
     <string name="map_center">Centra su di me</string>
+    <string name="map_set_position">Imposta la posizione</string>
     <string name="map_straighten">Raddrizza la mappa</string>
     <string name="map_turn_along">Gira la mappa con me</string>
     <string name="map_fix">Blocca la mappa</string>

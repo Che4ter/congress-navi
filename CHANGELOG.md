@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-12-27)
+
+- The location button is back and always there. It shows your position, or asks where you are.
+- The location button asks for the approximate location, to tell you if you are not at the congress.
+- The start screen has a button for the settings.
+- Stages and session areas show up earlier on the map, names of assemblies only when you zoom in.
+
 ## 0.5.0 (2026-12-27)
 
 - New signing key. Uninstall the old version first, favourites and settings are lost.

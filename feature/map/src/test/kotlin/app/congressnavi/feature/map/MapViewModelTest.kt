@@ -156,6 +156,40 @@ class MapViewModelTest {
         assertEquals(Way.NeedsStart, viewModel.destination.way)
     }
 
+    @Test
+    fun locate_withoutPosition_asksForItAndSaysThatTheVisitorIsAway() = runTest(main) {
+        val viewModel = viewModel()
+        viewModel.onVisible()
+        runCurrent()
+        // Allowed just now.
+        venue.away = true
+        viewModel.locate()
+        runCurrent()
+        assertEquals(true, viewModel.content.search?.forPosition)
+        assertEquals(Event.Kind.NotHere, viewModel.content.event?.kind)
+    }
+
+    @Test
+    fun locate_withPositionButAway_forgetsThePosition() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        venue.away = true
+        viewModel.locate()
+        runCurrent()
+        assertNull(viewModel.content.position)
+        assertEquals(Event.Kind.Away, viewModel.content.event?.kind)
+    }
+
+    @Test
+    fun locate_withPosition_asksNothing() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.locate()
+        runCurrent()
+        assertNull(viewModel.content.search)
+        assertNotNull(viewModel.content.position)
+    }
+
     /** Somebody at home may still want to know how far it is from the stage to the bar. */
     @Test
     fun venue_awayButChosenAgain_keepsThePosition() = runTest(main) {

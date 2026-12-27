@@ -161,6 +161,17 @@ private fun Content(
     val turns = turnsAlong && hasCompass
     val shown = remember { ShownLabels() }
     var picksLevel by rememberSaveable { mutableStateOf(false) }
+    val onLocate = {
+        content.position?.let { position ->
+            isMoved = false
+            viewModel.showLevel(position.point.level)
+            if (navigation == null) camera.animateTo(camera.at(position.point, maxOf(camera.zoom, 6.0)))
+        }
+        viewModel.locate()
+    }
+    val activity = LocalActivity.current
+    // The answer does not matter here, without the permission the app just asks the visitor.
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onLocate() }
 
     // Whatever the visitor looked at before, the way begins with them in the middle.
     LaunchedEffect(navigation != null) { if (navigation != null) isMoved = false }
@@ -282,12 +293,11 @@ private fun Content(
             onNames = viewModel::toggleNames,
             onZoom = onZoom,
             onTurn = { if (navigation != null) viewModel.setTurnsAlong(!turnsAlong) else camera.animateTo(camera.camera.copy(up = 0.0)) },
-            onCenter = {
-                isMoved = false
-                content.position?.let { position ->
-                    viewModel.showLevel(position.point.level)
-                    if (navigation == null) camera.animateTo(camera.at(position.point, maxOf(camera.zoom, 6.0)))
-                }
+            onLocate = {
+                // Whoever said no once is not asked again here, but may allow it in the settings.
+                val asks = navigation == null && context.checkSelfPermission(LOCATION_PERMISSION) != PackageManager.PERMISSION_GRANTED &&
+                    activity?.shouldShowRequestPermissionRationale(LOCATION_PERMISSION) != true
+                if (asks) askLocation.launch(LOCATION_PERMISSION) else onLocate()
             },
             modifier = below
                 .align(Alignment.BottomEnd)
@@ -541,6 +551,8 @@ private fun SheetArea(
     }
 }
 
+/** Only says whether the visitor is at the congress at all. */
+private const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
 private const val STEP_PERMISSION = Manifest.permission.ACTIVITY_RECOGNITION
 
 /** A link to c3nav, because everybody can open it. */

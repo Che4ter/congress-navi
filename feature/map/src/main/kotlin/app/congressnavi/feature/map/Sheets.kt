@@ -58,18 +58,22 @@ private val SheetPadding = 14.dp
 @Composable
 internal fun HomeSheet(quick: List<PlaceCategory>, onSearch: () -> Unit, onCategory: (PlaceCategory) -> Unit, onSettings: () -> Unit) {
     Column(Modifier.padding(SheetPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .framed(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(role = Role.Button, onClick = onSearch)
-                .defaultMinSize(minHeight = 58.dp)
-                .padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(CongressIcons.Search), null, Modifier.size(26.dp))
-            Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.headlineSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .framed(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(role = Role.Button, onClick = onSearch)
+                    .defaultMinSize(minHeight = 58.dp)
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(CongressIcons.Search), null, Modifier.size(26.dp))
+                Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.headlineSmall)
+            }
+            // Nobody finds the long press on the buttons below.
+            PlainIconButton(CongressIcons.Settings, stringResource(DesignR.string.common_settings), onSettings)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (category in quick) CategoryButton(category, { onCategory(category) }, onSettings, Modifier.weight(1f))

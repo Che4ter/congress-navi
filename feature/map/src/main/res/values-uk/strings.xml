@@ -88,6 +88,7 @@
     <string name="map_zoom_in">Наблизити</string>
     <string name="map_zoom_out">Віддалити</string>
     <string name="map_center">Показати мене</string>
+    <string name="map_set_position">Вказати місцеположення</string>
     <string name="map_straighten">Вирівняти карту</string>
     <string name="map_turn_along">Повертати карту зі мною</string>
     <string name="map_fix">Не повертати карту</string>

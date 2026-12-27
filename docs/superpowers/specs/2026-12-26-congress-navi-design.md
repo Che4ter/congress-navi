@@ -47,17 +47,18 @@ Der Ablauf bestimmt, was du tun musst. Alles Weitere ist nur Anzeige oder steckt
 
 | Schritt | Inhalt |
 |---|---|
-| Start | Standortbox mit Genauigkeit und «Stimmt nicht», Suchfeld «Wohin?», vier Knöpfe für Kategorien |
+| Start | Standortbox mit Genauigkeit und «Stimmt nicht», Suchfeld «Wohin?», Zahnrad für die Einstellungen, vier Knöpfe für Kategorien |
 | Suche | Favoriten, Zuletzt, übrige Kategorien, Einstellungen |
 | Ziel | Titelbalken mit Stern, Gehzeit, Weg als Linie mit allen Etagenwechseln, «Los», «Ohne Treppen» |
 | Unterwegs | gelbe Box mit Richtungspfeil, Distanz, sichtbarem Ort und der nächsten Anweisung, Karte in Blickrichtung, Restzeit, «Beenden». Ein Tipp auf die Box zeigt alle Schritte und «Ich bin woanders», danach rechnet die App den Weg neu. |
 
 - **Kategorie antippen:** Bei austauschbaren Zielen wie WC, Essen und Bar nimmt die App den nächsten Ort und zeigt gleich den Weg. Säle und Sessions öffnen eine Liste.
-- **Vier Knöpfe konfigurierbar:** Standard sind WC, Essen, Bar und Säle. Ein langer Druck auf einen Knopf oder die Einstellungen öffnen die Auswahl. Es sind immer genau vier verschiedene. Gespeichert wird die Reihenfolge der Kategorie-Keys in DataStore, unbekannte Keys fallen auf den Standard zurück. 
+- **Vier Knöpfe konfigurierbar:** Standard sind WC, Essen, Bar und Säle. Ein langer Druck auf einen Knopf oder die Einstellungen öffnen die Auswahl. Es sind immer genau vier verschiedene. Gespeichert wird die Reihenfolge der Kategorie-Keys in DataStore, unbekannte Keys fallen auf den Standard zurück.
+- **Zahnrad:** steht seit dem 27.12. neben «Wohin?», weil niemand den langen Druck errät.
 - **Etagenwähler:** ein einzelner Knopf, der beim Antippen aufklappt. Offen markiert er die Etagen der Route und die eigene.
-- «Auf mich zentrieren» erscheint erst, wenn die Karte verschoben ist. Der Knopf zeigt Barbara und kein Fadenkreuz, weil die App nicht von selbst ortet.
-- **Beschriftung:** Am Start stehen nur Hallen, Säle und Bars auf der Karte, unterwegs nur Hallen, das Ziel und der sichtbare Ort voraus.
-- **Knopf «Namen»:** blendet alle Assemblies, Habitate und Projekte ein. Namen überlappen nie. Weit weg erscheinen die wichtigsten, beim Reinzoomen kommen die übrigen dazu. Der Knopf merkt sich den Zustand und gilt auch unterwegs, dort sind die zusätzlichen Namen blasser als Ziel und Wegpunkt.
+- **Standortknopf:** ein Fadenkreuz, das immer da ist. Mit Standort zentriert es die Karte, ohne fragt es «Wo bist du?». Beim ersten Tippen fragt Android nach dem ungefähren Standort, damit die App merkt, wenn du nicht vor Ort bist. Nach einem Nein fragt der Knopf nicht mehr. Unterwegs folgt die Karte von selbst, dort erscheint es erst, wenn sie verschoben ist. So entschieden am 27.12., weil der Knopf mit Barbara nur manchmal da war und so nicht zu finden war.
+- **Beschriftung:** Am Start stehen nur Säle, Hallen, Sessions und Bars auf der Karte, bei zu wenig Platz in dieser Reihenfolge, unterwegs nur Hallen, das Ziel und der sichtbare Ort voraus.
+- **Knopf «Namen»:** blendet alle Assemblies, Habitate und Projekte ein. Namen überlappen nie. Sie erscheinen erst, wenn etwa eine halbe Halle auf dem Screen ist (4.5 dp pro Meter), vorher hätten nur ein paar zufällige Platz. Beim Reinzoomen kommen weitere dazu. Der Knopf merkt sich den Zustand und gilt auch unterwegs, dort sind die zusätzlichen Namen blasser als Ziel und Wegpunkt.
 - **Auswahl auf der Karte:** Ein Tipp auf einen Namen oder auf eine Fläche öffnet die Zielkarte des nächsten Orts im Umkreis von 24 dp. Liegt dort nichts, schliesst der Tipp eine offene Karte.
 - Querformat: Sheet links, Karte rechts.
 - **Zoomen mit einem Finger:** Doppeltipp halten und ziehen, dazu Mausrad, Tasten + und - und auf Wunsch zwei Knöpfe auf der Karte.
@@ -142,7 +143,7 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 |---|---|
 | Korrektur von Hand | «Stimmt nicht» zeigt die nächsten Orte. Ein Tipp setzt die Position. Funktioniert ohne Netz und ohne WLAN-Ortung. «Ich bin nicht vor Ort» löscht sie. |
 | Vergessen | War die App länger als 15 Minuten nicht offen, gilt die Position nicht mehr. Unterwegs fragt sie stattdessen nach. |
-| Nicht vor Ort | Wer es in den Einstellungen erlaubt, dessen Handy prüft beim Öffnen mit dem ungefähren Standort, ob es am Kongress ist. Ist es auch mit der angegebenen Ungenauigkeit weiter als 600 m von der Mitte des Plans weg, vergisst die App die Position und sagt es. Wer danach trotzdem einen Ort wählt, etwa um zuhause zu planen, behält ihn. Unterwegs prüft sie nicht. Zum Führen taugt dieser Standort nicht. |
+| Nicht vor Ort | Wer es erlaubt, dessen Handy prüft beim Öffnen und beim Tippen auf den Standortknopf mit dem ungefähren Standort, ob es am Kongress ist. Ist es auch mit der angegebenen Ungenauigkeit weiter als 600 m von der Mitte des Plans weg, vergisst die App die Position und sagt es. Wer danach trotzdem einen Ort wählt, etwa um zuhause zu planen, behält ihn. Unterwegs prüft sie nicht. Zum Führen taugt dieser Standort nicht. |
 | Schritte und Richtung | Schrittdetektor, bis 2 s verzögert. Der Filter kennt die Route nicht, siehe «Falsch gelaufen». |
 | Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat. Ein Etagenwechsel zählt erst, wenn die Höhe 2 s ruhig bleibt, weil die Sensoren um einige Dezimeter zittern. Solange sie sich ändert, bewegt sich der Standort nicht waagrecht. |
 | WLAN-Scan (nicht gebaut) | absoluter Fix über `POST /positioning/locate/`. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. |
@@ -284,7 +285,7 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 | `INTERNET` | 0.1 | nie, normale Berechtigung | |
 | `ACTIVITY_RECOGNITION` | 0.2 | beim ersten «Los» | «Weiter» von Hand |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | mit WLAN | nie, normale Berechtigungen | |
-| `ACCESS_COARSE_LOCATION` | 0.5 | beim Tippen auf «Standort erlauben» in den Einstellungen | keine Prüfung, ob du vor Ort bist |
+| `ACCESS_COARSE_LOCATION` | 0.5 | beim ersten Tippen auf den Standortknopf oder auf «Standort erlauben» in den Einstellungen | keine Prüfung, ob du vor Ort bist |
 | `ACCESS_FINE_LOCATION` | mit WLAN | beim Einschalten der WLAN-Ortung | Standort von Hand |
 | `NEARBY_WIFI_DEVICES` | mit WLAN | zusammen mit dem Standort, nur für RTT | keine Distanzmessung |
 
