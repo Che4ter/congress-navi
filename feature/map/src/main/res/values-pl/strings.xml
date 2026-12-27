@@ -50,6 +50,10 @@
     <string name="place_unstar">Usuń z ulubionych</string>
     <string name="place_rename">Zmień nazwę</string>
     <string name="place_share">Udostępnij miejsce</string>
+    <string name="place_program">Program</string>
+    <string name="program_missing_title">Brak Taktfahrplan</string>
+    <string name="program_missing_text">Co się tu dzieje, pokazuje aplikacja Taktfahrplan. Jest darmowa i bez reklam, tak jak ta.</string>
+    <string name="program_missing_yes">Pobierz</string>
     <string name="place_arrival">na miejscu o %1$s</string>
     <string name="place_from">Start: %1$s</string>
     <string name="place_checking">Chwila …</string>
@@ -120,7 +124,7 @@
     <string name="direction_left">W lewo</string>
     <string name="direction_right">W prawo</string>
     <string name="direction_behind">Za tobą</string>
-    <string name="navigation_no_compass">Brak kompasu. Strzałka pasuje do planu, a nie do kierunku, w którym patrzysz.</string>
+    <string name="navigation_no_compass">Bez kompasu, pasuje do planu</string>
     <string name="level_on_way">na twojej drodze</string>
     <string name="level_you">tu jesteś</string>
     <string name="search_count">Wyniki: %1$d</string>

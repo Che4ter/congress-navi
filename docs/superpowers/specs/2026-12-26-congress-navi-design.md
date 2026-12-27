@@ -53,7 +53,7 @@ Der Ablauf bestimmt, was du tun musst. Alles Weitere ist nur Anzeige oder steckt
 | Ziel | Titelbalken mit Stern, Gehzeit, Weg als Linie mit allen Etagenwechseln, «Los», «Ohne Treppen» |
 | Unterwegs | gelbe Box mit Richtungspfeil, Distanz, sichtbarem Ort und der nächsten Anweisung, Karte in Blickrichtung, Restzeit, «Beenden». Ein Tipp auf die Box zeigt alle Schritte und «Ich bin woanders», danach rechnet die App den Weg neu. |
 
-- **Kategorie antippen:** Bei austauschbaren Zielen wie WC, Essen und Bar nimmt die App den nächsten Ort und zeigt gleich den Weg. Säle und Sessions öffnen eine Liste.
+- **Kategorie antippen:** Bei austauschbaren Zielen wie WC, Essen und Bar nimmt die App den nächsten Ort und zeigt gleich den Weg. Kennt sie den Standort nicht genau genug, zeigt sie die Liste. Säle und Sessions öffnen eine Liste.
 - **Vier Knöpfe konfigurierbar:** Standard sind WC, Essen, Bar und Säle. Ein langer Druck auf einen Knopf oder die Einstellungen öffnen die Auswahl. Es sind immer genau vier verschiedene. Gespeichert wird die Reihenfolge der Kategorie-Keys in DataStore, unbekannte Keys fallen auf den Standard zurück.
 - **Zahnrad:** steht seit dem 27.12. neben «Wohin?», weil niemand den langen Druck errät.
 - **Etagenwähler:** ein einzelner Knopf, der beim Antippen aufklappt. Offen markiert er die Etagen der Route und die eigene.
@@ -102,7 +102,7 @@ Geprüft am 26.12. mit einem Gast-Key gegen `40c3.c3nav.de`.
 
 - **Suche:** läuft lokal über Titel in beiden Sprachen, Slug, Zusatzbegriffe und Planquadrat. Rangfolge ist ganzes Wort im Titel, Kategorie, Wortanfang, Rest, bei Gleichstand die Gehzeit.
 - **Etappen:** Aufeinanderfolgende Punkte ohne neue Anweisung gehören zusammen. Ein Etagenwechsel ist immer eine eigene Etappe.
-- **Nächster Ort einer Kategorie:** braucht einen Startpunkt. Ohne Ortung fragt die App einmal «Wo bist du?» und merkt sich die Antwort für 15 Minuten.
+- **Nächster Ort einer Kategorie:** braucht einen Startpunkt. Ohne genauen Standort kommt die Liste, geordnet nach Luftlinie, und erst die Karte des gewählten Orts fragt «Wo bist du?».
 - **Zeiten:** Gehzeiten rechnet die App selber, siehe «Gehzeit und Ankunft».
 - **Texte:** Ortsnamen in der App-Sprache aus dem Feld `titles` von c3nav, Rückfall auf die andere Sprache. Anweisungen kommen aus den String-Ressourcen der App.
 
@@ -288,7 +288,7 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 - Lesen darf nur, wer die Permission `app.congressnavi.permission.READ_POSITION` hat. Sie ist `signature|knownSigner` und kennt nur das Zertifikat von Taktfahrplan.
 - Keine Zeile gibt es ohne Position oder wenn sie älter als 15 Minuten ist. Ohne Schritte zählt das Alter ab dem letzten Tipp. Lesen startet keine Sensoren, und nach einem Neustart des Prozesses ist die Position weg, weil sie nie auf der Disk liegt.
 - Taktfahrplan springt von einem Event direkt zum Ziel, über das eigene Schema aus «Ziele aus anderen Apps».
-- Die Änderung dort ist ein eigener Schritt in jenem Repo.
+- Congress Navi öffnet bei Sälen und Session-Räumen das Programm mit `taktfahrplan://room/<slug>` und `setPackage(...)`. Fehlt die App, bietet ein Dialog sie an. Die Abmachung steht in jenem Repo in `docs/congress-navi.md`.
 
 ## Berechtigungen und Privacy
 

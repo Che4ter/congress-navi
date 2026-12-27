@@ -50,6 +50,10 @@
     <string name="place_unstar">Verwijderen uit favorieten</string>
     <string name="place_rename">Naam wijzigen</string>
     <string name="place_share">Plek delen</string>
+    <string name="place_program">Programma</string>
+    <string name="program_missing_title">Taktfahrplan ontbreekt</string>
+    <string name="program_missing_text">De app Taktfahrplan laat zien wat hier te doen is. Gratis en zonder reclame, net als deze.</string>
+    <string name="program_missing_yes">Ophalen</string>
     <string name="place_arrival">aankomst %1$s</string>
     <string name="place_from">Vanaf %1$s</string>
     <string name="place_checking">Een moment …</string>
@@ -120,7 +124,7 @@
     <string name="direction_left">Naar links</string>
     <string name="direction_right">Naar rechts</string>
     <string name="direction_behind">Achter je</string>
-    <string name="navigation_no_compass">Geen kompas. De pijl past bij de kaart, niet bij je kijkrichting.</string>
+    <string name="navigation_no_compass">Zonder kompas, volgt de kaart</string>
     <string name="level_on_way">op je weg</string>
     <string name="level_you">je bent hier</string>
     <string name="search_count">Resultaten: %1$d</string>

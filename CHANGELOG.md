@@ -7,6 +7,11 @@
 - Searching for a hall shows the hall before the spots that you saved in it.
 - In landscape the map has the whole height. The instruction moved to the column on the left.
 - A place asks “Where are you?” if the app does not know. Now it can also find you from there, and then shows the way.
+- The instruction on the way is smaller and leaves more of the map visible.
+- The direction works on phones without a ready-made compass sensor, such as the Pixel 10 Pro. The app now works it out from the magnetic field itself.
+- Walls on the upper floors are thin and straight.
+- A category always shows its places. Before, the app asked where you are if it was not sure.
+- Halls and session rooms have a button that opens their schedule in Taktfahrplan.
 
 ## 0.9.0 (2026-12-27)
 

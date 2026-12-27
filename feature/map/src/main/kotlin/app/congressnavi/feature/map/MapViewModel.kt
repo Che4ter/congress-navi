@@ -268,9 +268,9 @@ class MapViewModel(
     fun choose(place: Place) {
         val search = content?.search
         if (search?.forPosition == true) {
-            standAt(place, search.back, search.thenCategory)
+            standAt(place, search.back)
         } else {
-            open(place)
+            open(place, needsStepFree = search?.category == PlaceCategory.AccessibleWc)
         }
     }
 
@@ -281,22 +281,21 @@ class MapViewModel(
         spotOf(point.slug)?.let { choose(now.spot(it)) }
     }
 
-    private fun open(place: Place) {
+    private fun open(place: Place, needsStepFree: Boolean = false) {
         val now = content ?: return
         if (now.sheet is Sheet.Navigation) return
         if (!place.isSpot) viewModelScope.launch { data.settings.addRecent(place.id) }
-        show(Sheet.Destination(place, stepFree = now.settings.stepFree))
+        show(Sheet.Destination(place, stepFree = now.settings.stepFree || needsStepFree))
     }
 
     private val Sheet.Destination.isClosed: Boolean get() = closed.isClosed(place.id, stepFree)
 
-    /** Leads to the closest place of a kind, or lists all if the visitor surely wants a certain one. */
+    /** Leads to the closest place of a kind, or lists all if the visitor surely wants a certain one or nobody knows which is close. */
     fun openCategory(category: PlaceCategory) {
         val now = content ?: return
         if (!category.interchangeable) return listCategory(category)
         val stepFree = now.settings.stepFree || category == PlaceCategory.AccessibleWc
-        val point = knownPosition()?.point
-            ?: return change { copy(search = Search(forPosition = true, thenCategory = category)) }
+        val point = knownPosition()?.point ?: return listCategory(category)
         routing?.cancel()
         routing = viewModelScope.launch {
             val nearest = reachFrom(point, stepFree)?.let { nearestOf(category, now.places, closed.refused(stepFree), stepFree, it) }
@@ -308,8 +307,14 @@ class MapViewModel(
     fun listCategory(category: PlaceCategory) {
         val now = content ?: return
         val places = now.places.filter { it.kind in category.kinds }
-            .sortedWith(compareBy({ now.seconds[it.id] ?: Double.MAX_VALUE }, { it.name.de }))
+            .sortedWith(compareBy({ now.seconds[it.id] ?: Double.MAX_VALUE }, { now.roughMetresTo(it) }, { it.name.de }))
         change { copy(search = Search(category = category, results = places)) }
+    }
+
+    /** Without ways, for a position that is too vague for them. A change of floor counts like a long walk. */
+    private fun MapUiState.Content.roughMetresTo(place: Place): Double {
+        val here = position?.point ?: return 0.0
+        return here.planDistanceTo(place.point) + if (here.level == place.point.level) 0.0 else OTHER_FLOOR_METRES
     }
 
     // The card of a place
@@ -613,7 +618,7 @@ class MapViewModel(
     /** The visitor stands next to [place]. */
     fun standAt(place: Place) = standAt(place, (content?.sheet as? Sheet.PickPosition)?.back)
 
-    private fun standAt(place: Place, back: Sheet.Destination?, category: PlaceCategory? = null) {
+    private fun standAt(place: Place, back: Sheet.Destination?) {
         insists = content?.isAway == true || venueCheck?.isActive == true
         // An answer for the time before does not count any more.
         locating?.cancel()
@@ -621,11 +626,7 @@ class MapViewModel(
         place(position)
         learn(position)
         change { copy(search = null, level = place.point.level, event = event(Event.Kind.PositionSet)) }
-        when {
-            back != null -> show(back.copy(from = null))
-            category != null -> openCategory(category)
-            else -> change { copy(sheet = Sheet.Home).lookAt(place.point) }
-        }
+        if (back != null) show(back.copy(from = null)) else change { copy(sheet = Sheet.Home).lookAt(place.point) }
     }
 
     private suspend fun onPosition(position: Position) {
@@ -970,6 +971,7 @@ class MapViewModel(
         const val MOST_QUERY = 60
         const val NEARBY = 8
         const val NEXT_TO_METRES = 4.0
+        const val OTHER_FLOOR_METRES = 100.0
 
         /** Nobody gets far in that time. */
         val STILL_HERE = 10.seconds

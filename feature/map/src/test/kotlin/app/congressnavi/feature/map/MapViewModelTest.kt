@@ -615,15 +615,41 @@ class MapViewModelTest {
         assertEquals("WC east", viewModel.destination.place.name.de)
     }
 
+    /** Somebody who taps on a category wants to see it, and not a question about themselves. */
     @Test
-    fun category_withoutPosition_goesOnAfterTheAnswer() = runTest(main) {
+    fun category_withoutPosition_listsAll() = runTest(main) {
         val viewModel = viewModel()
-        viewModel.openCategory(PlaceCategory.entries.first { PlaceKind.Wc in it.kinds })
-        assertTrue(checkNotNull(viewModel.content.search).forPosition)
-        viewModel.choose(corner)
+        viewModel.openCategory(PlaceCategory.Wc)
+        val search = checkNotNull(viewModel.content.search)
+        assertFalse(search.forPosition)
+        assertEquals(PlaceCategory.Wc, search.category)
+        assertTrue(search.results.isNotEmpty() && search.results.all { it.kind in PlaceCategory.Wc.kinds })
+        viewModel.choose(search.results.first())
         runCurrent()
-        assertNotNull(viewModel.destination.category)
-        assertTrue(viewModel.destination.way is Way.Found)
+        assertEquals(Way.NeedsStart, viewModel.destination.way)
+    }
+
+    @Test
+    fun category_vaguePosition_listsTheClosestFirst() = runTest(main) {
+        for (x in listOf(105.0, 155.0)) {
+            positioning.position.value = Position(point(x, 410.0), 42.0)
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.openCategory(PlaceCategory.Wc)
+            val results = checkNotNull(viewModel.content.search).results
+            val expected = results.sortedBy { (if (it.point.level == Level.Ground) 0.0 else 100.0) + it.point.planDistanceTo(point(x, 410.0)) }
+            assertEquals(expected, results)
+            assertTrue(results.size > 1)
+        }
+    }
+
+    @Test
+    fun category_accessibleToiletFromTheList_needsNoStairs() = runTest(main) {
+        val viewModel = viewModel()
+        viewModel.openCategory(PlaceCategory.AccessibleWc)
+        viewModel.choose(checkNotNull(viewModel.content.search).results.first())
+        runCurrent()
+        assertTrue(viewModel.destination.stepFree)
     }
 
     @Test
@@ -794,7 +820,7 @@ class MapViewModelTest {
         runCurrent()
         assertEquals(Way.NeedsStart, restored.destination.way)
         restored.openCategory(PlaceCategory.Wc)
-        assertTrue(checkNotNull(restored.content.search).forPosition)
+        assertEquals(PlaceCategory.Wc, restored.content.search?.category)
     }
 
     @Test

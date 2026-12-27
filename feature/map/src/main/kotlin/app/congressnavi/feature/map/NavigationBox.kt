@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -68,6 +69,8 @@ internal fun NavigationBox(
     val on = navigation.on
     val route = navigation.route.route
     val step = route.steps[on.step]
+    // A plain step on does not need a row of its own, unlike a question about where the visitor is.
+    val asksForNext = on.byHand && !on.isLost && step is RouteStep.Walk && !(on.isClose && on.step == route.steps.lastIndex)
     Column(modifier.border(FrameWidth, colors.me).padding(FrameWidth).framed(colors.me, colors.onMe).padding(FrameWidth)) {
         Row(
             modifier = Modifier
@@ -76,21 +79,21 @@ internal fun NavigationBox(
                     role = Role.Button,
                     onClickLabel = stringResource(if (isOpen) R.string.navigation_hide_steps else R.string.navigation_show_steps),
                 ) { isOpen = !isOpen }
-                .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (step is RouteStep.Change) {
-                Icon(painterResource(step.kind.icon), null, Modifier.size(56.dp), tint = colors.onMe)
+                Icon(painterResource(step.kind.icon), null, Modifier.size(44.dp), tint = colors.onMe)
             } else {
                 Icon(
                     painter = painterResource(CongressIcons.Navigation),
                     contentDescription = null,
-                    modifier = Modifier.size(56.dp).graphicsLayer { rotationZ = arrow() },
+                    modifier = Modifier.size(44.dp).graphicsLayer { rotationZ = arrow() },
                     tint = colors.onMe,
                 )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f)) {
                 Instruction(navigation, step, if (hasCompass) rememberDirection(arrow) else null)
                 if (!hasCompass && step is RouteStep.Walk) {
                     Text(stringResource(R.string.navigation_no_compass), color = colors.onMe, style = MaterialTheme.typography.bodySmall)
@@ -102,15 +105,15 @@ internal fun NavigationBox(
             on.isLost -> BoxButton(stringResource(R.string.navigation_still_here), onConfirmPosition)
             step is RouteStep.Change -> BoxButton(step.confirmText(), onConfirmStep)
             on.isClose && on.step == route.steps.lastIndex -> BoxButton(stringResource(R.string.navigation_arrived), onConfirmStep)
-            on.byHand -> BoxButton(stringResource(DesignR.string.common_next), onConfirmStep)
-            on.isClose -> route.nextChange(on.step)?.let { BoxButton(it.confirmText(), onConfirmStep) }
+            on.isClose && !on.byHand -> route.nextChange(on.step)?.let { BoxButton(it.confirmText(), onConfirmStep) }
         }
         if (isOpen) {
+            if (asksForNext) BoxButton(stringResource(DesignR.string.common_next), onConfirmStep)
             Steps(navigation, onWrongPosition)
         } else if (on.isLost) {
             BlackButton(CongressIcons.WrongLocation, stringResource(R.string.navigation_elsewhere), onWrongPosition)
         } else {
-            NextStep(navigation)
+            NextStep(navigation, onConfirmStep.takeIf { asksForNext })
         }
     }
 }
@@ -119,7 +122,7 @@ internal fun NavigationBox(
 private fun Instruction(navigation: Sheet.Navigation, step: RouteStep, direction: Direction?) {
     val ink = CongressTheme.colors.onMe
     val on = navigation.on
-    val title = MaterialTheme.typography.titleLarge
+    val title = MaterialTheme.typography.titleMedium
     // A screen reader hears each new instruction once, but not every metre.
     val spoken = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     val next = navigation.route.route.nextChange(on.step)
@@ -141,7 +144,7 @@ private fun Instruction(navigation: Sheet.Navigation, step: RouteStep, direction
             Text(goal, color = ink, style = MaterialTheme.typography.labelLarge)
         }
         else -> {
-            Text(stringResource(R.string.metres, metres(on.metresToChange)), color = ink, style = MaterialTheme.typography.displayMedium)
+            Text(stringResource(R.string.metres, metres(on.metresToChange)), color = ink, style = MaterialTheme.typography.headlineLarge)
             // Whoever does not see the arrow hears where it points.
             val sentence = listOfNotNull(direction?.let { stringResource(it.text) }, goal).joinToString(", ")
             Text(goal, spoken.semantics { contentDescription = sentence }, ink, style = title)
@@ -187,14 +190,14 @@ private const val QUIET_MILLIS = 700L
 
 /** What comes after the current instruction. */
 @Composable
-private fun NextStep(navigation: Sheet.Navigation) {
+private fun NextStep(navigation: Sheet.Navigation, onNext: (() -> Unit)?) {
     val colors = CongressTheme.colors
     val steps = navigation.route.route.steps
     val now = navigation.on.step
     val nextIndex = if (steps[now] is RouteStep.Change) now + 1 else (now..steps.lastIndex).firstOrNull { steps[it] is RouteStep.Change }
     val next = nextIndex?.let(steps::getOrNull)
     Row(
-        modifier = Modifier.fillMaxWidth().background(colors.onMe).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().background(colors.onMe).padding(start = 12.dp, end = if (onNext == null) 12.dp else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -202,9 +205,21 @@ private fun NextStep(navigation: Sheet.Navigation) {
         Text(stringResource(R.string.navigation_then), color = colors.me, style = MaterialTheme.typography.bodyMedium)
         Text(
             text = if (nextIndex == null || next == null) stringResource(R.string.navigation_then_there) else navigation.route.stepText(nextIndex),
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             color = colors.onBlack,
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (onNext != null) {
+            Box(
+                modifier = Modifier
+                    .padding(FrameWidth)
+                    .background(colors.me)
+                    .clickable(role = Role.Button, onClick = onNext)
+                    .defaultMinSize(TouchSize, TouchSize)
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(DesignR.string.common_next), color = colors.onMe, style = MaterialTheme.typography.titleMedium) }
+        }
     }
 }
 

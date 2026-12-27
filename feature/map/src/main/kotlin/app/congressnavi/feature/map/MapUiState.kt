@@ -181,7 +181,6 @@ data class Search(
     val category: PlaceCategory? = null,
     /** What to go on with once the position is known. */
     val back: Sheet.Destination? = null,
-    val thenCategory: PlaceCategory? = null,
 )
 
 /** The new target of a link. */

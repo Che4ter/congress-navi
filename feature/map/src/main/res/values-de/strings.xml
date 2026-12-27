@@ -51,6 +51,10 @@
     <string name="place_unstar">Favorit entfernen</string>
     <string name="place_rename">Umbenennen</string>
     <string name="place_share">Ort teilen</string>
+    <string name="place_program">Programm</string>
+    <string name="program_missing_title">Taktfahrplan fehlt</string>
+    <string name="program_missing_text">Was hier läuft, zeigt die App Taktfahrplan. Sie ist gratis und ohne Werbung wie diese hier.</string>
+    <string name="program_missing_yes">Holen</string>
     <string name="place_arrival">Ankunft %1$s</string>
     <string name="place_from">Ab %1$s</string>
     <string name="place_checking">Moment …</string>
@@ -121,7 +125,7 @@
     <string name="direction_left">Nach links</string>
     <string name="direction_right">Nach rechts</string>
     <string name="direction_behind">Hinter dir</string>
-    <string name="navigation_no_compass">Kein Kompass. Der Pfeil passt zur Karte, nicht zu deiner Blickrichtung.</string>
+    <string name="navigation_no_compass">Ohne Kompass, passt zur Karte</string>
     <string name="level_on_way">auf deinem Weg</string>
     <string name="level_you">du bist hier</string>
     <string name="search_count">Treffer: %1$d</string>

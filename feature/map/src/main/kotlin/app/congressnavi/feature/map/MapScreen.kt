@@ -597,6 +597,8 @@ private fun SheetArea(
     if (isNaming && destination != null) {
         SpotNameDialog(destination, isNew = !isFavorite, onSave = { viewModel.saveSpot(destination, it) }, onClose = { isNaming = false })
     }
+    var missesProgram by rememberSaveable { mutableStateOf(false) }
+    if (missesProgram) ProgramDialog { missesProgram = false }
     var explainsSteps by rememberSaveable { mutableStateOf(false) }
     if (explainsSteps) {
         QuestionDialog(
@@ -644,6 +646,7 @@ private fun SheetArea(
                     onFavorite = { if (sheet.place.isSpot && !isFavorite) isNaming = true else viewModel.toggleFavorite(sheet.place) },
                     onRename = if (sheet.place.isSpot && isFavorite) ({ isNaming = true }) else null,
                     onShare = { context.share(sheet.place.webLink()) },
+                    onProgram = if (sheet.place.hasProgram) ({ missesProgram = !context.openProgram(sheet.place) }) else null,
                     onStepFree = viewModel::toggleStepFree,
                     onOthers = { sheet.category?.let(viewModel::listCategory) },
                     onClose = viewModel::close,

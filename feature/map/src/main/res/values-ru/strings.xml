@@ -50,6 +50,10 @@
     <string name="place_unstar">Убрать из избранного</string>
     <string name="place_rename">Переименовать</string>
     <string name="place_share">Поделиться местом</string>
+    <string name="place_program">Программа</string>
+    <string name="program_missing_title">Нет Taktfahrplan</string>
+    <string name="program_missing_text">Что здесь происходит, показывает приложение Taktfahrplan. Оно бесплатное и без рекламы, как и это.</string>
+    <string name="program_missing_yes">Скачать</string>
     <string name="place_arrival">прибытие %1$s</string>
     <string name="place_from">Откуда: %1$s</string>
     <string name="place_checking">Секунду …</string>
@@ -120,7 +124,7 @@
     <string name="direction_left">Налево</string>
     <string name="direction_right">Направо</string>
     <string name="direction_behind">Сзади тебя</string>
-    <string name="navigation_no_compass">Нет компаса. Стрелка соответствует карте, а не направлению взгляда.</string>
+    <string name="navigation_no_compass">Без компаса, как на карте</string>
     <string name="level_on_way">на твоём пути</string>
     <string name="level_you">ты здесь</string>
     <string name="search_count">Результаты: %1$d</string>

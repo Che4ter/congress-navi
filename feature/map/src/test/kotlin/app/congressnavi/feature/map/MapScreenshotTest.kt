@@ -156,6 +156,14 @@ class MapScreenshotTest {
     @Config(qualifiers = "de-w891dp-h411dp-420dpi")
     fun destination_withoutPosition_landscape() = capture { it.choose(hall) }
 
+    /** Slanted walls on an upper floor, which only the sharpest pictures of c3nav show straight. */
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-night-420dpi")
+    fun destination_upperFloor_dark() = capture { it.choose(RealMap.place("modify")) }
+
+    @Test
+    fun category_withoutPosition() = capture { it.openCategory(PlaceCategory.Wc) }
+
     @Test
     fun navigation_facingAway() = capture {
         positioning.heading.value = 200.0

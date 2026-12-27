@@ -109,6 +109,8 @@ internal fun DestinationSheet(
     /** Null if the name is not for the visitor to change. */
     onRename: (() -> Unit)?,
     onShare: () -> Unit,
+    /** Null if nothing from the schedule takes place there. */
+    onProgram: (() -> Unit)?,
     onStepFree: () -> Unit,
     onOthers: () -> Unit,
     onClose: () -> Unit,
@@ -176,6 +178,7 @@ internal fun DestinationSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 CheckRow(stringResource(R.string.place_step_free), destination.stepFree, { onStepFree() })
                 if (category != null) FramedButton(stringResource(R.string.place_show_others), onOthers)
+                if (onProgram != null) FramedButton(stringResource(R.string.place_program), onProgram, icon = CongressIcons.Event)
             }
             if (destination.stepFree) {
                 Text(

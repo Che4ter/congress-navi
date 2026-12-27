@@ -16,6 +16,7 @@ public object CongressIcons {
     @DrawableRes public val Edit: Int = R.drawable.ic_edit
     @DrawableRes public val Elevator: Int = R.drawable.ic_elevator
     @DrawableRes public val Escalator: Int = R.drawable.ic_escalator
+    @DrawableRes public val Event: Int = R.drawable.ic_event
     @DrawableRes public val ExpandLess: Int = R.drawable.ic_expand_less
     @DrawableRes public val ExpandMore: Int = R.drawable.ic_expand_more
     @DrawableRes public val Flag: Int = R.drawable.ic_flag

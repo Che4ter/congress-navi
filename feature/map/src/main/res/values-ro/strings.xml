@@ -50,6 +50,10 @@
     <string name="place_unstar">Scoate de la favorite</string>
     <string name="place_rename">Redenumește</string>
     <string name="place_share">Distribuie locul</string>
+    <string name="place_program">Program</string>
+    <string name="program_missing_title">Lipsește Taktfahrplan</string>
+    <string name="program_missing_text">Aplicația Taktfahrplan arată ce are loc aici. Este gratuită și fără reclame, ca aceasta.</string>
+    <string name="program_missing_yes">Descarcă</string>
     <string name="place_arrival">sosire %1$s</string>
     <string name="place_from">De la %1$s</string>
     <string name="place_checking">Un moment …</string>
@@ -120,7 +124,7 @@
     <string name="direction_left">Spre stânga</string>
     <string name="direction_right">Spre dreapta</string>
     <string name="direction_behind">În spatele tău</string>
-    <string name="navigation_no_compass">Fără busolă. Săgeata se potrivește cu harta, nu cu direcția în care privești.</string>
+    <string name="navigation_no_compass">Fără busolă, urmează harta</string>
     <string name="level_on_way">pe drumul tău</string>
     <string name="level_you">ești aici</string>
     <string name="search_count">Rezultate: %1$d</string>

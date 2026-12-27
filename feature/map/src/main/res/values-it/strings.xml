@@ -50,6 +50,10 @@
     <string name="place_unstar">Togli dai preferiti</string>
     <string name="place_rename">Rinomina</string>
     <string name="place_share">Condividi il luogo</string>
+    <string name="place_program">Programma</string>
+    <string name="program_missing_title">Manca Taktfahrplan</string>
+    <string name="program_missing_text">L’app Taktfahrplan mostra cosa succede qui. È gratuita e senza pubblicità, come questa.</string>
+    <string name="program_missing_yes">Scaricala</string>
     <string name="place_arrival">arrivo %1$s</string>
     <string name="place_from">Da %1$s</string>
     <string name="place_checking">Un momento …</string>
@@ -120,7 +124,7 @@
     <string name="direction_left">A sinistra</string>
     <string name="direction_right">A destra</string>
     <string name="direction_behind">Dietro di te</string>
-    <string name="navigation_no_compass">Niente bussola. La freccia segue la mappa, non la direzione in cui guardi.</string>
+    <string name="navigation_no_compass">Senza bussola, segue la mappa</string>
     <string name="level_on_way">sul tuo percorso</string>
     <string name="level_you">sei qui</string>
     <string name="search_count">Risultati: %1$d</string>

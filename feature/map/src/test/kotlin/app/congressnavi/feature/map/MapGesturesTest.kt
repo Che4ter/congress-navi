@@ -142,6 +142,31 @@ class MapGesturesTest {
         assertEquals(true, content.search?.forPosition)
     }
 
+    @Test
+    fun program_ofAHall_opensTaktfahrplanThere() {
+        val hall = RealMap.place("inspect")
+        composeRule.runOnUiThread { viewModel.choose(hall) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Programm").performClick()
+        val opened = shadowOf(checkNotNull(activity)).nextStartedActivity
+        assertEquals("taktfahrplan://room/${hall.slug}", opened.dataString)
+        assertEquals("app.taktfahrplan", opened.`package`)
+    }
+
+    @Test
+    fun program_withoutTaktfahrplan_offersTheApp() {
+        shadowOf(checkNotNull(activity).application).checkActivities(true)
+        composeRule.runOnUiThread { viewModel.choose(RealMap.place("inspect")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Programm").performClick()
+        composeRule.onNodeWithText("Taktfahrplan fehlt").assertIsDisplayed()
+    }
+
+    @Test
+    fun program_ofABar_isNotOffered() {
+        composeRule.onNodeWithText("Programm").assertDoesNotExist()
+    }
+
     private fun showCardWithoutPosition() {
         composeRule.runOnUiThread {
             viewModel.forgetPosition()

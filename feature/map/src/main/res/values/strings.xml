@@ -50,6 +50,10 @@
     <string name="place_unstar">Remove from favorites</string>
     <string name="place_rename">Rename</string>
     <string name="place_share">Share place</string>
+    <string name="place_program">Schedule</string>
+    <string name="program_missing_title">No Taktfahrplan</string>
+    <string name="program_missing_text">The app Taktfahrplan shows what is on here. It is free and has no ads, like this one.</string>
+    <string name="program_missing_yes">Get it</string>
     <string name="place_arrival">Arrival %1$s</string>
     <string name="place_from">From %1$s</string>
     <string name="place_checking">One moment …</string>
@@ -120,7 +124,7 @@
     <string name="direction_left">To the left</string>
     <string name="direction_right">To the right</string>
     <string name="direction_behind">Behind you</string>
-    <string name="navigation_no_compass">No compass. The arrow fits the map, not where you look.</string>
+    <string name="navigation_no_compass">No compass, so it fits the map</string>
     <string name="level_on_way">on your way</string>
     <string name="level_you">you are here</string>
     <string name="search_count">Results: %1$d</string>
