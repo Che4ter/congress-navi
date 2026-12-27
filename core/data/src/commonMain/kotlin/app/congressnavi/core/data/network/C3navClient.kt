@@ -1,8 +1,10 @@
 package app.congressnavi.core.data.network
 
 import app.congressnavi.core.data.c3navJson
+import app.congressnavi.core.model.AccessPoint
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -17,6 +19,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.IOException
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -36,6 +39,10 @@ internal class C3navClient(
     private val userAgent: String,
     private val pauses: Pauses,
 ) {
+    /** Lives as long as the app, so that c3nav cannot tell yesterday's visitor from today's. */
+    @Volatile
+    private var sessionKey: String? = null
+
     /** The version of the map, a few hundred bytes. */
     suspend fun mapVersion(): String = decode<UpdatesDto>(get("updates/fetch/", "en").body).mapVersion
 
@@ -65,6 +72,17 @@ internal class C3navClient(
         }
     }
 
+    /** Where a phone is that hears these access points. Guests need a session for it, which holds nothing but its key. */
+    suspend fun locate(accessPoints: List<AccessPoint>): LocateDto {
+        val body = c3navJson.encodeToString(LocateRequestDto(accessPoints.map(::WifiPeerDto))).toRequestBody(JSON)
+        val known = sessionKey
+        val answer = call("positioning/locate/", "en", known ?: newSession(), mayRefuse = known != null) { post(body) }
+        val current = if (answer.code in REFUSED) call("positioning/locate/", "en", newSession()) { post(body) } else answer
+        return decode(current.body)
+    }
+
+    private suspend fun newSession(): String = decode<SessionDto>(call("auth/session/", "en", key = null) {}.body).key.also { sessionKey = it }
+
     private fun routeRequest(origin: Int, destination: Int, stepFree: Boolean): String {
         val stairs = if (stepFree) "avoid" else "allow"
         return """{"origin":$origin,"destination":$destination,"options_override":{"mode":"fastest","walk_speed":"default",""" +
@@ -74,14 +92,21 @@ internal class C3navClient(
     private suspend fun get(path: String, language: String, tag: String? = null): Answer =
         call(path, language) { if (tag != null) header("If-None-Match", tag) }
 
-    private suspend fun call(path: String, language: String, build: Request.Builder.() -> Unit): Answer {
+    /** With [mayRefuse] the caller has another key to try, so a refusal is no failure yet. */
+    private suspend fun call(
+        path: String,
+        language: String,
+        key: String? = GUEST_KEY,
+        mayRefuse: Boolean = false,
+        build: Request.Builder.() -> Unit,
+    ): Answer {
         if (pauses.isPaused(path)) throw C3navException("c3nav needs a pause")
         val request = Request.Builder()
             .url(baseUrl.newBuilder().addPathSegments("api/v2/$path").build())
             .apply(build)
             .header("User-Agent", userAgent)
             .header("Accept-Language", language)
-            .header("X-API-Key", GUEST_KEY)
+            .apply { if (key != null) header("X-API-Key", key) }
             .build()
         val answer = try {
             http.await().newCall(request).await()
@@ -93,6 +118,7 @@ internal class C3navClient(
             pauses.onFailure(path)
             throw C3navException("c3nav took too long")
         }
+        if (mayRefuse && answer.code in REFUSED) return answer
         val isGood = answer.code in 200..299 || answer.code == NOT_MODIFIED
         if (isGood) pauses.onSuccess(path) else pauses.onFailure(path, answer.retryAfter)
         if (!isGood) throw C3navException("c3nav answered ${answer.code}")
@@ -109,7 +135,10 @@ internal class C3navClient(
         val JSON = "application/json".toMediaType()
         const val NOT_MODIFIED = 304
 
-        /** What c3nav offers to everybody without an account. A session would only store something on the server. */
+        /** The key is wrong or its session is over. */
+        val REFUSED = setOf(401, 403)
+
+        /** What c3nav offers to everybody without an account. Only [locate] needs more. */
         const val GUEST_KEY = "anonymous"
         val NO_WAY = setOf("Unreachable location.", "No route found.")
     }
@@ -144,3 +173,43 @@ private const val MOST_BYTES = 5_000_000L
 
 @Serializable
 private class UpdatesDto(@SerialName("last_map_update") val mapVersion: String)
+
+@Serializable
+private class SessionDto(val key: String)
+
+@Serializable
+private class LocateRequestDto(
+    @SerialName("wifi_peers") val wifiPeers: List<WifiPeerDto>,
+    @SerialName("ibeacon_peers") @EncodeDefault val beacons: List<String> = emptyList(),
+)
+
+@Serializable
+private class WifiPeerDto(
+    val bssid: String,
+    val ssid: String,
+    val rssi: Int,
+    val frequency: Int,
+    @SerialName("supports80211mc") val offersRanging: Boolean,
+    @SerialName("ap_name") val name: String? = null,
+    val distance: Double? = null,
+    @SerialName("distance_sd") val distanceSpread: Double? = null,
+) {
+    constructor(from: AccessPoint) :
+        this(from.bssid, from.ssid, from.rssi, from.frequency, from.offersRanging, from.name, from.distance, from.distanceSpread)
+}
+
+@Serializable
+internal class LocateDto(
+    val location: LocatedDto? = null,
+    val precision: Double? = null,
+    @SerialName("suggested_peers") val suggested: List<SuggestedDto> = emptyList(),
+)
+
+@Serializable
+internal class LocatedDto(val level: Int, val geometry: PointDto)
+
+@Serializable
+internal class PointDto(val coordinates: List<Double>)
+
+@Serializable
+internal class SuggestedDto(val bssid: String)

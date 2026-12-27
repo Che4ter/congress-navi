@@ -34,4 +34,8 @@
     <string name="settings_venue_allowed">Під час відкриття застосунок перевіряє за приблизною геопозицією, чи ти на конгресі. Якщо ні, він забуває твоє місцеположення.</string>
     <string name="settings_venue_allow">Дозволити геопозицію</string>
     <string name="settings_position_shared">Застосунок Taktfahrplan може прочитати твоє останнє місцеположення та швидкість ходьби. Інші застосунки не можуть.</string>
+    <string name="settings_wifi">Шукати мене через Wi-Fi</string>
+    <string name="settings_wifi_explain">Застосунок надсилає c3nav точки доступу конгресу, які чує твій телефон: під час відкриття, після натискання кнопки місцеположення й на ходу, щонайбільше раз на 30 секунд. Приватні мережі не надсилаються.</string>
+    <string name="settings_wifi_allow">Дозволити точну геопозицію</string>
+    <string name="settings_privacy_wifi">Під час пошуку через Wi-Fi c3nav дізнається, де ти приблизно є. Він також дізнається, яку ціль ти вибираєш кнопкою «%1$s».</string>
 </resources>

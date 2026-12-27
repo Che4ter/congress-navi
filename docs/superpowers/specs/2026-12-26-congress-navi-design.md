@@ -146,9 +146,15 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 | Nicht vor Ort | Wer es erlaubt, dessen Handy prüft beim Öffnen und beim Tippen auf den Standortknopf mit dem ungefähren Standort, ob es am Kongress ist. Ist es auch mit der angegebenen Ungenauigkeit weiter als 600 m von der Mitte des Plans weg, vergisst die App die Position und sagt es. Wer danach trotzdem einen Ort wählt, etwa um zuhause zu planen, behält ihn. Unterwegs prüft sie nicht. Zum Führen taugt dieser Standort nicht. |
 | Schritte und Richtung | Schrittdetektor, bis 2 s verzögert. Der Filter kennt die Route nicht, siehe «Falsch gelaufen». |
 | Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat. Ein Etagenwechsel zählt erst, wenn die Höhe 2 s ruhig bleibt, weil die Sensoren um einige Dezimeter zittern. Solange sie sich ändert, bewegt sich der Standort nicht waagrecht. |
-| WLAN-Scan (nicht gebaut) | absoluter Fix über `POST /positioning/locate/`. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. |
-| WLAN RTT (nicht gebaut) | Distanz zu Access Points, falls Handy und Access Point es können. c3nav nimmt `distance` entgegen. |
+| WLAN-Scan | absoluter Fix über `POST /positioning/locate/`, beim Öffnen, beim Tippen auf den Standortknopf und in Bewegung höchstens alle 30 s. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. Ohne Genauigkeit von c3nav gelten 15 m. Ohne Treffer wartet die App jedes Mal doppelt so lange, höchstens 5 Minuten. |
+| WLAN RTT | Distanz zu den zehn lautesten Access Points, falls Handy und Access Point es können. Auch zu denen, die c3nav unter `suggested_peers` vorschlägt. |
+| Widerspruch | Passt ein Fix nicht zu den Schritten, zählt er erst beim zweiten Mal, auf einer anderen Etage beim dritten. Wer selber auf den Knopf tippt, bekommt ihn sofort. |
 | Filter | verwirft Sprünge, die niemand laufen kann, und mittelt den Rest. Der Kreis wächst mit jedem Schritt ohne Fix. Treppen und Rolltreppen gelten für ihn als begehbar, sonst liefe er dort in eine Wand. In der Simulation mit ruhigem Feld liegt der Fehler im Median bei 4.8 m und in 90% der Fälle unter 13.7 m, der Kreis ist in 4% der Fälle zu klein. Mit wechselnden Störungen in der Halle sind es 5.5 m, 17.7 m und 6%. Echte Läufe fehlen noch. |
+
+**Stand der Schnittstelle am 27.12.**
+- `locate` verlangt einen Schlüssel aus `GET /auth/session/`, mit `anonymous` gibt es HTTP 403. Die App holt ihn einmal pro Prozess und speichert ihn nicht.
+- Unbekannte Access Points ergeben HTTP 200 ohne Position. `suggested_peers` ist leer, vermutlich kennt der Server noch keine Access Points mit RTT.
+- Ob c3nav die Access Points des 40C3 kennt, ist nicht geprüft. Das zeigt erst ein Handy vor Ort.
 
 **Stand der Schnittstelle am 26.12.**
 - Leere Messung ergibt HTTP 200 ohne Position. Ein erfundener Access Point ergibt HTTP 500, ebenso `/positioning/locate-test/`. Ob echte Access Points funktionieren, ist nicht geprüft.
@@ -272,7 +278,7 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 ## Verbindung mit Taktfahrplan
 
 - **Position:** Taktfahrplan darf die letzte Position und das Gehtempo lesen, damit es keine eigene Ortung braucht. So entschieden am 27.12., ohne Schalter und mit einem Satz in den Einstellungen.
-- Es ist ein `ContentProvider` mit höchstens einer Zeile unter `content://app.congressnavi.position/current`. Spalten sind `level` (Kurzname wie im Link), `x`, `y`, `accuracy_m`, `measured_at` (Epoch-Millisekunden), `source` (`hand` oder `steps`) und `speed_mps`.
+- Es ist ein `ContentProvider` mit höchstens einer Zeile unter `content://app.congressnavi.position/current`. Spalten sind `level` (Kurzname wie im Link), `x`, `y`, `accuracy_m`, `measured_at` (Epoch-Millisekunden), `source` (`hand`, `steps` oder `wifi`) und `speed_mps`.
 - Lesen darf nur, wer die Permission `app.congressnavi.permission.READ_POSITION` hat. Sie ist `signature|knownSigner` und kennt nur das Zertifikat von Taktfahrplan.
 - Keine Zeile gibt es ohne Position oder wenn sie älter als 15 Minuten ist. Ohne Schritte zählt das Alter ab dem letzten Tipp. Lesen startet keine Sensoren, und nach einem Neustart des Prozesses ist die Position weg, weil sie nie auf der Disk liegt.
 - Taktfahrplan springt von einem Event direkt zum Ziel, über das eigene Schema aus «Ziele aus anderen Apps».
@@ -284,14 +290,14 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 |---|---|---|---|
 | `INTERNET` | 0.1 | nie, normale Berechtigung | |
 | `ACTIVITY_RECOGNITION` | 0.2 | beim ersten «Los» | «Weiter» von Hand |
-| `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | mit WLAN | nie, normale Berechtigungen | |
+| `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | 0.6 | nie, normale Berechtigungen | |
 | `ACCESS_COARSE_LOCATION` | 0.5 | beim ersten Tippen auf den Standortknopf oder auf «Standort erlauben» in den Einstellungen | keine Prüfung, ob du vor Ort bist |
-| `ACCESS_FINE_LOCATION` | mit WLAN | beim Einschalten der WLAN-Ortung | Standort von Hand |
-| `NEARBY_WIFI_DEVICES` | mit WLAN | zusammen mit dem Standort, nur für RTT | keine Distanzmessung |
+| `ACCESS_FINE_LOCATION` | 0.6 | beim Einschalten der WLAN-Ortung | Standort von Hand |
+| `NEARBY_WIFI_DEVICES` | 0.6 | zusammen mit dem Standort, nur für RTT | keine Distanzmessung |
 
 - Vibriert wird über das haptische Feedback der View, das braucht keine Berechtigung.
 - «Ungefährer Standort» reicht für WLAN-Scans nicht. Die App sagt das und bleibt beim Standort von Hand. Gleiches gilt bei ausgeschalteter Ortung im System.
-- An c3nav gehen nur Access Points mit den SSIDs des Kongresses, keine privaten Hotspots. Die Liste wird vor Ort bestimmt.
+- An c3nav gehen nur Access Points mit den SSIDs des Kongresses, keine privaten Hotspots. Das sind `40C3`, `40C3-open` und `40C3-legacy`, siehe [Netzwerkseite](https://events.ccc.de/congress/2026/infos/network/).
 - **Bildschirm:** Während der Navigation bleibt er an. Es gibt keinen Service im Hintergrund, die App zählt also nur, solange sie offen ist. Das steht in den Einstellungen und in der Frage nach den Schritten. Kommt die App nach mehr als 30 s Pause zurück, fragt sie «Bist du noch hier?».
 - **Aufzeichnung von Läufen** für die Abstimmung ist nicht gebaut. Sie käme nur in den Debug-Build.
 

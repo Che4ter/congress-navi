@@ -127,4 +127,17 @@
     <string name="map_right">Карта вправо</string>
     <string name="map_up">Карта вверх</string>
     <string name="map_down">Карта вниз</string>
+    <string name="wifi_ask_title">Найти тебя по Wi-Fi?</string>
+    <string name="wifi_ask_text">Приложение отправляет c3nav точки доступа конгресса, которые слышит твой телефон. c3nav вычисляет, где ты, и поэтому тоже это знает. Частные сети не отправляются. Это можно отключить в настройках.</string>
+    <string name="wifi_ask_yes">Найди меня</string>
+    <string name="wifi_ask_no">Вручную</string>
+    <string name="map_locate">Найти меня</string>
+    <string name="map_locating">Ищем тебя</string>
+    <string name="message_located">Место найдено по Wi-Fi.</string>
+    <string name="message_wifi_denied">Для поиска по Wi-Fi нужна точная геопозиция. Разреши её в настройках приложения.</string>
+    <string name="message_wifi_off">Включи геолокацию и Wi-Fi в Android.</string>
+    <string name="message_wifi_none">Здесь нет Wi-Fi конгресса.</string>
+    <string name="message_wifi_busy">Android нужна пауза между сканированиями. Попробуй снова через минуту.</string>
+    <string name="message_wifi_unknown">c3nav не знает здешних точек доступа.</string>
+    <string name="message_wifi_failed">c3nav сейчас не отвечает.</string>
 </resources>

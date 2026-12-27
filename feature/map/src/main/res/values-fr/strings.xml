@@ -127,4 +127,17 @@
     <string name="map_right">Plan vers la droite</string>
     <string name="map_up">Plan vers le haut</string>
     <string name="map_down">Plan vers le bas</string>
+    <string name="wifi_ask_title">Te localiser par Wi-Fi ?</string>
+    <string name="wifi_ask_text">L’app envoie à c3nav les points d’accès du congrès que ton téléphone capte. c3nav calcule où tu es et le sait donc aussi. Les réseaux privés ne sont pas envoyés. Tu peux désactiver cela dans les réglages.</string>
+    <string name="wifi_ask_yes">Localise-moi</string>
+    <string name="wifi_ask_no">À la main</string>
+    <string name="map_locate">Me localiser</string>
+    <string name="map_locating">Localisation en cours</string>
+    <string name="message_located">Position trouvée par Wi-Fi.</string>
+    <string name="message_wifi_denied">La localisation par Wi-Fi a besoin de ta position exacte. Autorise-la dans les réglages de l’app.</string>
+    <string name="message_wifi_off">Active la position et le Wi-Fi dans Android.</string>
+    <string name="message_wifi_none">Pas de Wi-Fi du congrès ici.</string>
+    <string name="message_wifi_busy">Android a besoin d’une pause entre deux recherches. Réessaie dans une minute.</string>
+    <string name="message_wifi_unknown">c3nav ne connaît pas les points d’accès d’ici.</string>
+    <string name="message_wifi_failed">c3nav ne répond pas pour le moment.</string>
 </resources>

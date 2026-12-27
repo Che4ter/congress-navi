@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-27)
+
+- The app can find you by Wi-Fi. Tap the location button and agree. It sends c3nav the access points of the congress that your phone hears, and c3nav works out where you are.
+- After that it looks again when you open the app, and every 30 seconds at most while you walk. You can turn it off in the settings.
+- Phones and access points that support Wi-Fi RTT also measure the distance.
+- If c3nav does not know the access points around you, the app says so and you pick the place by hand as before.
+
 ## 0.5.1 (2026-12-27)
 
 - The location button is back and always there. It shows your position, or asks where you are.

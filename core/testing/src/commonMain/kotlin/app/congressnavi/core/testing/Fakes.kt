@@ -2,6 +2,8 @@ package app.congressnavi.core.testing
 
 import app.congressnavi.core.data.ClosedPlaces
 import app.congressnavi.core.data.DataContainer
+import app.congressnavi.core.data.Located
+import app.congressnavi.core.data.LocationRepository
 import app.congressnavi.core.data.PlaceData
 import app.congressnavi.core.data.PlaceRepository
 import app.congressnavi.core.data.Reachability
@@ -9,6 +11,7 @@ import app.congressnavi.core.data.ReachabilityRepository
 import app.congressnavi.core.data.RefreshResult
 import app.congressnavi.core.data.Settings
 import app.congressnavi.core.data.SettingsRepository
+import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.FloorMap
 import app.congressnavi.core.model.Level
@@ -26,6 +29,8 @@ import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
 import app.congressnavi.core.positioning.KnownPosition
 import app.congressnavi.core.positioning.Positioning
 import app.congressnavi.core.positioning.Venue
+import app.congressnavi.core.positioning.Wifi
+import app.congressnavi.core.positioning.WifiScan
 import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -154,11 +159,41 @@ public class FakeReachabilityRepository(closed: Set<Int> = TestBuilding.pack.clo
     }
 }
 
+/** Knows where the visitor is if the test says so. */
+public class FakeLocationRepository(public var answer: Located = Located.Unknown) : LocationRepository {
+    override var suggested: Set<String> = emptySet()
+
+    /** What was sent to c3nav, one entry per question. */
+    public val sent: MutableList<List<AccessPoint>> = mutableListOf()
+
+    override suspend fun locate(accessPoints: List<AccessPoint>): Located {
+        sent += accessPoints
+        return answer
+    }
+}
+
+/** Hears what the test wants. Without that the app may not listen. */
+public class FakeWifi(public var scan: WifiScan = WifiScan.NotAllowed) : Wifi {
+    /** How long the phone listens. */
+    public var delayMillis: Long = 0
+
+    /** How often it listened. */
+    public var scans: Int = 0
+        private set
+
+    override suspend fun scan(suggested: Set<String>): WifiScan {
+        scans++
+        delay(delayMillis)
+        return scan
+    }
+}
+
 /** All fakes together. */
 public class FakeDataContainer(
     override val places: FakePlaceRepository = FakePlaceRepository(),
     override val settings: FakeSettingsRepository = FakeSettingsRepository(),
     override val reachability: FakeReachabilityRepository = FakeReachabilityRepository(),
+    override val location: FakeLocationRepository = FakeLocationRepository(),
     private val pack: MapPack = TestBuilding.pack,
 ) : DataContainer {
     override suspend fun map(): MapPack = pack
@@ -188,11 +223,23 @@ public class FakePositioning : Positioning {
     /** How old the position is for somebody who asks for the last one. */
     public var age: Duration = Duration.ZERO
 
+    /** Whether the position came from Wi-Fi. */
+    public var byWifi: Boolean = false
+
     override fun lastKnown(followsSteps: Boolean): KnownPosition? =
-        position.value?.takeIf { age <= FORGET_POSITION_AFTER }?.let { KnownPosition(it, age, bySteps = followsSteps && countsSteps.value) }
+        position.value?.takeIf { age <= FORGET_POSITION_AFTER }?.let { KnownPosition(it, age, bySteps = followsSteps && countsSteps.value, byWifi = byWifi) }
 
     override fun setPosition(position: Position) {
         this.position.value = position
+    }
+
+    /** Whether a position from Wi-Fi contradicts the steps. */
+    public var contradicts: Boolean = false
+
+    override fun correct(fix: Position, isAsked: Boolean): Boolean {
+        if (contradicts && !isAsked) return false
+        position.value = fix
+        return true
     }
 
     override fun forget() {

@@ -128,4 +128,17 @@
     <string name="map_right">Karte nach rechts</string>
     <string name="map_up">Karte nach oben</string>
     <string name="map_down">Karte nach unten</string>
+    <string name="wifi_ask_title">Per WLAN orten?</string>
+    <string name="wifi_ask_text">Die App schickt c3nav die Access Points des Kongresses, die dein Handy hört. c3nav rechnet daraus, wo du bist, und weiss es damit auch. Private Hotspots schickt sie nicht mit. Ausschalten kannst du das in den Einstellungen.</string>
+    <string name="wifi_ask_yes">Orte mich</string>
+    <string name="wifi_ask_no">Von Hand</string>
+    <string name="map_locate">Mich orten</string>
+    <string name="map_locating">Du wirst geortet</string>
+    <string name="message_located">Per WLAN gefunden.</string>
+    <string name="message_wifi_denied">Die WLAN-Ortung braucht deinen genauen Standort. Erlaube ihn in den Einstellungen der App.</string>
+    <string name="message_wifi_off">Schalte in Android den Standort und das WLAN ein.</string>
+    <string name="message_wifi_none">Hier ist kein WLAN des Kongresses.</string>
+    <string name="message_wifi_busy">Android braucht eine Pause zwischen den Scans. Versuch es in einer Minute nochmals.</string>
+    <string name="message_wifi_unknown">c3nav kennt die Access Points hier nicht.</string>
+    <string name="message_wifi_failed">c3nav antwortet gerade nicht.</string>
 </resources>

@@ -12,6 +12,7 @@ import app.congressnavi.core.positioning.Measurement
 import app.congressnavi.core.positioning.MotionSensors
 import app.congressnavi.core.positioning.SensorPositioning
 import app.congressnavi.core.testing.FakeVenue
+import app.congressnavi.core.testing.FakeWifi
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
@@ -111,7 +112,7 @@ class WalkTest {
     private fun TestScope.walk(from: Place, target: Place, hasBarometer: Boolean, tapAt: Double?, seed: Int, isReal: Boolean = false): Walk {
         val phone = Phone(hasBarometer, isReal, seed)
         val positioning = SensorPositioning(phone, Random(seed))
-        val viewModel = MapViewModel(RealMap.container(), positioning, FakeVenue(), clock, SavedStateHandle(), main)
+        val viewModel = MapViewModel(RealMap.container(), positioning, FakeVenue(), FakeWifi(), clock, SavedStateHandle(), main)
         fun content() = viewModel.uiState.value as MapUiState.Content
         viewModel.onVisible()
         runCurrent()

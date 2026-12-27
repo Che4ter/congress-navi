@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.congressnavi.core.data.ClosedPlaces
 import app.congressnavi.core.data.DataContainer
+import app.congressnavi.core.data.Located
 import app.congressnavi.core.data.Reachability
 import app.congressnavi.core.data.addRecent
 import app.congressnavi.core.data.toggleFavorite
@@ -38,15 +39,19 @@ import app.congressnavi.core.model.slug
 import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
 import app.congressnavi.core.positioning.Positioning
 import app.congressnavi.core.positioning.Venue
+import app.congressnavi.core.positioning.Wifi
+import app.congressnavi.core.positioning.WifiScan
 import app.congressnavi.core.positioning.afterPause
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,6 +70,7 @@ class MapViewModel(
     private val data: DataContainer,
     private val positioning: Positioning,
     private val venue: Venue,
+    private val wifi: Wifi,
     private val clock: Clock,
     private val saved: SavedStateHandle,
     private val compute: CoroutineDispatcher = Dispatchers.Default,
@@ -101,6 +107,15 @@ class MapViewModel(
     private var timedFor: TimesFor? = null
 
     private var venueCheck: Job? = null
+
+    /** The visitor tapped the location button. */
+    private var locating: Job? = null
+
+    /** Looks for the visitor by itself from time to time. */
+    private var following: Job? = null
+
+    /** The position right after Wi-Fi corrected it. As long as it is the same, nobody walked. */
+    private var locatedAt: Position? = null
 
     /** The visitor chose a position although the app knows that they are somewhere else. */
     private var insists = false
@@ -178,12 +193,15 @@ class MapViewModel(
         refreshArrival()
         positioning.start(stepGrid, pack.links)
         checkVenue()
+        followByWifi()
         viewModelScope.launch { data.places.refresh() }
         viewModelScope.launch { positioning.position.value?.let { guide(it) } }
     }
 
     fun onHidden() {
         isVisible = false
+        locating?.cancel()
+        following?.cancel()
         hiddenAt = clock.now()
         // Somebody who was walking most likely went on.
         trustedPause = if (clock.now() - movedAt < WALKING) SHORT_PAUSE else LONG_PAUSE
@@ -381,15 +399,92 @@ class MapViewModel(
         change { copy(sheet = Sheet.PickPosition(near, back)).lookAt(position.point) }
     }
 
-    /** The visitor wants to see where they are. Without a position the app asks, because Android does not know it inside of the halls. */
+    /** The visitor wants to see where they are. c3nav finds them by Wi-Fi if they agreed. Without an answer the app asks. */
     fun locate() {
         checkVenue(isAsked = true)
-        if (content?.position == null) correctPosition()
+        if (content?.settings?.wifiPositioning != true) {
+            if (content?.position == null) correctPosition()
+            return
+        }
+        if (locating?.isActive == true) return
+        following?.cancel()
+        locating = viewModelScope.launch {
+            change { copy(isLocating = true) }
+            try {
+                val problem = locateByWifi(isAsked = true)
+                if (problem == null) {
+                    val point = positioning.position.value?.point
+                    change { copy(event = event(Event.Kind.Located)).run { if (session == null && point != null) lookAt(point) else this } }
+                } else {
+                    if (content?.position == null && content?.search == null) correctPosition()
+                    // Somebody who is not at the congress already knows why.
+                    if (content?.isAway != true) change { copy(event = event(problem)) }
+                }
+            } finally {
+                change { copy(isLocating = false) }
+                followByWifi(startsNow = false)
+            }
+        }
+    }
+
+    /** Finds the visitor from time to time as long as the app is open, less often where c3nav cannot help. */
+    private fun followByWifi(startsNow: Boolean = true) {
+        following?.cancel()
+        if (!isVisible || content?.settings?.wifiPositioning != true) return
+        following = viewModelScope.launch {
+            var misses = 0
+            if (!startsNow) delay(WIFI_PAUSE)
+            while (true) {
+                if (mayHaveMoved()) misses = if (locateByWifi(isAsked = false) == null) 0 else misses + 1
+                delay(minOf(WIFI_PAUSE * (1 shl minOf(misses, 10)), LONGEST_WIFI_PAUSE))
+            }
+        }
+    }
+
+    /** Somebody who stands still is still at the same place, but nobody counts steps of somebody who rolls. */
+    private fun mayHaveMoved(): Boolean {
+        val position = positioning.position.value
+        return content?.isAway != true && (position == null || !followsSteps || position != locatedAt)
+    }
+
+    /** Returns null if it worked, otherwise what to tell the visitor. c3nav only gets something if there is Wi-Fi of the congress. */
+    private suspend fun locateByWifi(isAsked: Boolean): Event.Kind? {
+        val heard = when (val scan = wifi.scan(data.location.suggested)) {
+            is WifiScan.Heard -> scan.accessPoints
+            WifiScan.NotAllowed -> return Event.Kind.WifiDenied
+            WifiScan.TurnedOff -> return Event.Kind.WifiOff
+            WifiScan.Busy -> return Event.Kind.WifiBusy
+        }
+        if (heard.isEmpty()) return Event.Kind.WifiNone
+        val fix = when (val answer = data.location.locate(heard)) {
+            is Located.Here -> answer.position
+            Located.Unknown -> return Event.Kind.WifiUnknown
+            Located.Failed -> return Event.Kind.WifiFailed
+        }
+        // Whoever hears these access points is here, whatever Android thinks.
+        venueCheck?.cancel()
+        insists = false
+        change { copy(isAway = false) }
+        val isTaken = positioning.correct(fix.copy(point = router.nearestStart(fix.point) ?: fix.point), isAsked)
+        // Otherwise only the next answer can tell who is right, also for somebody who stands still.
+        locatedAt = positioning.position.value.takeIf { isTaken }
+        (content?.sheet as? Sheet.Destination)?.takeIf { it.way == Way.NeedsStart }?.let(::show)
+        return null
+    }
+
+    /** The visitor lets c3nav find them, or not. */
+    fun useWifi(on: Boolean) {
+        change { copy(settings = settings.copy(wifiPositioning = on)) }
+        viewModelScope.launch { data.settings.update { it.copy(wifiPositioning = on) } }
+        if (!on) locating?.cancel()
+        followByWifi()
     }
 
     /** The visitor is not at the congress, or no longer. */
     fun forgetPosition() {
         insists = false
+        locating?.cancel()
+        following?.cancel()
         losePosition()
         change { if (sheet == Sheet.Home) copy(focus = focusOn(overviewOf(places)), level = Level.Ground) else this }
     }
@@ -433,6 +528,8 @@ class MapViewModel(
 
     private fun standAt(place: Place, back: Sheet.Destination?, category: PlaceCategory? = null) {
         insists = content?.isAway == true || venueCheck?.isActive == true
+        // An answer for the time before does not count any more.
+        locating?.cancel()
         place(Position(router.nearestStart(place.point) ?: place.point, if (place.kind == PlaceKind.Stage) IN_HALL_METRES else NEXT_TO_METRES))
         change { copy(search = null, level = place.point.level, event = event(Event.Kind.PositionSet)) }
         when {
@@ -797,6 +894,10 @@ class MapViewModel(
         /** A few steps do not matter for times and for the start of a way. */
         const val NEAR_METRES = 8.0
         val LONG_PAUSE = 30.seconds
+
+        /** Android allows four scans in two minutes, and c3nav has other visitors too. */
+        val WIFI_PAUSE = 30.seconds
+        val LONGEST_WIFI_PAUSE = 5.minutes
         val SHORT_PAUSE = 10.seconds
         val WALKING = 4.seconds
 

@@ -39,7 +39,11 @@ class PositionProvider : ContentProvider() {
             Y to point.y,
             ACCURACY to known.position.accuracy,
             MEASURED_AT to (container.clock.now() - known.age).toEpochMilliseconds(),
-            SOURCE to if (known.bySteps) "steps" else "hand",
+            SOURCE to when {
+                known.bySteps -> "steps"
+                known.byWifi -> "wifi"
+                else -> "hand"
+            },
             SPEED to settings.walkingSpeed,
         )
     }

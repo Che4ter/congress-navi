@@ -53,6 +53,8 @@ class SettingsViewModel(private val data: DataContainer) : ViewModel() {
 
     fun setOnWheels(on: Boolean) = update { it.copy(onWheels = on) }
 
+    fun setWifiPositioning(on: Boolean) = update { it.copy(wifiPositioning = on) }
+
     fun setSimpleFont(on: Boolean) = update { it.copy(simpleFont = on) }
 
     /** Forgets the speed that the app learned. */

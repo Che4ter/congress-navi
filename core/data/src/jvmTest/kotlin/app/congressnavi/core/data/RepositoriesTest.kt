@@ -1,6 +1,10 @@
 package app.congressnavi.core.data
 
+import app.congressnavi.core.model.AccessPoint
+import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.PlaceCategory
+import app.congressnavi.core.model.Position
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +45,11 @@ class RepositoriesTest {
     private var route = MockResponse(body = """{"result":{}}""")
     private var unchanged = 0
     private var isBlocked = false
+    private var located = MockResponse(body = """{"location":null,"precision":null,"suggested_peers":[]}""")
+    private var sessions = 0
+
+    /** The next question finds its session gone. */
+    private var isExpired = false
 
     /** A Wi-Fi that shows its own page first. */
     private var isPortal = false
@@ -65,6 +74,9 @@ class RepositoriesTest {
                 val path = request.url.encodedPath.removePrefix("/api/v2/")
                 synchronized(requests) { requests += path to request.body?.utf8().orEmpty() }
                 if (isPortal) return MockResponse(body = "<html>")
+                if (path == "auth/session/") return MockResponse(body = """{"key":"session:${++sessions}"}""")
+                if (path == "positioning/locate/" && request.headers["X-API-Key"] == "session:$sessions" && !isBlocked && !isExpired) return located
+                isExpired = false
                 if (isBlocked || request.headers["X-API-Key"] != "anonymous") return MockResponse(code = 403)
                 return when (path) {
                     "updates/fetch/" -> MockResponse(body = """{"last_map_update":"$version","user_data":{}}""")
@@ -98,6 +110,76 @@ class RepositoriesTest {
     private fun container() = RealDataContainer(FileSystem.SYSTEM, directory, scope, "test", server.url("/"), clock)
 
     private fun asked(path: String) = requests.count { it.first == path }
+
+    private val accessPoint = AccessPoint("aa:bb:cc:00:00:01", "40C3", -61, 5500, name = "ap-7", distance = 8.5, distanceSpread = 0.4)
+
+    private fun answerAt(level: Int, precision: String) = MockResponse(
+        body = """{"location":{"id":"c:0:120.5:300.25","level":$level,"geometry":{"type":"Point","coordinates":[120.5,300.25]}},""" +
+            """"precision":$precision,"suggested_peers":[{"bssid":"AA:BB:CC:00:00:02","frequencies":[5500]}]}""",
+    )
+
+    @Test
+    fun locate_knownAccessPoints_givesThePosition() = runBlocking {
+        val location = container().location
+        located = answerAt(level = 2, precision = "6.5")
+        assertEquals(Located.Here(Position(MapPoint(120.5, 300.25, Level.Ground), 6.5)), location.locate(listOf(accessPoint)))
+        assertEquals(setOf("aa:bb:cc:00:00:02"), location.suggested)
+    }
+
+    /** Nothing about time, phone or visitor. */
+    @Test
+    fun locate_sendsOnlyTheAccessPoints() = runBlocking {
+        container().location.locate(listOf(accessPoint, AccessPoint("aa:bb:cc:00:00:03", "40C3-open", -70, 2412)))
+        val expected = """{"wifi_peers":[{"bssid":"aa:bb:cc:00:00:01","ssid":"40C3","rssi":-61,"frequency":5500,"supports80211mc":false,""" +
+            """"ap_name":"ap-7","distance":8.5,"distance_sd":0.4},""" +
+            """{"bssid":"aa:bb:cc:00:00:03","ssid":"40C3-open","rssi":-70,"frequency":2412,"supports80211mc":false}],"ibeacon_peers":[]}"""
+        assertEquals(expected, requests.last { it.first == "positioning/locate/" }.second)
+    }
+
+    /** c3nav gives no precision if it only knows how loud the access points are. */
+    @Test
+    fun locate_unknownPrecision_isVague() = runBlocking {
+        located = answerAt(level = 214, precision = "null")
+        assertEquals(Located.Here(Position(MapPoint(120.5, 300.25, Level.First), 15.0)), container().location.locate(listOf(accessPoint)))
+    }
+
+    @Test
+    fun locate_unknownAccessPoints_isUnknown() = runBlocking {
+        assertEquals(Located.Unknown, container().location.locate(listOf(accessPoint)))
+    }
+
+    @Test
+    fun locate_twice_usesOneSession() = runBlocking {
+        val location = container().location
+        repeat(2) { location.locate(listOf(accessPoint)) }
+        assertEquals(1, asked("auth/session/"))
+    }
+
+    @Test
+    fun locate_sessionEnded_asksForANewOne() = runBlocking {
+        val location = container().location
+        location.locate(listOf(accessPoint))
+        isExpired = true
+        assertEquals(Located.Unknown, location.locate(listOf(accessPoint)))
+        assertEquals(2, asked("auth/session/"))
+    }
+
+    @Test
+    fun locate_refused_leavesTheServerAlone() = runBlocking {
+        isBlocked = true
+        val location = container().location
+        assertEquals(Located.Failed, location.locate(listOf(accessPoint)))
+        assertEquals(Located.Failed, location.locate(listOf(accessPoint)))
+        assertEquals(1, asked("positioning/locate/"))
+    }
+
+    @Test
+    fun wifiPositioning_isKept() = runBlocking {
+        val settings = container().settings
+        assertEquals(null, settings.settings.first().wifiPositioning)
+        settings.update { it.copy(wifiPositioning = false) }
+        assertEquals(false, settings.settings.first().wifiPositioning)
+    }
 
     @Test
     fun places_withoutNetwork_comeFromPack() = runBlocking {

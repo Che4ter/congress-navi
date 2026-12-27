@@ -2,8 +2,10 @@ package app.congressnavi.feature.map
 
 import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.data.ClosedPlaces
+import app.congressnavi.core.data.Located
 import app.congressnavi.core.data.Reachability
 import app.congressnavi.core.data.Settings
+import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.LinkKind
 import app.congressnavi.core.model.MapPoint
@@ -13,11 +15,14 @@ import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.RouteStep
 import app.congressnavi.core.model.TurnHint
+import app.congressnavi.core.positioning.WifiScan
 import app.congressnavi.core.testing.FakeDataContainer
+import app.congressnavi.core.testing.FakeLocationRepository
 import app.congressnavi.core.testing.FakePlaceRepository
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
 import app.congressnavi.core.testing.FakeVenue
+import app.congressnavi.core.testing.FakeWifi
 import app.congressnavi.core.testing.TestBuilding
 import app.congressnavi.core.testing.TestBuilding.point
 import kotlin.time.Clock
@@ -27,11 +32,11 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +52,7 @@ class MapViewModelTest {
     private val main = StandardTestDispatcher()
     private val positioning = FakePositioning()
     private val venue = FakeVenue()
+    private val wifi = FakeWifi()
     private var now = Instant.parse("2026-12-27T13:37:00Z")
     private val clock = object : Clock {
         override fun now() = now
@@ -71,7 +77,21 @@ class MapViewModelTest {
     private fun TestScope.viewModel(
         data: FakeDataContainer = FakeDataContainer(),
         saved: SavedStateHandle = SavedStateHandle(),
-    ) = MapViewModel(data, positioning, venue, clock, saved, main).also { runCurrent() }
+    ) = MapViewModel(data, positioning, venue, wifi, clock, saved, main).also {
+        opened += it
+        runCurrent()
+    }
+
+    private val opened = mutableListOf<MapViewModel>()
+
+    /** An open app looks for the visitor for ever, and [runTest] would wait for that, above all after a failure. */
+    private fun runTest(main: TestDispatcher, block: suspend TestScope.() -> Unit) = kotlinx.coroutines.test.runTest(main) {
+        try {
+            block()
+        } finally {
+            opened.forEach(MapViewModel::onHidden)
+        }
+    }
 
     private val MapViewModel.content get() = uiState.value as MapUiState.Content
     private val MapViewModel.destination get() = content.sheet as Sheet.Destination
@@ -188,6 +208,180 @@ class MapViewModelTest {
         runCurrent()
         assertNull(viewModel.content.search)
         assertNotNull(viewModel.content.position)
+    }
+
+    private val accessPoints = listOf(AccessPoint("aa:bb:cc:00:00:01", "40C3", -60, 5500))
+    private val inTheMiddle = Position(point(120.0, 412.0), 15.0)
+
+    /** The visitor lets c3nav find them, and the phone hears something. */
+    private fun wifiData(answer: Located = Located.Here(inTheMiddle), scan: WifiScan = WifiScan.Heard(accessPoints)): FakeDataContainer {
+        wifi.scan = scan
+        return FakeDataContainer(settings = FakeSettingsRepository(Settings(wifiPositioning = true)), location = FakeLocationRepository(answer))
+    }
+
+    @Test
+    fun locate_byWifi_showsTheVisitor() = runTest(main) {
+        val data = wifiData()
+        val viewModel = viewModel(data)
+        wifi.delayMillis = 3_000
+        viewModel.locate()
+        runCurrent()
+        assertTrue(viewModel.content.isLocating)
+        assertNull(viewModel.content.search)
+        advanceTimeBy(3_100)
+        assertFalse(viewModel.content.isLocating)
+        assertEquals(listOf(accessPoints), data.location.sent)
+        assertTrue(checkNotNull(viewModel.content.position).point.planDistanceTo(inTheMiddle.point) < 1)
+        assertEquals(Event.Kind.Located, viewModel.content.event?.kind)
+        assertNull(viewModel.content.search)
+    }
+
+    @Test
+    fun locate_wifiNotChosen_neverListens() = runTest(main) {
+        val viewModel = viewModel()
+        viewModel.onVisible()
+        viewModel.locate()
+        runCurrent()
+        assertEquals(0, wifi.scans)
+        assertEquals(true, viewModel.content.search?.forPosition)
+    }
+
+    @Test
+    fun locate_noWifiOfTheCongress_asksNobodyButTheVisitor() = runTest(main) {
+        val data = wifiData(scan = WifiScan.Heard(emptyList()))
+        val viewModel = viewModel(data)
+        viewModel.locate()
+        runCurrent()
+        assertTrue(data.location.sent.isEmpty())
+        assertEquals(Event.Kind.WifiNone, viewModel.content.event?.kind)
+        assertEquals(true, viewModel.content.search?.forPosition)
+    }
+
+    @Test
+    fun locate_withoutAnswer_saysWhy() = runTest(main) {
+        val heard = WifiScan.Heard(accessPoints)
+        val reasons = listOf(
+            Triple(heard, Located.Unknown, Event.Kind.WifiUnknown),
+            Triple(heard, Located.Failed, Event.Kind.WifiFailed),
+            Triple(WifiScan.NotAllowed, Located.Unknown, Event.Kind.WifiDenied),
+            Triple(WifiScan.TurnedOff, Located.Unknown, Event.Kind.WifiOff),
+            Triple(WifiScan.Busy, Located.Unknown, Event.Kind.WifiBusy),
+        )
+        for ((scan, answer, expected) in reasons) {
+            val viewModel = viewModel(wifiData(answer, scan))
+            viewModel.locate()
+            runCurrent()
+            assertEquals(expected, viewModel.content.event?.kind)
+        }
+    }
+
+    /** Whoever is wrong about the place does not want to pick it again only because c3nav is slow. */
+    @Test
+    fun locate_withPositionButNoAnswer_keepsThePosition() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel(wifiData(Located.Failed))
+        viewModel.locate()
+        runCurrent()
+        assertNotNull(viewModel.content.position)
+        assertNull(viewModel.content.search)
+    }
+
+    @Test
+    fun wifi_opened_findsTheVisitorWithoutATap() = runTest(main) {
+        val viewModel = viewModel(wifiData())
+        viewModel.onVisible()
+        runCurrent()
+        assertNotNull(viewModel.content.position)
+        assertNull(viewModel.content.event)
+    }
+
+    @Test
+    fun wifi_openedWithoutAnswer_isQuiet() = runTest(main) {
+        val viewModel = viewModel(wifiData(Located.Unknown))
+        viewModel.onVisible()
+        runCurrent()
+        assertNull(viewModel.content.event)
+        assertNull(viewModel.content.search)
+    }
+
+    @Test
+    fun wifi_whileWalking_asksEveryHalfMinute() = runTest(main) {
+        val data = wifiData()
+        val viewModel = viewModel(data)
+        viewModel.onVisible()
+        runCurrent()
+        repeat(3) {
+            standAt(point(110.0 + it, 410.0))
+            advanceTimeBy(30_001)
+        }
+        assertEquals(4, data.location.sent.size)
+    }
+
+    @Test
+    fun wifi_standingStill_asksOnlyOnce() = runTest(main) {
+        val data = wifiData()
+        val viewModel = viewModel(data)
+        viewModel.onVisible()
+        advanceTimeBy(300_000)
+        assertEquals(1, data.location.sent.size)
+    }
+
+    /** The position from before may be wrong, and only another answer can tell. */
+    @Test
+    fun wifi_contradictsWhileStandingStill_asksAgain() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        positioning.contradicts = true
+        val data = wifiData()
+        val viewModel = viewModel(data)
+        viewModel.onVisible()
+        advanceTimeBy(31_000)
+        assertEquals(2, data.location.sent.size)
+    }
+
+    @Test
+    fun wifi_unknownPlace_asksLessAndLess() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        val viewModel = viewModel(data)
+        viewModel.onVisible()
+        advanceTimeBy(600_000)
+        assertTrue("${data.location.sent.size}", data.location.sent.size in 3..5)
+    }
+
+    @Test
+    fun wifi_hidden_neverListens() = runTest(main) {
+        val viewModel = viewModel(wifiData(Located.Unknown))
+        viewModel.onVisible()
+        runCurrent()
+        viewModel.onHidden()
+        val before = wifi.scans
+        advanceTimeBy(600_000)
+        assertEquals(before, wifi.scans)
+    }
+
+    @Test
+    fun useWifi_off_stopsListening() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        val viewModel = viewModel(data)
+        viewModel.onVisible()
+        runCurrent()
+        viewModel.useWifi(false)
+        val before = wifi.scans
+        advanceTimeBy(600_000)
+        assertEquals(before, wifi.scans)
+        assertEquals(false, data.settings.current.wifiPositioning)
+    }
+
+    /** What the visitor says while c3nav still thinks is newer. */
+    @Test
+    fun standAt_whileLocating_winsOverTheAnswer() = runTest(main) {
+        val viewModel = viewModel(wifiData())
+        wifi.delayMillis = 3_000
+        viewModel.locate()
+        runCurrent()
+        viewModel.standAt(corner)
+        advanceTimeBy(5_000)
+        assertTrue(checkNotNull(viewModel.content.position).point.planDistanceTo(corner.point) < 2)
+        assertFalse(viewModel.content.isLocating)
     }
 
     /** Somebody at home may still want to know how far it is from the stage to the bar. */
@@ -502,7 +696,7 @@ class MapViewModelTest {
     @Test
     fun visible_whileLoading_refreshesAndListens() = runTest(main) {
         val data = FakeDataContainer()
-        val viewModel = MapViewModel(data, positioning, venue, clock, SavedStateHandle(), main)
+        val viewModel = MapViewModel(data, positioning, venue, wifi, clock, SavedStateHandle(), main)
         viewModel.onVisible()
         runCurrent()
         assertTrue(positioning.running)

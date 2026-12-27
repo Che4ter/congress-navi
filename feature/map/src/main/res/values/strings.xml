@@ -127,4 +127,17 @@
     <string name="map_right">Move map right</string>
     <string name="map_up">Move map up</string>
     <string name="map_down">Move map down</string>
+    <string name="wifi_ask_title">Find you by Wi-Fi?</string>
+    <string name="wifi_ask_text">The app sends c3nav the access points of the congress that your phone hears. c3nav works out where you are, so it knows too. Private hotspots are not sent. You can turn this off in the settings.</string>
+    <string name="wifi_ask_yes">Find me</string>
+    <string name="wifi_ask_no">By hand</string>
+    <string name="map_locate">Find me</string>
+    <string name="map_locating">Looking for you</string>
+    <string name="message_located">Found you by Wi-Fi.</string>
+    <string name="message_wifi_denied">Wi-Fi positioning needs your precise location. Allow it in the settings of the app.</string>
+    <string name="message_wifi_off">Turn on location and Wi-Fi in Android.</string>
+    <string name="message_wifi_none">No Wi-Fi of the congress around here.</string>
+    <string name="message_wifi_busy">Android needs a break between scans. Try again in a minute.</string>
+    <string name="message_wifi_unknown">c3nav does not know the access points here.</string>
+    <string name="message_wifi_failed">c3nav does not answer right now.</string>
 </resources>

@@ -9,6 +9,9 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.withType
 
+/** Screenshots, whole walks and fingers on the real map. */
+private val slowTests = listOf("*ScreenshotTest", "*WalkTest", "*GesturesTest", "*ColdStartTest")
+
 private const val COMPOSE_PLUGIN = "org.jetbrains.kotlin.plugin.compose"
 
 /** Compose with Material 3, plus Robolectric and Roborazzi, for modules that apply the Compose compiler plugin. */
@@ -26,17 +29,27 @@ internal fun Project.configureComposeWhenApplied(android: CommonExtension) {
     }
 }
 
-/** Reference images live in `src/test/screenshots` and are verified by `check`. */
+/**
+ * Reference images live in `src/test/screenshots` and are verified by `check`. With `-Pcongressnavi.quick` the slow tests
+ * stay out, because they already ran before the commit.
+ */
 private fun Project.configureScreenshotTests() {
     pluginManager.apply("io.github.takahirom.roborazzi")
+    val isQuick = providers.gradleProperty("congressnavi.quick").isPresent
     extensions.configure<RoborazziExtension> {
         outputDir = layout.projectDirectory.dir("src/test/screenshots")
     }
     tasks.withType<Test>().configureEach {
         systemProperty("robolectric.graphicsMode", "NATIVE")
         systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        if (isQuick) {
+            filter {
+                slowTests.forEach(::excludeTestsMatching)
+                isFailOnNoMatchingTests = false
+            }
+        }
     }
-    tasks.named("check") { dependsOn("verifyRoborazziDebug") }
+    if (!isQuick) tasks.named("check") { dependsOn("verifyRoborazziDebug") }
     dependencies {
         "testImplementation"(libs.findLibrary("androidx-compose-ui-test-junit4").get())
         "debugImplementation"(libs.findLibrary("androidx-compose-ui-test-manifest").get())

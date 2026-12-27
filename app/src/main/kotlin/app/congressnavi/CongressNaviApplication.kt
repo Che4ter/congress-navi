@@ -4,6 +4,7 @@ import android.app.Application
 import app.congressnavi.core.data.createDataContainer
 import app.congressnavi.core.positioning.AndroidMotionSensors
 import app.congressnavi.core.positioning.AndroidVenue
+import app.congressnavi.core.positioning.AndroidWifi
 import app.congressnavi.core.positioning.SensorPositioning
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ class CongressNaviApplication : Application(), AppContainerOwner {
             data = createDataContainer(FileSystem.SYSTEM, filesDir.toOkioPath(), applicationScope, version),
             positioning = SensorPositioning(AndroidMotionSensors(this)),
             venue = AndroidVenue(this),
+            wifi = AndroidWifi(this),
             version = version,
         )
     }

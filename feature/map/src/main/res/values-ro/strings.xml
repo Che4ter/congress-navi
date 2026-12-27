@@ -127,4 +127,17 @@
     <string name="map_right">Harta spre dreapta</string>
     <string name="map_up">Harta în sus</string>
     <string name="map_down">Harta în jos</string>
+    <string name="wifi_ask_title">Te localizăm prin Wi-Fi?</string>
+    <string name="wifi_ask_text">Aplicația trimite către c3nav punctele de acces ale congresului pe care le aude telefonul tău. c3nav calculează unde ești, deci știe și el. Rețelele private nu sunt trimise. Poți dezactiva asta în setări.</string>
+    <string name="wifi_ask_yes">Găsește-mă</string>
+    <string name="wifi_ask_no">Manual</string>
+    <string name="map_locate">Găsește-mă</string>
+    <string name="map_locating">Te caut</string>
+    <string name="message_located">Poziție găsită prin Wi-Fi.</string>
+    <string name="message_wifi_denied">Localizarea prin Wi-Fi are nevoie de locația exactă. Permite-o în setările aplicației.</string>
+    <string name="message_wifi_off">Activează locația și Wi-Fi în Android.</string>
+    <string name="message_wifi_none">Aici nu există Wi-Fi al congresului.</string>
+    <string name="message_wifi_busy">Android are nevoie de o pauză între scanări. Încearcă din nou peste un minut.</string>
+    <string name="message_wifi_unknown">c3nav nu cunoaște punctele de acces de aici.</string>
+    <string name="message_wifi_failed">c3nav nu răspunde acum.</string>
 </resources>

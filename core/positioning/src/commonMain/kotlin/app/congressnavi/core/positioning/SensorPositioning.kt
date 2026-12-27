@@ -38,6 +38,12 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private var positionSetAt = 0L
     private var lastStep: Long? = null
 
+    /** The last position that is not from steps came from Wi-Fi. */
+    private var isByWifi = false
+
+    /** How many positions from Wi-Fi in a row cannot be true if the steps are right. */
+    private var contradictions = 0
+
     private class ChosenFloor(val before: Level, val level: Level, val at: Long, val whileClimbing: Boolean)
 
     override val position: StateFlow<Position?> = positionState.asStateFlow()
@@ -51,17 +57,35 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val seenAt = if (counts) stoppedAt ?: sensors.now() else positionSetAt
         val age = (sensors.now() - seenAt).milliseconds
         if (age > FORGET_POSITION_AFTER) return null
-        return KnownPosition(position, age, bySteps = counts && lastStep.let { it != null && it > positionSetAt })
+        return KnownPosition(position, age, bySteps = counts && lastStep.let { it != null && it > positionSetAt }, byWifi = isByWifi)
     }
 
     override fun setPosition(position: Position) {
         rememberChosenFloor(position.point.level)
+        contradictions = 0
+        isByWifi = false
         positionState.value = position
         filter?.reset(position)
         if (filter == null) filter = grid?.let { PositionFilter(it, position, random) }
         held.clear()
         positionSetAt = sensors.now()
         stoppedAt = if (running) null else sensors.now()
+    }
+
+    override fun correct(fix: Position, isAsked: Boolean): Boolean {
+        val filter = filter
+        if (filter?.correct(fix) == true) {
+            contradictions = 0
+            positionSetAt = sensors.now()
+            positionState.value = filter.estimate
+        } else {
+            // The floor is easy to get wrong through an open hall, and the air pressure knows it well.
+            val enough = if (fix.point.level == positionState.value?.point?.level) 2 else 3
+            if (filter != null && !isAsked && ++contradictions < enough) return false
+            setPosition(fix)
+        }
+        isByWifi = true
+        return true
     }
 
     override fun forget() {

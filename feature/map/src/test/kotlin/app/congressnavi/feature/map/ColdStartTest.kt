@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeVenue
+import app.congressnavi.core.testing.FakeWifi
 import kotlin.time.Clock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,7 +17,7 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class ColdStartTest {
     private fun openAtStart(saved: SavedStateHandle): Sheet.Destination {
-        val viewModel = MapViewModel(RealMap.container(), FakePositioning(), FakeVenue(), Clock.System, saved)
+        val viewModel = MapViewModel(RealMap.container(), FakePositioning(), FakeVenue(), FakeWifi(), Clock.System, saved)
         viewModel.openLink("https://40c3.c3nav.de/r/1674/uptime-bar/")
         val deadline = System.nanoTime() + 20_000_000_000
         while (System.nanoTime() < deadline) {

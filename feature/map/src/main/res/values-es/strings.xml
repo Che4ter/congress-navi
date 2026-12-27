@@ -127,4 +127,17 @@
     <string name="map_right">Plano a la derecha</string>
     <string name="map_up">Plano hacia arriba</string>
     <string name="map_down">Plano hacia abajo</string>
+    <string name="wifi_ask_title">¿Ubicarte por wifi?</string>
+    <string name="wifi_ask_text">La app envía a c3nav los puntos de acceso del congreso que capta tu teléfono. c3nav calcula dónde estás, así que también lo sabe. No se envían redes privadas. Puedes desactivarlo en los ajustes.</string>
+    <string name="wifi_ask_yes">Ubícame</string>
+    <string name="wifi_ask_no">A mano</string>
+    <string name="map_locate">Ubicarme</string>
+    <string name="map_locating">Buscándote</string>
+    <string name="message_located">Te encontré por wifi.</string>
+    <string name="message_wifi_denied">La ubicación por wifi necesita tu ubicación exacta. Permítela en los ajustes de la app.</string>
+    <string name="message_wifi_off">Activa la ubicación y el wifi en Android.</string>
+    <string name="message_wifi_none">Aquí no hay wifi del congreso.</string>
+    <string name="message_wifi_busy">Android necesita una pausa entre búsquedas. Inténtalo de nuevo en un minuto.</string>
+    <string name="message_wifi_unknown">c3nav no conoce los puntos de acceso de aquí.</string>
+    <string name="message_wifi_failed">c3nav no responde ahora mismo.</string>
 </resources>

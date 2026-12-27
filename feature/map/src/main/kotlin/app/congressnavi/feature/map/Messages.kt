@@ -116,6 +116,13 @@ private val Event.Kind.message: Int?
         Event.Kind.StepsDenied -> R.string.message_steps_denied
         Event.Kind.Away -> R.string.message_away
         Event.Kind.NotHere -> R.string.position_away
+        Event.Kind.Located -> R.string.message_located
+        Event.Kind.WifiDenied -> R.string.message_wifi_denied
+        Event.Kind.WifiOff -> R.string.message_wifi_off
+        Event.Kind.WifiNone -> R.string.message_wifi_none
+        Event.Kind.WifiBusy -> R.string.message_wifi_busy
+        Event.Kind.WifiUnknown -> R.string.message_wifi_unknown
+        Event.Kind.WifiFailed -> R.string.message_wifi_failed
         Event.Kind.Aligned, Event.Kind.Arrived -> null
     }
 

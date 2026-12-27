@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -35,6 +36,7 @@ import app.congressnavi.core.model.Position
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
 import app.congressnavi.core.testing.FakeVenue
+import app.congressnavi.core.testing.FakeWifi
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -63,7 +65,7 @@ class MapGesturesTest {
 
     @Before
     fun showCard() {
-        viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, FakeVenue(), Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
+        viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, FakeVenue(), FakeWifi(), Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             activity = LocalActivity.current
@@ -96,11 +98,24 @@ class MapGesturesTest {
     }
 
     @Test
+    fun locationButton_firstTap_offersWifi() {
+        composeRule.onNodeWithContentDescription("Auf mich zentrieren").performClick()
+        composeRule.onNodeWithText("Per WLAN orten?").assertIsDisplayed()
+        composeRule.onNodeWithText("Orte mich").performClick()
+        composeRule.waitForIdle()
+        assertEquals(true, content.settings.wifiPositioning)
+        val asked = shadowOf(checkNotNull(activity)).lastRequestedPermission.requestedPermissions.toList()
+        val expected = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.NEARBY_WIFI_DEVICES)
+        assertEquals(expected, asked)
+    }
+
+    @Test
     fun locationButton_withoutPosition_asksForIt() {
         shadowOf(checkNotNull(activity).application).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
         composeRule.runOnUiThread {
             viewModel.close()
             viewModel.forgetPosition()
+            viewModel.useWifi(false)
         }
         composeRule.onNodeWithContentDescription("Standort setzen").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
@@ -108,7 +123,8 @@ class MapGesturesTest {
     }
 
     @Test
-    fun locationButton_firstTap_asksAndroidForTheApproximateLocation() {
+    fun locationButton_wifiRefused_asksAndroidForTheApproximateLocation() {
+        composeRule.runOnUiThread { viewModel.useWifi(false) }
         composeRule.onNodeWithContentDescription("Auf mich zentrieren").performClick()
         composeRule.waitForIdle()
         val asked = shadowOf(checkNotNull(activity)).lastRequestedPermission

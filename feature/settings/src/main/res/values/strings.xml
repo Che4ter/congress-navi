@@ -34,4 +34,8 @@
     <string name="settings_venue_allowed">When you open it, the app checks with your approximate location whether you are at the congress. If not, it forgets your position.</string>
     <string name="settings_venue_allow">Allow location</string>
     <string name="settings_position_shared">The app Taktfahrplan may read your last position and your walking speed. No other app can.</string>
+    <string name="settings_wifi">Find me by Wi-Fi</string>
+    <string name="settings_wifi_explain">The app sends c3nav the access points of the congress that your phone hears, when you open it, when you tap the location button and while you walk, every 30 seconds at most. Private hotspots are not sent.</string>
+    <string name="settings_wifi_allow">Allow precise location</string>
+    <string name="settings_privacy_wifi">With Wi-Fi positioning, c3nav learns roughly where you are. It also learns which destination you choose with “%1$s”.</string>
 </resources>

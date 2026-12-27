@@ -105,8 +105,16 @@ internal fun SideButtons(
         if (!isNavigating || isMoved) {
             FramedIconButton(
                 icon = CongressIcons.MyLocation,
-                description = stringResource(if (content.position == null) R.string.map_set_position else R.string.map_center),
+                description = stringResource(
+                    when {
+                        content.isLocating -> R.string.map_locating
+                        content.position != null -> R.string.map_center
+                        content.settings.wifiPositioning == false -> R.string.map_set_position
+                        else -> R.string.map_locate
+                    },
+                ),
                 onClick = onLocate,
+                active = content.isLocating,
             )
         }
     }

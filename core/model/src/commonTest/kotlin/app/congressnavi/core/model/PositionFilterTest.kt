@@ -35,6 +35,23 @@ class PositionFilterTest {
         assertTrue(filter.estimate.point.x < 19.8, "${filter.estimate}")
     }
 
+    @Test
+    fun correct_vagueEstimate_followsThePreciseFix() {
+        val filter = PositionFilter(House.grid, Position(point(3.0, 3.0), 20.0), Random(1))
+        val fix = Position(point(5.0, 3.0), 4.0)
+        assertTrue(filter.correct(fix))
+        assertTrue(filter.estimate.point.planDistanceTo(fix.point) < 1.5, "${filter.estimate}")
+        assertTrue(filter.estimate.accuracy < 6.0, "${filter.estimate}")
+    }
+
+    @Test
+    fun correct_tooFarAway_changesNothing() {
+        val filter = filter(3.0, 3.0)
+        val before = filter.estimate
+        assertFalse(filter.correct(Position(point(30.0, 3.0), 5.0)))
+        assertEquals(before, filter.estimate)
+    }
+
     private fun pressure(metres: Double) = 1013.25 * (1 - metres / 44330).pow(5.255)
 
     @Test

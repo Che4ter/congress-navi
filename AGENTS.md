@@ -6,11 +6,15 @@ Aufbau, Module und Entscheide stehen im [Design](docs/superpowers/specs/2026-12-
 
 `./gradlew check` muss vor jedem Commit mit `BUILD SUCCESSFUL` enden. Kotlin-Warnungen und Lint-Warnungen brechen den Build. Nur als Hinweis erscheinen die Lint-IDs `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable` und `OldTargetApi`, weil sie von neuen Versionen abhängen und nicht vom Code.
 
+Die CI läuft nur beim Release und mit `-Pcongressnavi.quick`. Damit fehlen Screenshots, ganze Wege und Gesten auf der echten Karte. Sie laufen nur hier, darum zählt das volle Gate vor dem Commit.
+
+Commits gehören `Che4ter` und tragen keine Zeilen über Claude oder eine Session.
+
 ## Regeln
 
 - Abhängigkeiten zeigen nur nach unten (UI, data und positioning, model). Kein Feature hängt von einem anderen Feature ab.
-- Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt. Er steht in keiner Anfrage und in keinem Log. Auf dem Handy liest ihn nur Taktfahrplan über den `PositionProvider`. Der Standort von Android dient nur der Frage, ob jemand am Kongress ist, und wird nie gespeichert.
-- c3nav wird geschont. Anfragen gibt es nur beim Öffnen der App (höchstens alle 15 Minuten), bei «Jetzt abgleichen» und bei «Los». Es gibt keine automatischen Wiederholungen.
+- Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt oder die WLAN-Ortung eingeschaltet hat. Mit ihr gehen die Access Points des Kongresses an c3nav, nie fremde Netze und nie die Position selbst. Er steht in keinem Log. Auf dem Handy liest ihn nur Taktfahrplan über den `PositionProvider`. Der Standort von Android dient nur der Frage, ob jemand am Kongress ist, und wird nie gespeichert.
+- c3nav wird geschont. Anfragen gibt es nur beim Öffnen der App (höchstens alle 15 Minuten), bei «Jetzt abgleichen», bei «Los» und bei eingeschalteter WLAN-Ortung (offen und in Bewegung, höchstens alle 30 Sekunden, ohne Treffer immer seltener). Es gibt keine automatischen Wiederholungen.
 - Versionen stehen nur in `gradle/libs.versions.toml`. Neue Plugins zusätzlich in `build.gradle.kts` mit `apply false` eintragen, sonst laden Module sie doppelt.
 - Farben, Schriften und Icons kommen aus `:core:designsystem`. Rohe Farbwerte stehen nur dort.
 - DTOs sind `internal`. In `:core:*` gilt `explicitApi()`, öffentliche Deklarationen haben KDoc.

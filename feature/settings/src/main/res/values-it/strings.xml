@@ -34,4 +34,8 @@
     <string name="settings_venue_allowed">All’apertura l’app controlla con la posizione approssimativa se sei al congresso. Se non ci sei, dimentica la tua posizione.</string>
     <string name="settings_venue_allow">Consenti posizione</string>
     <string name="settings_position_shared">L’app Taktfahrplan può leggere la tua ultima posizione e la tua velocità di cammino. Nessun’altra app può farlo.</string>
+    <string name="settings_wifi">Trovami tramite Wi-Fi</string>
+    <string name="settings_wifi_explain">L’app invia a c3nav gli access point del congresso che il tuo telefono riceve: all’apertura, quando tocchi il pulsante della posizione e mentre cammini, al massimo ogni 30 secondi. Le reti private non vengono inviate.</string>
+    <string name="settings_wifi_allow">Consenti posizione esatta</string>
+    <string name="settings_privacy_wifi">Con la posizione tramite Wi-Fi, c3nav viene a sapere all’incirca dove sei. Viene a sapere anche quale destinazione scegli con “%1$s”.</string>
 </resources>

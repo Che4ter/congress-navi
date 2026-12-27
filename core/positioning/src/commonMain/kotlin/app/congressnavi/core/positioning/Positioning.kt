@@ -21,8 +21,8 @@ public fun Position.afterPause(pause: Duration, wasWalking: Boolean = false): Po
 /** After this time nobody should trust an old position any more. */
 public val FORGET_POSITION_AFTER: Duration = 15.minutes
 
-/** A [position] that was right [age] ago. With [bySteps] the visitor walked since they said where they are. */
-public data class KnownPosition(val position: Position, val age: Duration, val bySteps: Boolean)
+/** A [position] that was right [age] ago. With [bySteps] the visitor walked since then. Otherwise it is from the visitor, or [byWifi]. */
+public data class KnownPosition(val position: Position, val age: Duration, val bySteps: Boolean, val byWifi: Boolean = false)
 
 internal const val MOST_VAGUE: Double = 60.0
 private const val STROLL_SPEED = 0.5
@@ -48,6 +48,12 @@ public interface Positioning {
 
     /** Starts again at a known position. */
     public fun setPosition(position: Position)
+
+    /**
+     * Takes in a position from Wi-Fi. If the visitor [isAsked] for it, it counts at once. Otherwise one that contradicts
+     * the steps has to come more than once. Returns whether it counted.
+     */
+    public fun correct(fix: Position, isAsked: Boolean): Boolean
 
     /** Nobody knows any more where the visitor is, for example because they left. */
     public fun forget()

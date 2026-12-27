@@ -12,6 +12,7 @@ import app.congressnavi.core.testing.FakeDataContainer
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
 import app.congressnavi.core.testing.FakeVenue
+import app.congressnavi.core.testing.FakeWifi
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -34,12 +35,22 @@ class PositionProviderTest {
         val clock = object : Clock {
             override fun now() = now
         }
-        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, FakeVenue(), "test", clock)
+        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, FakeVenue(), FakeWifi(), "test", clock)
         positioning.position.value = Position(MapPoint(250.5, 300.25, Level.Mezzanine), 6.0)
     }
 
     private fun <T> query(vararg columns: String, path: String = "current", read: (Cursor) -> T): T? =
         app.contentResolver.query("content://app.congressnavi.position/$path".toUri(), columns.takeIf { it.isNotEmpty() }, null, null, null)?.use(read)
+
+    @Test
+    fun query_foundByWifi_saysSo() {
+        positioning.countsSteps.value = false
+        positioning.byWifi = true
+        assertEquals("wifi", query("source") { cursor ->
+            cursor.moveToFirst()
+            cursor.getString(0)
+         })
+    }
 
     @Test
     fun query_knownPosition_isOneRow() {

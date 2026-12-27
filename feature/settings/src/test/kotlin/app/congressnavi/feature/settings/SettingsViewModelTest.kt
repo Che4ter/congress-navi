@@ -48,6 +48,13 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun setWifiPositioning_on_isKept() = runTest(main) {
+        SettingsViewModel(data).setWifiPositioning(true)
+        runCurrent()
+        assertEquals(true, data.settings.current.wifiPositioning)
+    }
+
+    @Test
     fun refresh_offline_saysSo() = runTest(main) {
         data.places.refreshResult = RefreshResult.Failed
         val viewModel = SettingsViewModel(data)

@@ -72,6 +72,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
     val context = LocalContext.current
     val steps = rememberPermission(Manifest.permission.ACTIVITY_RECOGNITION)
     val location = rememberPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+    // Android wants to be asked for both together.
+    val precise = rememberPermission(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     Column(
         modifier
             .fillMaxSize()
@@ -114,6 +116,10 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
                 Hint(stringResource(R.string.settings_steps_denied, stringResource(DesignR.string.common_next)))
                 FramedButton(stringResource(R.string.settings_steps_allow), steps.ask)
             }
+            val byWifi = content.settings.wifiPositioning == true
+            CheckRow(stringResource(R.string.settings_wifi), byWifi, viewModel::setWifiPositioning)
+            Hint(stringResource(R.string.settings_wifi_explain))
+            if (byWifi && !precise.isGranted) FramedButton(stringResource(R.string.settings_wifi_allow), precise.ask)
             Hint(stringResource(if (location.isGranted) R.string.settings_venue_allowed else R.string.settings_venue_explain))
             if (!location.isGranted) FramedButton(stringResource(R.string.settings_venue_allow), location.ask)
             Hint(stringResource(R.string.settings_position_shared))
@@ -139,7 +145,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
 
             Section(R.string.settings_about)
             Hint(stringResource(R.string.settings_about_text, appVersion))
-            Hint(stringResource(R.string.settings_privacy, stringResource(DesignR.string.common_go)))
+            Hint(stringResource(if (byWifi) R.string.settings_privacy_wifi else R.string.settings_privacy, stringResource(DesignR.string.common_go)))
             Hint(stringResource(R.string.settings_licences))
         }
     }
@@ -148,22 +154,22 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
 private class Permission(val isGranted: Boolean, val ask: () -> Unit)
 
 @Composable
-private fun rememberPermission(name: String): Permission {
+private fun rememberPermission(name: String, vararg others: String): Permission {
     val context = LocalContext.current
     val activity = LocalActivity.current
     fun isAllowed() = context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
     var isGranted by remember { mutableStateOf(isAllowed()) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        isGranted = it
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        isGranted = isAllowed()
         // Android does not ask a third time, so only its settings help then.
-        if (!it && activity?.shouldShowRequestPermissionRationale(name) == false) context.openAppSettings(ACTION_APPLICATION_DETAILS_SETTINGS)
+        if (!isGranted && activity?.shouldShowRequestPermissionRationale(name) == false) context.openAppSettings(ACTION_APPLICATION_DETAILS_SETTINGS)
     }
     // The visitor may come back from the settings of Android.
     LifecycleResumeEffect(Unit) {
         isGranted = isAllowed()
         onPauseOrDispose {}
     }
-    return Permission(isGranted) { request.launch(name) }
+    return Permission(isGranted) { request.launch(arrayOf(name, *others)) }
 }
 
 /** The four buttons as they are on the start screen. A tap picks one, a second tap below gives it a new category. */

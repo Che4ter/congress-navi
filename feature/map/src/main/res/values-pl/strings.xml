@@ -127,4 +127,17 @@
     <string name="map_right">Plan w prawo</string>
     <string name="map_up">Plan w górę</string>
     <string name="map_down">Plan w dół</string>
+    <string name="wifi_ask_title">Znaleźć cię przez Wi-Fi?</string>
+    <string name="wifi_ask_text">Aplikacja wysyła do c3nav punkty dostępowe kongresu, które odbiera twój telefon. c3nav oblicza, gdzie jesteś, więc też to wie. Sieci prywatne nie są wysyłane. Możesz to wyłączyć w ustawieniach.</string>
+    <string name="wifi_ask_yes">Znajdź mnie</string>
+    <string name="wifi_ask_no">Ręcznie</string>
+    <string name="map_locate">Znajdź mnie</string>
+    <string name="map_locating">Szukam cię</string>
+    <string name="message_located">Pozycja znaleziona przez Wi-Fi.</string>
+    <string name="message_wifi_denied">Lokalizacja przez Wi-Fi wymaga dokładnej lokalizacji. Zezwól na nią w ustawieniach aplikacji.</string>
+    <string name="message_wifi_off">Włącz lokalizację i Wi-Fi w Androidzie.</string>
+    <string name="message_wifi_none">Nie ma tu Wi-Fi kongresu.</string>
+    <string name="message_wifi_busy">Android potrzebuje przerwy między skanami. Spróbuj ponownie za minutę.</string>
+    <string name="message_wifi_unknown">c3nav nie zna tutejszych punktów dostępowych.</string>
+    <string name="message_wifi_failed">c3nav teraz nie odpowiada.</string>
 </resources>

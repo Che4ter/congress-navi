@@ -100,6 +100,64 @@ class SensorPositioningTest {
         assertEquals(start, positioning.position.value)
     }
 
+    private val byWifi = Position(MapPoint(28.0, 50.0, Level.Ground), 15.0)
+
+    @Test
+    fun correct_unknownPosition_takesTheFix() {
+        positioning.start(grid, links)
+        positioning.correct(byWifi, isAsked = false)
+        assertEquals(byWifi, positioning.position.value)
+        assertEquals(true, positioning.lastKnown(followsSteps = true)?.byWifi)
+    }
+
+    @Test
+    fun correct_afterTheVisitorSaidWhereTheyAre_hardlyMoves() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        positioning.correct(byWifi, isAsked = false)
+        assertTrue(checkNotNull(positioning.position.value).point.planDistanceTo(start.point) < 1.5)
+    }
+
+    /** One wrong answer should not throw anybody across the hall, but two in a row are right. */
+    @Test
+    fun correct_farAway_countsTheSecondTime() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        val far = Position(MapPoint(80.0, 50.0, Level.Ground), 15.0)
+        positioning.correct(far, isAsked = false)
+        assertEquals(start.point, positioning.position.value?.point)
+        positioning.correct(far, isAsked = false)
+        assertEquals(far, positioning.position.value)
+    }
+
+    @Test
+    fun correct_otherFloor_countsTheThirdTime() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        val above = Position(start.point.copy(level = Level.First), 15.0)
+        repeat(2) { positioning.correct(above, isAsked = false) }
+        assertEquals(Level.Ground, positioning.position.value?.point?.level)
+        positioning.correct(above, isAsked = false)
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+    }
+
+    @Test
+    fun correct_farAwayButAsked_countsAtOnce() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        val far = Position(MapPoint(80.0, 50.0, Level.First), 15.0)
+        positioning.correct(far, isAsked = true)
+        assertEquals(far, positioning.position.value)
+    }
+
+    @Test
+    fun setPosition_afterWifi_isFromTheVisitorAgain() {
+        positioning.start(grid, links)
+        positioning.correct(byWifi, isAsked = false)
+        positioning.setPosition(start)
+        assertEquals(false, positioning.lastKnown(followsSteps = true)?.byWifi)
+    }
+
     @Test
     fun lastKnown_unknownPosition_isNull() = assertNull(positioning.lastKnown(followsSteps = true))
 

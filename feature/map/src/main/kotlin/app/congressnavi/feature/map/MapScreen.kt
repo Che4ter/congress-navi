@@ -171,7 +171,8 @@ private fun Content(
     }
     val activity = LocalActivity.current
     // The answer does not matter here, without the permission the app just asks the visitor.
-    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onLocate() }
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onLocate() }
+    var offersWifi by rememberSaveable { mutableStateOf(false) }
 
     // Whatever the visitor looked at before, the way begins with them in the middle.
     LaunchedEffect(navigation != null) { if (navigation != null) isMoved = false }
@@ -295,9 +296,14 @@ private fun Content(
             onTurn = { if (navigation != null) viewModel.setTurnsAlong(!turnsAlong) else camera.animateTo(camera.camera.copy(up = 0.0)) },
             onLocate = {
                 // Whoever said no once is not asked again here, but may allow it in the settings.
-                val asks = navigation == null && context.checkSelfPermission(LOCATION_PERMISSION) != PackageManager.PERMISSION_GRANTED &&
-                    activity?.shouldShowRequestPermissionRationale(LOCATION_PERMISSION) != true
-                if (asks) askLocation.launch(LOCATION_PERMISSION) else onLocate()
+                val needed = context.locationPermissions(byWifi = content.settings.wifiPositioning == true)
+                val asks = navigation == null && context.checkSelfPermission(needed.first()) != PackageManager.PERMISSION_GRANTED &&
+                    activity?.shouldShowRequestPermissionRationale(needed.first()) != true
+                when {
+                    navigation == null && content.settings.wifiPositioning == null -> offersWifi = true
+                    asks -> askLocation.launch(needed)
+                    else -> onLocate()
+                }
             },
             modifier = below
                 .align(Alignment.BottomEnd)
@@ -333,6 +339,21 @@ private fun Content(
                 onClose = viewModel::closeSearch,
             )
         }
+    }
+    if (offersWifi) {
+        QuestionDialog(
+            title = stringResource(R.string.wifi_ask_title),
+            text = stringResource(R.string.wifi_ask_text),
+            yes = stringResource(R.string.wifi_ask_yes),
+            no = stringResource(R.string.wifi_ask_no),
+            onAnswer = { isWanted ->
+                offersWifi = false
+                viewModel.useWifi(isWanted)
+                if (isWanted) askLocation.launch(context.locationPermissions(byWifi = true)) else onLocate()
+            },
+            // A tap next to it is no answer.
+            onDismiss = { offersWifi = false },
+        )
     }
     content.otherTarget?.let { target ->
         QuestionDialog(
@@ -552,7 +573,14 @@ private fun SheetArea(
 }
 
 /** Only says whether the visitor is at the congress at all. */
-private const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
+/** What the location button needs, the most important one first. The approximate location only tells who is not at the congress. */
+private fun Context.locationPermissions(byWifi: Boolean): Array<String> = when {
+    !byWifi -> arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
+    // Only these phones can measure the distance to an access point.
+    packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_RTT) ->
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.NEARBY_WIFI_DEVICES)
+    else -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+}
 private const val STEP_PERMISSION = Manifest.permission.ACTIVITY_RECOGNITION
 
 /** A link to c3nav, because everybody can open it. */
@@ -562,9 +590,17 @@ private fun Context.share(link: String) {
 }
 
 @Composable
-private fun QuestionDialog(title: String, text: String, yes: String, no: String, onAnswer: (Boolean) -> Unit) {
+private fun QuestionDialog(
+    title: String,
+    text: String,
+    yes: String,
+    no: String,
+    /** A tap next to the question. Without this it means no. */
+    onDismiss: (() -> Unit)? = null,
+    onAnswer: (Boolean) -> Unit,
+) {
     AlertDialog(
-        onDismissRequest = { onAnswer(false) },
+        onDismissRequest = onDismiss ?: { onAnswer(false) },
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton({ onAnswer(true) }) { Text(yes) } },

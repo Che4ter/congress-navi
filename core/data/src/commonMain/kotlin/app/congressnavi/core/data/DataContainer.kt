@@ -24,6 +24,7 @@ public interface DataContainer {
     public val places: PlaceRepository
     public val settings: SettingsRepository
     public val reachability: ReachabilityRepository
+    public val location: LocationRepository
 
     /** The map. The first call takes some hundred milliseconds. */
     public suspend fun map(): MapPack
@@ -71,6 +72,8 @@ internal class RealDataContainer(
         packVersion = { loader.pack.version },
         closedInPack = { loader.pack.closedPlaces },
     )
+
+    override val location: LocationRepository = C3navLocationRepository(client, levels = { loader.levels })
 
     override suspend fun map(): MapPack = withContext(Dispatchers.IO) { loader.pack }
 

@@ -127,4 +127,17 @@
     <string name="map_right">Kaart naar rechts</string>
     <string name="map_up">Kaart omhoog</string>
     <string name="map_down">Kaart omlaag</string>
+    <string name="wifi_ask_title">Je vinden via wifi?</string>
+    <string name="wifi_ask_text">De app stuurt c3nav de accesspoints van het congres die je telefoon hoort. c3nav berekent waar je bent en weet het dus ook. Privénetwerken worden niet verstuurd. Je kunt dit uitzetten in de instellingen.</string>
+    <string name="wifi_ask_yes">Vind mij</string>
+    <string name="wifi_ask_no">Met de hand</string>
+    <string name="map_locate">Vind mij</string>
+    <string name="map_locating">Je wordt gezocht</string>
+    <string name="message_located">Gevonden via wifi.</string>
+    <string name="message_wifi_denied">Wifi-plaatsbepaling heeft je exacte locatie nodig. Sta die toe in de instellingen van de app.</string>
+    <string name="message_wifi_off">Zet locatie en wifi aan in Android.</string>
+    <string name="message_wifi_none">Hier is geen wifi van het congres.</string>
+    <string name="message_wifi_busy">Android heeft een pauze nodig tussen scans. Probeer het over een minuut opnieuw.</string>
+    <string name="message_wifi_unknown">c3nav kent de accesspoints hier niet.</string>
+    <string name="message_wifi_failed">c3nav antwoordt nu niet.</string>
 </resources>
