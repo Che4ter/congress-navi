@@ -103,6 +103,20 @@ class MapGesturesTest {
         composeRule.onNodeWithContentDescription("Auf mich zentrieren").assertIsDisplayed()
     }
 
+    /** In landscape the boxes stand in a column with the sheet, and the map goes on behind it. */
+    @Test
+    @Config(qualifiers = "de-w891dp-h411dp-420dpi")
+    fun longPress_besideTheBoxesInLandscape_doesNotReachTheMap() {
+        composeRule.runOnUiThread { viewModel.close() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().performTouchInput { longClick(Offset(10f, 60f)) }
+        composeRule.waitForIdle()
+        assertEquals(Sheet.Home, content.sheet)
+        composeRule.onRoot().performTouchInput { longClick(Offset(width * 0.6f, height * 0.5f)) }
+        composeRule.waitForIdle()
+        assertTrue(content.sheet is Sheet.Destination)
+    }
+
     @Test
     fun locationButton_firstTap_offersWifi() {
         composeRule.onNodeWithContentDescription("Auf mich zentrieren").performClick()

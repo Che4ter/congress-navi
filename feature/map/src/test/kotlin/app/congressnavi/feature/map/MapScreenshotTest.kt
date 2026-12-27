@@ -170,6 +170,29 @@ class MapScreenshotTest {
     @Config(qualifiers = "de-w891dp-h411dp-420dpi")
     fun navigation_landscape() = capture { walkTo(it) }
 
+    @Test
+    @Config(qualifiers = "de-w891dp-h411dp-420dpi")
+    fun home_landscape() = capture { it.standAt(hackerspace) }
+
+    @Test
+    @Config(qualifiers = "de-w891dp-h411dp-420dpi")
+    fun destination_landscape() = capture {
+        it.standAt(hackerspace)
+        it.choose(hall)
+    }
+
+    @Test
+    @Config(qualifiers = "de-w891dp-h411dp-420dpi")
+    fun search_landscape() = capture {
+        standAt(HACKERSPACE)
+        it.openSearch()
+    }
+
+    /** The smallest phone that still gets two columns, with a large font. */
+    @Test
+    @Config(qualifiers = "de-w640dp-h360dp-320dpi", fontScale = 1.5f)
+    fun navigation_landscapeSmallPhone() = capture { walkTo(it) }
+
     /** A tablet in portrait or an open foldable. */
     @Test
     @Config(qualifiers = "de-w700dp-h840dp-320dpi")

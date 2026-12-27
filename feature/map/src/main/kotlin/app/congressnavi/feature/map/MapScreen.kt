@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -40,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -89,6 +91,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.congressnavi.core.designsystem.Barbara
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.designsystem.FrameDivider
+import app.congressnavi.core.designsystem.FrameWidth
 import app.congressnavi.core.designsystem.isMotionReduced
 import app.congressnavi.core.model.turnDegrees
 import app.congressnavi.core.model.webLink
@@ -223,7 +226,9 @@ private fun Content(
         val sizePx = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
         fun Modifier.covers(part: Part) = onGloballyPositioned { at -> map?.takeIf { it.isAttached }?.let { parts[part] = it.localBoundingBoxOf(at) } }
 
-        LaunchedEffect(isWide, sizePx, content.sheet::class) { if (content.sheet == Sheet.Home) parts.remove(Part.Sheet) }
+        LaunchedEffect(isWide, sizePx, content.sheet::class) {
+            if (isWide) parts.remove(Part.Top) else if (content.sheet == Sheet.Home) parts.remove(Part.Sheet)
+        }
         val top = parts[Part.Top]?.bottom ?: 0f
         val sheet = parts[Part.Sheet]
         LaunchedEffect(top, sheet, sizePx, isWide, turns, navigation != null) {
@@ -276,26 +281,36 @@ private fun Content(
                 },
         )
 
-        val sheetWidth = 380.dp
+        // The map gets most of the space, but the instruction needs some too.
+        val sheetWidth = (maxWidth * 0.4f).coerceIn(320.dp, 380.dp)
         // Without the keyboard, so that the map does not jump when the search closes.
         val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         val sides = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-        TopBoxes(
-            content = content,
-            camera = camera,
-            heading = heading,
-            hasCompass = hasCompass,
-            viewModel = viewModel,
-            message = message,
-            onExplainPause = { explainsPause = true },
-            maxHeight = maxHeight * 0.62f,
-            modifier = below
-                .align(Alignment.TopEnd)
-                .then(if (isWide) Modifier.width(maxWidth - sheetWidth) else Modifier.fillMaxWidth())
-                .windowInsetsPadding(sides)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .covers(Part.Top),
-        )
+        val height = maxHeight
+        val topBoxes = @Composable { boxes: Modifier, most: Dp ->
+            TopBoxes(
+                content = content,
+                camera = camera,
+                heading = heading,
+                hasCompass = hasCompass,
+                viewModel = viewModel,
+                message = message,
+                onExplainPause = { explainsPause = true },
+                maxHeight = most,
+                modifier = boxes,
+            )
+        }
+        if (!isWide) {
+            topBoxes(
+                below
+                    .align(Alignment.TopEnd)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(sides)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .covers(Part.Top),
+                maxHeight * 0.62f,
+            )
+        }
         val isTurned by remember { derivedStateOf { abs(turnDegrees(camera.camera.up, 0.0)) > 2 } }
         SideButtons(
             content = content,
@@ -332,22 +347,42 @@ private fun Content(
                 .padding(12.dp)
                 .covers(Part.Side),
         )
-        SheetArea(
-            content = content,
-            viewModel = viewModel,
-            onSettings = onSettings,
-            homeNotice = homeNotice,
-            modifier = if (isWide) {
-                below.align(Alignment.TopStart).width(sheetWidth).fillMaxHeight().covers(Part.Sheet)
-            } else {
-                below.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f).covers(Part.Sheet)
-            },
-            insets = if (isWide) {
-                bars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
-            } else {
-                bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-            },
-        )
+        if (isWide) {
+            // The instruction stands above the sheet, so that the map has the whole height of the screen.
+            val hasBoxes = content.sheet == Sheet.Home || navigation != null || message.value != null
+            // The other sheets begin with their own space, only a title bar reaches to the edge.
+            val gap = if (content.sheet == Sheet.Home || navigation != null) 0.dp else 10.dp
+            Row(below.align(Alignment.TopStart).width(sheetWidth).fillMaxHeight().covers(Part.Sheet)) {
+                // Taps between the boxes must not reach the map below.
+                Column(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
+                    topBoxes(
+                        Modifier
+                            .windowInsetsPadding(bars.only(WindowInsetsSides.Start + WindowInsetsSides.Top))
+                            .then(if (hasBoxes) Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = gap) else Modifier),
+                        height * 0.7f,
+                    )
+                    SheetArea(
+                        content = content,
+                        viewModel = viewModel,
+                        onSettings = onSettings,
+                        homeNotice = homeNotice,
+                        insets = bars.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                VerticalDivider(Modifier.fillMaxHeight(), FrameWidth, MaterialTheme.colorScheme.outline)
+            }
+        } else {
+            SheetArea(
+                content = content,
+                viewModel = viewModel,
+                onSettings = onSettings,
+                homeNotice = homeNotice,
+                insets = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                modifier = below.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f).covers(Part.Sheet),
+                divider = { FrameDivider() },
+            )
+        }
         content.search?.let { search ->
             SearchScreen(
                 content = content,
@@ -536,6 +571,8 @@ private fun SheetArea(
     homeNotice: @Composable () -> Unit,
     insets: WindowInsets,
     modifier: Modifier = Modifier,
+    /** What separates the sheet from the map above it. */
+    divider: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -578,7 +615,7 @@ private fun SheetArea(
                 paneTitle = title
             },
     ) {
-        FrameDivider()
+        divider()
         Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(insets)) {
             when (val sheet = content.sheet) {
                 Sheet.Home -> {

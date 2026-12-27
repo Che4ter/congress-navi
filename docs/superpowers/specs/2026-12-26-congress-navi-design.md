@@ -61,7 +61,7 @@ Der Ablauf bestimmt, was du tun musst. Alles Weitere ist nur Anzeige oder steckt
 - **Beschriftung:** Am Start stehen nur Säle, Hallen, Sessions und Bars auf der Karte, bei zu wenig Platz in dieser Reihenfolge, unterwegs nur Hallen, das Ziel und der sichtbare Ort voraus. Steht der Marker auf dem Namen eines Saals, rückt der Name ohne Icon daneben, aber höchstens 20 m. Weiter weg läge er auf dem Nachbarsaal.
 - **Knopf «Namen»:** blendet alle Assemblies, Habitate und Projekte ein. Namen überlappen nie. Sie erscheinen erst, wenn etwa eine halbe Halle auf dem Screen ist (4.5 dp pro Meter), vorher hätten nur ein paar zufällige Platz. Beim Reinzoomen kommen weitere dazu. Der Knopf merkt sich den Zustand und gilt auch unterwegs, dort sind die zusätzlichen Namen blasser als Ziel und Wegpunkt.
 - **Auswahl auf der Karte:** Ein Tipp auf einen Namen oder auf eine Fläche öffnet die Zielkarte des nächsten Orts im Umkreis von 24 dp. Liegt dort nichts, schliesst der Tipp eine offene Karte.
-- Querformat: Sheet links, Karte rechts.
+- Querformat: links eine Spalte mit Standort oder Anweisung, Meldungen und Sheet, rechts die Karte über die ganze Höhe.
 - **Zoomen mit einem Finger:** Doppeltipp halten und ziehen, dazu Mausrad, Tasten + und - und auf Wunsch zwei Knöpfe auf der Karte.
 - **«Beenden»** führt zurück auf die Zielkarte. Ein Tipp aus Versehen kostet so nur einen zweiten.
 - TalkBack liest nur neue Etappen und neue Richtungen vor, nicht jeden Meter.
