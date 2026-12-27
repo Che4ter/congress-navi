@@ -41,14 +41,14 @@
     <string name="home_edit_buttons">Change buttons</string>
     <string name="search_hint">Where to?</string>
     <string name="search_clear">Clear</string>
-    <string name="search_favorites">Favourites</string>
+    <string name="search_favorites">Favorites</string>
     <string name="search_recent">Recent</string>
     <string name="search_more">More</string>
     <string name="search_settings">Settings</string>
     <string name="search_nothing">Nothing found</string>
     <string name="search_nothing_hint">Try the name of the assembly, a hall like B2 or a grid square like 17M.</string>
-    <string name="place_star">Add to favourites</string>
-    <string name="place_unstar">Remove from favourites</string>
+    <string name="place_star">Add to favorites</string>
+    <string name="place_unstar">Remove from favorites</string>
     <string name="place_share">Share place</string>
     <string name="place_arrival">Arrival %1$s</string>
     <string name="place_from">From %1$s</string>
@@ -88,7 +88,7 @@
     <string name="map_show_names">Show names of assemblies</string>
     <string name="map_hide_names">Hide names of assemblies</string>
     <string name="map_pick_level">%1$s, change level</string>
-    <string name="map_center">Centre on me</string>
+    <string name="map_center">Center on me</string>
     <string name="map_straighten">Straighten map</string>
     <string name="map_turn_along">Turn map with me</string>
     <string name="map_fix">Keep map still</string>

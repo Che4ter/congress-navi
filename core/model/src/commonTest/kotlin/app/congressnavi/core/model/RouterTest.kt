@@ -3,6 +3,7 @@ package app.congressnavi.core.model
 import app.congressnavi.core.model.House.point
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -39,6 +40,17 @@ class RouterTest {
         assertEquals(LinkKind.Elevator, change.kind)
         assertEquals(Level.Ground to Level.First, change.from to change.to)
         assertTrue(route.seconds(1.0) > route.metres + 39)
+    }
+
+    @Test
+    fun withStairs_wallOnTheWay_letsStepsThrough() {
+        val from = point(15.0, 5.0)
+        val to = point(25.0, 5.0)
+        assertFalse(House.grid.isClear(from, to))
+        val grid = House.grid.withStairs(listOf(FloorLink(LinkKind.Stairs, from, to.copy(level = Level.First), 10.0)))
+        assertTrue(grid.isClear(from, to))
+        assertTrue(grid.isClear(from.copy(level = Level.First), to.copy(level = Level.First)))
+        assertFalse(grid.isClear(point(15.0, 12.0), point(25.0, 12.0)))
     }
 
     @Test

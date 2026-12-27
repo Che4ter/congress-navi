@@ -45,6 +45,28 @@ public class WalkGrid(
     public fun nearestWalkable(point: MapPoint, radius: Double = 12.0): MapPoint? =
         nearestCell(cellOf(point), (radius / cellSize).toInt()) { cost[it] > 0 }.takeIf { it >= 0 }?.let(::pointOf)
 
+    /**
+     * The same floors, but with room to walk along [stairs]. On a floor they are walls or holes, although people count
+     * steps there. For following steps, not for finding ways.
+     */
+    public fun withStairs(stairs: List<FloorLink>): WalkGrid {
+        val floors = Level.entries.associateWith { level ->
+            BooleanArray(floorCells) { cost[level.ordinal * floorCells + it] > 0 }
+        }
+        val reach = (STAIRS_METRES / 2 / cellSize).toInt()
+        for (link in stairs) for (level in listOf(link.from.level, link.to.level)) {
+            val cells = floors.getValue(level)
+            line(cellOf(link.from.copy(level = level)), cellOf(link.to.copy(level = level))) { cell ->
+                val inFloor = cell % floorCells
+                for (y in maxOf(0, inFloor / width - reach)..minOf(height - 1, inFloor / width + reach)) {
+                    cells.fill(true, y * width + maxOf(0, inFloor % width - reach), y * width + minOf(width - 1, inFloor % width + reach) + 1)
+                }
+                true
+            }
+        }
+        return WalkGrid(width, height, left, top, cellSize, floors)
+    }
+
     internal fun cellOf(point: MapPoint): Int {
         val column = floor((point.x - left) / cellSize).toInt().coerceIn(0, width - 1)
         val row = floor((top - point.y) / cellSize).toInt().coerceIn(0, height - 1)
@@ -99,5 +121,6 @@ public class WalkGrid(
     internal companion object {
         const val FREE: Byte = 10
         const val NEAR_WALL: Byte = 17
+        const val STAIRS_METRES = 5.0
     }
 }

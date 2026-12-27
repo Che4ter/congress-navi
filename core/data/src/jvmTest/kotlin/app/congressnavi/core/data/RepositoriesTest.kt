@@ -194,6 +194,19 @@ class RepositoriesTest {
     }
 
     @Test
+    fun refresh_byHandAfterFailure_staysFailedThenTriesAgainSoon() = runBlocking {
+        version = "new"
+        val places = container().places
+        assertEquals(RefreshResult.Failed, places.refresh())
+        val before = requests.size
+        assertEquals(RefreshResult.Failed, places.refresh(force = true))
+        assertEquals(before, requests.size)
+        locations = manyPlaces()
+        now += 11.seconds
+        assertEquals(RefreshResult.Updated, places.refresh(force = true))
+    }
+
+    @Test
     fun refresh_restartedAfterAMinute_doesNotAskAgain() = runBlocking {
         container().places.refresh()
         val before = requests.size

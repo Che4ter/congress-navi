@@ -43,10 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -67,6 +69,8 @@ import app.congressnavi.core.model.PlaceCategory
 internal fun SearchScreen(
     content: MapUiState.Content,
     search: Search,
+    /** A short text that belongs to what just happened, for example an unknown place in a link. */
+    message: Int?,
     onQuery: (String) -> Unit,
     onChoose: (Place) -> Unit,
     onCategory: (PlaceCategory) -> Unit,
@@ -81,11 +85,13 @@ internal fun SearchScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             // Taps between the rows must not reach the map below.
-            .clickable(interactionSource = null, indication = null) {}
+            .pointerInput(Unit) {}
+            .semantics { isTraversalGroup = true }
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         SearchField(search, onQuery, onClose, { search.results.firstOrNull()?.let(onChoose) }, Modifier.focusRequester(focus))
         HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 2.dp)
+        if (message != null) Message(message)
         if (search.query.isNotBlank() && search.results.isEmpty()) {
             NothingFound()
             return@Column

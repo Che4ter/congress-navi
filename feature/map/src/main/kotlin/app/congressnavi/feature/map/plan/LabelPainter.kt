@@ -31,6 +31,8 @@ internal class LabelPainter(
     fontScale: Float,
     private val colors: CongressColors,
     private val icons: Map<PlaceKind, Painter>,
+    /** Painters of their own, because one keeps only a single size and draws it late. */
+    private val selectedIcons: Map<PlaceKind, Painter>,
     private val language: String,
 ) : LabelSizes {
     private class TextBlock(val lines: List<String>, val size: Size)
@@ -102,7 +104,7 @@ internal class LabelPainter(
             val ring = 3 * density
             drawRect(colors.me, at - Offset(ring, ring), Size(side + 2 * ring, side + 2 * ring))
         }
-        drawIconBox(icons.getValue(kind), at, side, kind.style.color, colors.onMe, alpha)
+        drawIconBox((if (isSelected) selectedIcons else icons).getValue(kind), at, side, kind.style.color, colors.onMe, alpha)
     }
 
     companion object {
@@ -155,7 +157,8 @@ internal fun rememberLabelPainter(language: String): LabelPainter {
     val colors = CongressTheme.colors
     val typeface = remember(resources) { resources.getFont(DesignR.font.jersey_10) }
     val icons = PlaceKind.entries.associateWith { painterResource(it.style.icon) }
+    val selectedIcons = PlaceKind.entries.associateWith { painterResource(it.style.icon) }
     return remember(density, colors, language, typeface) {
-        LabelPainter(typeface, density.density, density.fontScale, colors, icons, language)
+        LabelPainter(typeface, density.density, density.fontScale, colors, icons, selectedIcons, language)
     }
 }

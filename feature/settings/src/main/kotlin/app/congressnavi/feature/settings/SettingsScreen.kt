@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +51,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.congressnavi.core.designsystem.CongressIcons
 import app.congressnavi.core.designsystem.CongressTheme
@@ -66,6 +69,13 @@ import java.util.Date
 fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    fun mayCountSteps() = context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+    var countsSteps by remember { mutableStateOf(mayCountSteps()) }
+    // The visitor may come back from the settings of Android.
+    LifecycleResumeEffect(Unit) {
+        countsSteps = mayCountSteps()
+        onPauseOrDispose {}
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -97,7 +107,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
 
             Section(R.string.settings_position)
             Hint(stringResource(R.string.settings_position_explain))
-            if (context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+            if (!countsSteps) {
                 Hint(stringResource(R.string.settings_steps_denied))
                 FramedButton(stringResource(R.string.settings_steps_allow), { context.openAppSettings(ACTION_APPLICATION_DETAILS_SETTINGS) })
             }

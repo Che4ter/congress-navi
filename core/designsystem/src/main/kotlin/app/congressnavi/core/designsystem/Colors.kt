@@ -3,7 +3,7 @@ package app.congressnavi.core.designsystem
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 
-/** Colours with a fixed meaning that Material has no role for. */
+/** Colors with a fixed meaning that Material has no role for. */
 public data class CongressColors(
     /** Reserved for the visitor, their way and the one main action of a screen. */
     val me: Color,

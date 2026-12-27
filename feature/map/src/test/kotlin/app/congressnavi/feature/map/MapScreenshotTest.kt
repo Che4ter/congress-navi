@@ -2,6 +2,7 @@ package app.congressnavi.feature.map
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -167,6 +168,22 @@ class MapScreenshotTest {
     fun search_nothing() = capture {
         it.openSearch()
         it.search("xyzzy")
+    }
+
+    @Test
+    fun search_unknownLink() = capture { it.openLink("https://40c3.c3nav.de/l/no-such-place/") }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun home_fontScale200() = capture { it.standAt(hackerspace) }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h640dp-420dpi")
+    fun levels_smallPhone() = capture {
+        standAt(HACKERSPACE)
+        it.correctPosition()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasContentDescription("Etage", substring = true) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private val hackerspace = RealMap.places.first { it.id == HACKERSPACE }

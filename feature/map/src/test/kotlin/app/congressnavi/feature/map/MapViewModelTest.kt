@@ -407,6 +407,65 @@ class MapViewModelTest {
     }
 
     @Test
+    fun card_leftOpen_movesTheArrivalOn() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.choose(stage)
+        runCurrent()
+        now += 55.minutes
+        viewModel.onVisible()
+        runCurrent()
+        val way = viewModel.destination.way as Way.Found
+        assertEquals(now + way.seconds.seconds, way.arrival)
+    }
+
+    @Test
+    fun link_unknownOnTheWay_keepsNavigating() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.openLink("Kommst du an den Stand?")
+        runCurrent()
+        assertNull(viewModel.content.otherTarget)
+        assertNull(viewModel.content.search)
+        assertEquals(stage, viewModel.navigation.destination.place)
+        assertEquals(Event.Kind.UnknownPlace, viewModel.content.event?.kind)
+    }
+
+    @Test
+    fun link_whileCorrectingThePosition_asksBeforeChanging() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.correctPosition()
+        viewModel.openLink("congressnavi://to/${bar.slug}")
+        runCurrent()
+        assertEquals(bar, viewModel.content.otherTarget?.place)
+        viewModel.changeTarget(accept = true)
+        runCurrent()
+        assertEquals(bar, viewModel.destination.place)
+    }
+
+    @Test
+    fun category_thenPlaceAtOnce_keepsThePlace() = runTest(main) {
+        standAt(point(105.0, 414.0))
+        val viewModel = viewModel()
+        viewModel.openCategory(PlaceCategory.entries.first { PlaceKind.Wc in it.kinds })
+        viewModel.choose(stage)
+        runCurrent()
+        assertEquals(stage, viewModel.destination.place)
+    }
+
+    @Test
+    fun position_search_offersNoWholeHall() = runTest(main) {
+        val building = TestBuilding.place(12, "Halle B9", PlaceKind.Building, 120.0, 410.0)
+        val viewModel = viewModel(FakeDataContainer(places = FakePlaceRepository(TestBuilding.places + building)))
+        viewModel.openSearch()
+        viewModel.search("b9")
+        assertEquals(listOf(building), viewModel.content.search?.results)
+        viewModel.closeSearch()
+        viewModel.correctPosition()
+        viewModel.search("b9")
+        assertEquals(emptyList<Place>(), viewModel.content.search?.results)
+    }
+
+    @Test
     fun navigation_afterALongPause_asksWhetherStillHere() = runTest(main) {
         val viewModel = navigateTo(stage)
         viewModel.onVisible()
@@ -537,7 +596,7 @@ class MapViewModelTest {
         val viewModel = viewModel(data)
         viewModel.openLink("https://40c3.c3nav.de/l/c:0:147.0:430.0/")
         runCurrent()
-        assertEquals("Bei DDoS Bar", viewModel.destination.place.name.de)
+        assertEquals("Punkt bei DDoS Bar", viewModel.destination.place.name.de)
         viewModel.start()
         runCurrent()
         assertTrue(viewModel.content.sheet is Sheet.Navigation)

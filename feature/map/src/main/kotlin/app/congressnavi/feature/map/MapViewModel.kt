@@ -12,6 +12,7 @@ import app.congressnavi.core.model.Guidance
 import app.congressnavi.core.model.GuidanceSession
 import app.congressnavi.core.model.LINK_SCHEME
 import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.LinkKind
 import app.congressnavi.core.model.LinkTarget
 import app.congressnavi.core.model.LocalizedText
 import app.congressnavi.core.model.MapLink
@@ -27,11 +28,12 @@ import app.congressnavi.core.model.RouteStep
 import app.congressnavi.core.model.Router
 import app.congressnavi.core.model.TurnHint
 import app.congressnavi.core.model.VAGUE_METRES
+import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.WalkingSpeed
 import app.congressnavi.core.model.findMapLink
 import app.congressnavi.core.model.parseMapLink
 import app.congressnavi.core.model.placesOf
-import app.congressnavi.core.model.searchPlaces
+import app.congressnavi.core.model.PlaceIndex
 import app.congressnavi.core.positioning.Positioning
 import app.congressnavi.core.positioning.afterPause
 import kotlinx.coroutines.CoroutineDispatcher
@@ -71,6 +73,9 @@ class MapViewModel(
 
     private lateinit var pack: MapPack
     private lateinit var router: Router
+
+    /** Where steps can lead, also on stairs. */
+    private lateinit var stepGrid: WalkGrid
     private lateinit var speed: WalkingSpeed
     private var closed: Set<Int> = emptySet()
     private var likelyClosed: Set<Int> = emptySet()
@@ -86,6 +91,7 @@ class MapViewModel(
     /** The app cannot go on without an answer to «Are you still here?». */
     private var mustConfirm = false
     private var isRerouting = false
+    private lateinit var index: PlaceIndex
     private var session: GuidanceSession? = null
     private var routing: Job? = null
     private var timing: Job? = null
@@ -105,11 +111,13 @@ class MapViewModel(
             data.places.load()
             pack = data.map()
             router = withContext(compute) { Router(pack.grid, pack.links) }
+            stepGrid = withContext(compute) { pack.grid.withStairs(pack.links.filter { it.kind != LinkKind.Elevator }) }
             val settings = data.settings.settings.first()
             speed = WalkingSpeed(settings.walkingSpeed)
             closed = data.reachability.closed.first()
             likelyClosed = data.reachability.likelyClosed.first()
             val places = data.places.data.value.places
+            index = withContext(compute) { PlaceIndex(places) }
             state.value = MapUiState.Content(pack.floors, places, settings, focus = focusOn(overviewOf(places)))
             restore()
             observe()
@@ -127,6 +135,7 @@ class MapViewModel(
         }
         viewModelScope.launch {
             data.places.data.drop(1).collect { places ->
+                index = withContext(compute) { PlaceIndex(places.places) }
                 change { copy(places = places.places) }
                 refreshTimes()
             }
@@ -153,7 +162,8 @@ class MapViewModel(
         if (content == null) return
         if (session != null && hiddenAt?.let { clock.now() - it > LONG_PAUSE } == true) mustConfirm = true
         hiddenAt = null
-        positioning.start(pack.grid)
+        refreshArrival()
+        positioning.start(stepGrid)
         viewModelScope.launch { data.places.refresh() }
         viewModelScope.launch { positioning.position.value?.let { guide(it) } }
     }
@@ -168,19 +178,26 @@ class MapViewModel(
 
     /** Starts the sensors again, now that they are allowed. */
     fun onPermissionChanged() {
-        if (isVisible && content != null) positioning.start(pack.grid)
+        if (isVisible && content != null) positioning.start(stepGrid)
     }
 
     // Finding
 
-    fun openSearch() = change { copy(search = Search()) }
+    fun openSearch() {
+        // A category that was tapped just before does not count any more.
+        if (content?.sheet == Sheet.Home) routing?.cancel()
+        change { copy(search = Search()) }
+    }
 
     fun closeSearch() = change { copy(search = null) }
 
     fun search(query: String) {
         val now = content ?: return
         val search = now.search ?: return
-        val found = searchPlaces(now.places, query) { now.seconds[it.id] }.take(MOST_RESULTS)
+        val found = index.search(query) { now.seconds[it.id] }
+            // Nobody is «next to» a hall, it is far too large for a position.
+            .filter { !search.forPosition || it.kind != PlaceKind.Building }
+            .take(MOST_RESULTS)
         change { copy(search = search.copy(query = query, results = found, category = null)) }
     }
 
@@ -208,7 +225,8 @@ class MapViewModel(
         val stepFree = now.settings.stepFree
         val point = knownPosition()?.point
             ?: return change { copy(search = Search(forPosition = true, thenCategory = category)) }
-        viewModelScope.launch {
+        routing?.cancel()
+        routing = viewModelScope.launch {
             val refused = closed + likelyClosed + if (stepFree) closedWithoutStairs else emptySet()
             val nearest = placesOf(category, now.places, refused, stepFree, reachFrom(point, stepFree)).firstOrNull()
             if (nearest?.metres == null) listCategory(category) else show(Sheet.Destination(nearest.place, category, stepFree))
@@ -265,6 +283,13 @@ class MapViewModel(
         }
     }
 
+    /** The arrival belongs to somebody who leaves now, so it moves on with the clock as long as the card is open. */
+    fun refreshArrival() = change {
+        val card = sheet as? Sheet.Destination
+        val way = card?.way as? Way.Found ?: return@change this
+        copy(sheet = card.copy(way = way.copy(arrival = clock.now() + way.seconds.seconds)))
+    }
+
     private fun updateWay(destination: Sheet.Destination, way: Way) = change {
         if ((sheet as? Sheet.Destination)?.place?.id == destination.place.id) copy(sheet = destination.copy(way = way)) else this
     }
@@ -277,7 +302,8 @@ class MapViewModel(
     fun toggleStepFree() {
         val destination = content?.sheet as? Sheet.Destination ?: return
         val stepFree = !destination.stepFree
-        viewModelScope.launch {
+        routing?.cancel()
+        routing = viewModelScope.launch {
             data.settings.update { it.copy(stepFree = stepFree) }
             val category = destination.category
             if (category != null) {
@@ -343,7 +369,7 @@ class MapViewModel(
     fun standAt(place: Place) = standAt(place, (content?.sheet as? Sheet.PickPosition)?.back)
 
     private fun standAt(place: Place, back: Sheet.Destination?, category: PlaceCategory? = null) {
-        place(Position(router.nearestStart(place.point) ?: place.point, NEXT_TO_METRES))
+        place(Position(router.nearestStart(place.point) ?: place.point, if (place.kind == PlaceKind.Hall) IN_HALL_METRES else NEXT_TO_METRES))
         change { copy(search = null, level = place.point.level, event = event(Event.Kind.PositionSet)) }
         when {
             back != null -> show(back.copy(from = null))
@@ -605,12 +631,17 @@ class MapViewModel(
             val link = parseMapLink(text) ?: findMapLink(text)
             val place = link?.target?.let { now.resolve(it) }
             when {
-                now.sheet is Sheet.Navigation -> change { copy(otherTarget = OtherTarget(text, place)) }
+                now.isOnTheWay && place != null -> change { copy(otherTarget = OtherTarget(text, place)) }
+                now.isOnTheWay -> change { copy(event = event(Event.Kind.UnknownPlace)) }
                 link == null || place == null -> openUnknown(link, text)
                 else -> openLink(link, place)
             }
         }
     }
+
+    /** Also while the visitor only corrects the position and goes on afterwards. */
+    private val MapUiState.Content.isOnTheWay: Boolean
+        get() = sheet is Sheet.Navigation || search?.back?.resumes == true || (sheet as? Sheet.PickPosition)?.back?.resumes == true
 
     private fun openUnknown(link: MapLink?, text: String) {
         val words = (link?.target as? LinkTarget.Slug)?.value?.replace('-', ' ') ?: text.take(MOST_QUERY).takeIf { "://" !in it }.orEmpty()
@@ -637,7 +668,7 @@ class MapViewModel(
         change { copy(otherTarget = null) }
         if (!accept) return
         endSession()
-        change { copy(sheet = Sheet.Home) }
+        change { copy(sheet = Sheet.Home, search = null) }
         openLink(other.link)
     }
 
@@ -653,7 +684,7 @@ class MapViewModel(
         return Place(
             id = SPOT,
             slug = "c:${point.level.shortName.lowercase()}:${point.x}:${point.y}",
-            name = LocalizedText("Bei ${next?.name?.de ?: "?"}", "Near ${next?.name?.en ?: "?"}"),
+            name = LocalizedText("Punkt bei ${next?.name?.de ?: "?"}", "Spot near ${next?.name?.en ?: "?"}"),
             area = LocalizedText("Punkt auf der Karte", "Spot on the map").let { area ->
                 next?.hall?.let { LocalizedText("${area.de}, ${it.de}", "${area.en}, ${it.en}") } ?: area
             },
@@ -709,6 +740,7 @@ class MapViewModel(
         const val MOST_QUERY = 60
         const val NEARBY = 8
         const val NEXT_TO_METRES = 4.0
+        const val IN_HALL_METRES = 12.0
         const val AFTER_CHANGE_METRES = 5.0
         const val CLOSE_METRES = 10.0
         const val RESTORED_METRES = 10.0
