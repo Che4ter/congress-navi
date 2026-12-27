@@ -139,6 +139,13 @@
     <string name="message_wifi_off">Schalte in Android den Standort und das WLAN ein.</string>
     <string name="message_wifi_none">Hier ist kein WLAN des Kongresses.</string>
     <string name="message_wifi_busy">Android braucht eine Pause zwischen den Scans. Versuch es in einer Minute nochmals.</string>
+    <string name="message_wifi_throttled">Android braucht eine Pause zwischen den Scans. Tippe hier, um das abzustellen.</string>
+    <string name="throttle_title">Scannen ohne Pause</string>
+    <string name="throttle_why">Android lässt Apps nur viermal in zwei Minuten nach WLAN suchen. Das kannst du in den Entwickleroptionen abstellen.</string>
+    <string name="throttle_unlock">Schalte sie zuerst frei. Tippe dafür in den Infos zum Telefon siebenmal auf «Build-Nummer» und komm dann hierher zurück.</string>
+    <string name="throttle_switch">Schalte in den Entwickleroptionen «Drosselung der WLAN-Suche» aus.</string>
+    <string name="throttle_note">Das gilt für alle Apps und braucht etwas mehr Akku.</string>
+    <string name="throttle_open">Einstellungen öffnen</string>
     <string name="message_wifi_unknown">c3nav kennt die Access Points hier nicht.</string>
     <string name="message_wifi_failed">c3nav antwortet gerade nicht.</string>
 </resources>

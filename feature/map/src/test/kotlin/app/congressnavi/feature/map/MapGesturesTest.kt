@@ -2,6 +2,7 @@ package app.congressnavi.feature.map
 
 import android.Manifest
 import android.app.Activity
+import android.provider.Settings
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -9,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -33,6 +35,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
+import app.congressnavi.core.positioning.WifiScan
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
 import app.congressnavi.core.testing.FakeVenue
@@ -57,6 +60,7 @@ class MapGesturesTest {
     val composeRule = createComposeRule()
 
     private val positioning = FakePositioning()
+    private val wifi = FakeWifi()
     private lateinit var viewModel: MapViewModel
     private var back: OnBackPressedDispatcher? = null
     private var activity: Activity? = null
@@ -65,7 +69,7 @@ class MapGesturesTest {
 
     @Before
     fun showCard() {
-        viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, FakeVenue(), FakeWifi(), Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
+        viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, FakeVenue(), wifi, Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             activity = LocalActivity.current
@@ -241,6 +245,44 @@ class MapGesturesTest {
         composeRule.onNode(hasText("nicht geprüft", substring = true)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Schliessen").performClick()
         composeRule.onNode(hasText("nicht geprüft", substring = true)).assertDoesNotExist()
+    }
+
+    private fun searchWhileAndroidPauses() {
+        wifi.scan = WifiScan.Busy
+        composeRule.runOnUiThread {
+            viewModel.useWifi(true)
+            viewModel.locate()
+        }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun message_pause_explainsHowToEndIt() {
+        searchWhileAndroidPauses()
+        composeRule.onNode(hasText("Android braucht eine Pause", substring = true)).performClick()
+        // The developer options are hidden at first.
+        composeRule.onNode(hasText("siebenmal", substring = true)).assertIsDisplayed()
+        composeRule.onNodeWithText("Einstellungen öffnen").performClick()
+        assertEquals(Settings.ACTION_DEVICE_INFO_SETTINGS, shadowOf(checkNotNull(activity)).nextStartedActivity.action)
+    }
+
+    @Test
+    fun message_pauseWithDeveloperOptions_opensThem() {
+        Settings.Global.putInt(checkNotNull(activity).contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+        searchWhileAndroidPauses()
+        composeRule.onNode(hasText("Android braucht eine Pause", substring = true)).performClick()
+        composeRule.onNode(hasText("siebenmal", substring = true)).assertDoesNotExist()
+        composeRule.onNode(hasText("Drosselung der WLAN-Suche", substring = true)).assertIsDisplayed()
+        composeRule.onNodeWithText("Einstellungen öffnen").performClick()
+        assertEquals(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, shadowOf(checkNotNull(activity)).nextStartedActivity.action)
+    }
+
+    /** Then the pause has another reason, and the explanation would not help. */
+    @Test
+    fun message_pauseWithoutThrottling_explainsNothing() {
+        wifi.isLimited = false
+        searchWhileAndroidPauses()
+        composeRule.onNode(hasText("Android braucht eine Pause", substring = true)).assertIsDisplayed().assertHasNoClickAction()
     }
 
     @Test

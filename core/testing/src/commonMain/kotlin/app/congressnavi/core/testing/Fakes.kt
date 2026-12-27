@@ -280,7 +280,7 @@ public class FakeSignalLog : SignalLog {
         state.value = state.value.copy(isOn = false)
     }
 
-    override suspend fun finish(): String? = null
+    override suspend fun save(): String? = null
 
     override fun delete() {
         lines.clear()

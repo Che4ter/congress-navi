@@ -138,6 +138,13 @@
     <string name="message_wifi_off">Active la position et le Wi-Fi dans Android.</string>
     <string name="message_wifi_none">Pas de Wi-Fi du congrès ici.</string>
     <string name="message_wifi_busy">Android a besoin d’une pause entre deux recherches. Réessaie dans une minute.</string>
+    <string name="message_wifi_throttled">Android a besoin d’une pause entre deux recherches. Touche ici pour savoir comment l’éviter.</string>
+    <string name="throttle_title">Rechercher sans pause</string>
+    <string name="throttle_why">Android ne laisse les apps chercher le Wi-Fi que quatre fois en deux minutes. Tu peux désactiver cette limite dans les options pour les développeurs.</string>
+    <string name="throttle_unlock">Débloque-les d’abord : dans les informations sur le téléphone, touche sept fois « Numéro de build », puis reviens ici.</string>
+    <string name="throttle_switch">Dans les options pour les développeurs, désactive « Limiter la recherche Wi-Fi ».</string>
+    <string name="throttle_note">Cela vaut pour toutes les apps et consomme un peu plus de batterie.</string>
+    <string name="throttle_open">Ouvrir les paramètres</string>
     <string name="message_wifi_unknown">c3nav ne connaît pas les points d’accès d’ici.</string>
     <string name="message_wifi_failed">c3nav ne répond pas pour le moment.</string>
 </resources>

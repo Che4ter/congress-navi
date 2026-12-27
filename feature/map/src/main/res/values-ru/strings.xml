@@ -138,6 +138,13 @@
     <string name="message_wifi_off">Включи геолокацию и Wi-Fi в Android.</string>
     <string name="message_wifi_none">Здесь нет Wi-Fi конгресса.</string>
     <string name="message_wifi_busy">Android нужна пауза между сканированиями. Попробуй снова через минуту.</string>
+    <string name="message_wifi_throttled">Android нужна пауза между сканированиями. Нажми здесь, чтобы узнать, как её отключить.</string>
+    <string name="throttle_title">Сканирование без пауз</string>
+    <string name="throttle_why">Android разрешает приложениям искать Wi-Fi только четыре раза за две минуты. Это можно отключить в настройках для разработчиков.</string>
+    <string name="throttle_unlock">Сначала открой к ним доступ: в сведениях о телефоне нажми семь раз на «Номер сборки», а затем вернись сюда.</string>
+    <string name="throttle_switch">В настройках для разработчиков выключи «Ограничивать поиск сетей Wi-Fi».</string>
+    <string name="throttle_note">Это действует для всех приложений и расходует немного больше заряда.</string>
+    <string name="throttle_open">Открыть настройки</string>
     <string name="message_wifi_unknown">c3nav не знает здешних точек доступа.</string>
     <string name="message_wifi_failed">c3nav сейчас не отвечает.</string>
 </resources>

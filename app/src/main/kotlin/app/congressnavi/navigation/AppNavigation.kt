@@ -79,7 +79,7 @@ private fun Signals(log: SignalLog) {
         isOn = state.isOn,
         bytes = state.bytes,
         onChange = { if (it) log.start() else log.stop() },
-        onShare = { scope.launch { log.finish()?.let(context::shareSignals) } },
+        onShare = { scope.launch { log.save()?.let(context::shareSignals) } },
         onDelete = log::delete,
     )
 }

@@ -138,6 +138,13 @@
     <string name="message_wifi_off">Turn on location and Wi-Fi in Android.</string>
     <string name="message_wifi_none">No Wi-Fi of the congress around here.</string>
     <string name="message_wifi_busy">Android needs a break between scans. Try again in a minute.</string>
+    <string name="message_wifi_throttled">Android needs a break between scans. Tap to see how to end that.</string>
+    <string name="throttle_title">Scan without breaks</string>
+    <string name="throttle_why">Android only lets apps look for Wi-Fi four times in two minutes. You can turn that off in the developer options.</string>
+    <string name="throttle_unlock">First unlock them: tap “Build number” seven times in the information about the phone. Then come back here.</string>
+    <string name="throttle_switch">Turn off “Wi-Fi scan throttling” in the developer options.</string>
+    <string name="throttle_note">This applies to all apps and needs a bit more battery.</string>
+    <string name="throttle_open">Open settings</string>
     <string name="message_wifi_unknown">c3nav does not know the access points here.</string>
     <string name="message_wifi_failed">c3nav does not answer right now.</string>
 </resources>

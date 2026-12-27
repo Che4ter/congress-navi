@@ -19,8 +19,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * One JSON object per line in a file in [directory], which nothing else may use. It never goes on after the app was
- * closed. All calls come from the main thread, and [disk] may only do one thing at a time.
+ * One JSON object per line in a file in [directory], which nothing else may use. A second, empty file is there as long
+ * as the log is on, so that it goes on after the app was closed. All calls come from the main thread, and [disk] may
+ * only do one thing at a time.
  */
 public class FileSignalLog(
     private val directory: File,
@@ -30,26 +31,23 @@ public class FileSignalLog(
 ) : SignalLog {
     private val stateFlow = MutableStateFlow(SignalLog.State())
     private val waiting = StringBuilder()
+    private val marker = File(directory, "on")
 
     init {
         scope.launch(disk) {
-            val left = file?.length() ?: 0
-            stateFlow.compareAndSet(SignalLog.State(), SignalLog.State(bytes = left))
+            val goesOn = marker.exists()
+            if (goesOn) append(line("resume", "app" to appVersion, "at" to Instant.now().toString()))
+            stateFlow.compareAndSet(SignalLog.State(), SignalLog.State(goesOn, file?.length() ?: 0))
         }
     }
 
     override val state: StateFlow<SignalLog.State> = stateFlow.asStateFlow()
 
-    private val file: File? get() = directory.listFiles()?.firstOrNull()
+    private val file: File? get() = directory.listFiles()?.firstOrNull { it != marker }
 
     override fun start() {
-        val name = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").withZone(ZoneId.systemDefault()).format(Instant.now())
         waiting.clear()
-        scope.launch(disk) {
-            directory.deleteRecursively()
-            directory.mkdirs()
-            File(directory, "congress-navi-signals-$name.txt").createNewFile()
-        }
+        scope.launch(disk) { directory.deleteRecursively() }
         stateFlow.value = SignalLog.State(isOn = true)
         write(
             "start",
@@ -58,17 +56,19 @@ public class FileSignalLog(
             "android" to Build.VERSION.SDK_INT,
             "at" to Instant.now().toString(),
         )
+        flush()
     }
 
     override fun stop() {
         if (!stateFlow.value.isOn) return
         write("stop")
-        save()
+        flush()
+        scope.launch(disk) { marker.delete() }
         stateFlow.value = stateFlow.value.copy(isOn = false)
     }
 
-    override suspend fun finish(): String? {
-        stop()
+    override suspend fun save(): String? {
+        flush()
         return withContext(disk) { file?.path }
     }
 
@@ -80,25 +80,39 @@ public class FileSignalLog(
 
     override fun write(kind: String, vararg values: Pair<String, Any?>) {
         if (!stateFlow.value.isOn) return
-        val line = JSONObject().put("ms", SystemClock.elapsedRealtime()).put("kind", kind)
-        for ((name, value) in values) line.put(name, value.toJson())
-        waiting.append(line).append('\n')
+        waiting.append(line(kind, *values))
         // The app may end at any time after the sensors went to sleep.
-        if (waiting.length >= ENOUGH || kind == "sensors") save()
-        if (stateFlow.value.bytes > MOST_BYTES) stateFlow.value = stateFlow.value.copy(isOn = false)
+        if (waiting.length >= ENOUGH || kind == "sensors") flush()
     }
 
-    private fun save() {
+    private fun line(kind: String, vararg values: Pair<String, Any?>): String {
+        val line = JSONObject().put("ms", SystemClock.elapsedRealtime()).put("kind", kind)
+        for ((name, value) in values) line.put(name, value.toJson())
+        return "$line\n"
+    }
+
+    private fun flush() {
+        if (waiting.isEmpty()) return
         val text = waiting.toString()
         waiting.clear()
         stateFlow.value = stateFlow.value.run { copy(bytes = bytes + text.length) }
-        scope.launch(disk) {
-            try {
-                file?.appendText(text)
-            } catch (_: IOException) {
-                // The phone is full. A log with a gap is still good for something.
-            }
+        scope.launch(disk) { append(text) }
+    }
+
+    /** Only on [disk]. Android may have cleared the cache since the last time. */
+    private fun append(text: String) {
+        try {
+            directory.mkdirs()
+            marker.createNewFile()
+            (file ?: newFile()).appendText(text)
+        } catch (_: IOException) {
+            // The phone is full. A log with a gap is still good for something.
         }
+    }
+
+    private fun newFile(): File {
+        val name = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").withZone(ZoneId.systemDefault()).format(Instant.now())
+        return File(directory, "congress-navi-signals-$name.txt")
     }
 
     private fun Any?.toJson(): Any = when (this) {
@@ -112,8 +126,5 @@ public class FileSignalLog(
     private companion object {
         /** In characters. A few seconds on the way. */
         const val ENOUGH = 8_000
-
-        /** Several hours. */
-        const val MOST_BYTES = 10_000_000L
     }
 }

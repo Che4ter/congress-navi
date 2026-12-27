@@ -138,6 +138,13 @@
     <string name="message_wifi_off">Activează locația și Wi-Fi în Android.</string>
     <string name="message_wifi_none">Aici nu există Wi-Fi al congresului.</string>
     <string name="message_wifi_busy">Android are nevoie de o pauză între scanări. Încearcă din nou peste un minut.</string>
+    <string name="message_wifi_throttled">Android are nevoie de o pauză între scanări. Atinge aici ca să afli cum o dezactivezi.</string>
+    <string name="throttle_title">Scanare fără pauze</string>
+    <string name="throttle_why">Android lasă aplicațiile să caute rețele Wi-Fi doar de patru ori în două minute. Poți dezactiva asta în opțiunile pentru dezvoltatori.</string>
+    <string name="throttle_unlock">Mai întâi deblochează-le: în informațiile despre telefon, atinge de șapte ori „Numărul versiunii”, apoi revino aici.</string>
+    <string name="throttle_switch">În opțiunile pentru dezvoltatori, dezactivează „Limitare căutare de rețele Wi-Fi”.</string>
+    <string name="throttle_note">Se aplică tuturor aplicațiilor și consumă puțin mai multă baterie.</string>
+    <string name="throttle_open">Deschide setările</string>
     <string name="message_wifi_unknown">c3nav nu cunoaște punctele de acces de aici.</string>
     <string name="message_wifi_failed">c3nav nu răspunde acum.</string>
 </resources>

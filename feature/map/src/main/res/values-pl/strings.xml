@@ -138,6 +138,13 @@
     <string name="message_wifi_off">Włącz lokalizację i Wi-Fi w Androidzie.</string>
     <string name="message_wifi_none">Nie ma tu Wi-Fi kongresu.</string>
     <string name="message_wifi_busy">Android potrzebuje przerwy między skanami. Spróbuj ponownie za minutę.</string>
+    <string name="message_wifi_throttled">Android potrzebuje przerwy między skanami. Dotknij tutaj, aby zobaczyć, jak to wyłączyć.</string>
+    <string name="throttle_title">Skanowanie bez przerw</string>
+    <string name="throttle_why">Android pozwala aplikacjom szukać Wi-Fi tylko cztery razy w ciągu dwóch minut. Możesz to wyłączyć w opcjach programisty.</string>
+    <string name="throttle_unlock">Najpierw je odblokuj: w informacjach o telefonie dotknij siedem razy „Numer kompilacji”, a potem wróć tutaj.</string>
+    <string name="throttle_switch">W opcjach programisty wyłącz „Ograniczanie skanowania Wi-Fi”.</string>
+    <string name="throttle_note">Dotyczy to wszystkich aplikacji i zużywa trochę więcej baterii.</string>
+    <string name="throttle_open">Otwórz ustawienia</string>
     <string name="message_wifi_unknown">c3nav nie zna tutejszych punktów dostępowych.</string>
     <string name="message_wifi_failed">c3nav teraz nie odpowiada.</string>
 </resources>

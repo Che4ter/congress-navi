@@ -138,6 +138,13 @@
     <string name="message_wifi_off">Zet locatie en wifi aan in Android.</string>
     <string name="message_wifi_none">Hier is geen wifi van het congres.</string>
     <string name="message_wifi_busy">Android heeft een pauze nodig tussen scans. Probeer het over een minuut opnieuw.</string>
+    <string name="message_wifi_throttled">Android heeft een pauze nodig tussen scans. Tik hier om te zien hoe je dat uitzet.</string>
+    <string name="throttle_title">Scannen zonder pauze</string>
+    <string name="throttle_why">Android laat apps maar vier keer per twee minuten naar wifi zoeken. Dat kun je uitzetten in de ontwikkelaarsopties.</string>
+    <string name="throttle_unlock">Ontgrendel die eerst: tik in de informatie over de telefoon zeven keer op ‘Buildnummer’ en kom dan hier terug.</string>
+    <string name="throttle_switch">Zet in de ontwikkelaarsopties ‘Wifi-scannen beperken’ uit.</string>
+    <string name="throttle_note">Dit geldt voor alle apps en kost iets meer batterij.</string>
+    <string name="throttle_open">Instellingen openen</string>
     <string name="message_wifi_unknown">c3nav kent de accesspoints hier niet.</string>
     <string name="message_wifi_failed">c3nav antwoordt nu niet.</string>
 </resources>

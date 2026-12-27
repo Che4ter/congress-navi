@@ -163,6 +163,7 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 - Leere Messung ergibt HTTP 200 ohne Position. Ein erfundener Access Point ergibt HTTP 500, ebenso `/positioning/locate-test/`. Ob echte Access Points funktionieren, ist nicht geprüft.
 - Standorte der Access Points sind für Gäste gesperrt (HTTP 403). Eine eigene Berechnung auf dem Handy geht deshalb nicht.
 - c3nav rechnet auf dem Server mit bis zu drei Quellen, zuerst RTT-Distanzen, dann Funkbaken mit bekannter Position, zuletzt ein Abdruck aus Signalstärken.
+- RTT zählt bei c3nav erst ab drei Access Points mit Distanz und bekannter Position (`_pre_locate_range` in `locator.py`). Mit weniger mittelt der Server die Positionen der lautesten Access Points, und die Etage ist die des lautesten.
 - **GSM:** Eine Zelle deckt ganze Hallen ab, und fürs Netz des Kongresses braucht es dessen SIM. **DECT:** Handys haben kein DECT-Funkteil. Beides scheidet aus.
 - **Overlays:** Öffentlich ist genau eines, «ISDN Zugangspunkte» mit 6 Punkten. Für die Ortung nützt es nichts.
 - **Idee für später:** Die App könnte Abdrücke des WLANs selber lernen, immer wenn jemand seinen Standort bestätigt. Das ginge ohne c3nav und ohne Backend, braucht aber die Standort-Berechtigung und einen Test vor Ort.

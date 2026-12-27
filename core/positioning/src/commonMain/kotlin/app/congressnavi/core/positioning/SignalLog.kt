@@ -10,7 +10,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Writes down what the phone measures and what the app makes of it, so that somebody can improve the positioning with
- * it. It says where the visitor was, so only they can start it, and it stays on the phone until they share it.
+ * it. It says where the visitor was, so only they can start it, and it stays on the phone until they share it. Once
+ * started it goes on until they turn it off, even if the app was closed in between.
  */
 public interface SignalLog {
     public val state: StateFlow<State>
@@ -20,8 +21,8 @@ public interface SignalLog {
 
     public fun stop()
 
-    /** Stops and returns the path of the file once everything is in it, or null if there is none. */
-    public suspend fun finish(): String?
+    /** Returns the path of the file once everything so far is in it, or null if there is none. The log goes on. */
+    public suspend fun save(): String?
 
     /** Stops as well. */
     public fun delete()

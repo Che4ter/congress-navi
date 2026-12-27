@@ -43,7 +43,7 @@
     <string name="settings_wifi_allow">Consenti posizione esatta</string>
     <string name="settings_privacy_wifi">Con la posizione tramite Wi-Fi, c3nav viene a sapere all’incirca dove sei. Viene a sapere anche quale destinazione scegli con “%1$s”.</string>
     <string name="settings_signals">Registro dei segnali</string>
-    <string name="settings_signals_explain">Per migliorare la posizione, l’app può annotare quali access point del congresso riceve il tuo telefono, cosa misurano i suoi sensori e dove l’app pensa che tu sia. Il registro mostra dove hai camminato. Resta su questo telefono finché non lo condividi. La registrazione finisce quando chiudi l’app, e una nuova sostituisce la precedente.</string>
+    <string name="settings_signals_explain">Per migliorare la posizione, l’app può annotare quali access point del congresso riceve il tuo telefono, cosa misurano i suoi sensori e dove l’app pensa che tu sia. Il registro mostra dove hai camminato. Resta su questo telefono finché non lo condividi. La registrazione continua finché non la disattivi, anche se nel frattempo chiudi l’app. L’app misura solo mentre la mappa è aperta. Una nuova registrazione sostituisce la precedente.</string>
     <string name="settings_signals_record">Registra segnali</string>
     <string name="settings_signals_size">Registrato: %1$s</string>
     <string name="settings_signals_share">Condividi registro</string>

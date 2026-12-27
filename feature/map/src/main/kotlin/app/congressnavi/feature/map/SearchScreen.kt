@@ -81,6 +81,7 @@ internal fun SearchScreen(
     search: Search,
     /** A short text that belongs to what just happened, for example an unknown place in a link. */
     message: MutableState<Event?>,
+    onExplainPause: () -> Unit,
     onQuery: (String) -> Unit,
     onChoose: (Place) -> Unit,
     onCategory: (PlaceCategory) -> Unit,
@@ -116,7 +117,7 @@ internal fun SearchScreen(
         val count = stringResource(R.string.search_count, search.results.size)
         val isList = search.results.isNotEmpty()
         FrameDivider(if (isList) Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = count } else Modifier)
-        Message(message)
+        Message(message, onExplainPause)
         if (search.query.isNotBlank() && search.results.isEmpty()) {
             NothingFound()
             return@Column

@@ -265,7 +265,7 @@ class MapViewModelTest {
             Triple(heard, Located.Failed, Event.Kind.WifiFailed),
             Triple(WifiScan.NotAllowed, Located.Unknown, Event.Kind.WifiDenied),
             Triple(WifiScan.TurnedOff, Located.Unknown, Event.Kind.WifiOff),
-            Triple(WifiScan.Busy, Located.Unknown, Event.Kind.WifiBusy),
+            Triple(WifiScan.Busy, Located.Unknown, Event.Kind.WifiThrottled),
         )
         for ((scan, answer, expected) in reasons) {
             val viewModel = viewModel(wifiData(answer, scan))
@@ -771,6 +771,23 @@ class MapViewModelTest {
         runCurrent()
         assertTrue(positioning.running)
         assertEquals(1, data.places.refreshes)
+    }
+
+    @Test
+    fun card_placeOnAnotherFloor_showsItsFloor() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        assertEquals(Level.Ground, viewModel.content.level)
+        viewModel.openSearch()
+        viewModel.choose(stage)
+        runCurrent()
+        assertTrue(viewModel.destination.way is Way.Found)
+        assertEquals(Level.First, viewModel.content.level)
+
+        // The way itself starts where the visitor is.
+        viewModel.start()
+        runCurrent()
+        assertEquals(Level.Ground, viewModel.content.level)
     }
 
     @Test

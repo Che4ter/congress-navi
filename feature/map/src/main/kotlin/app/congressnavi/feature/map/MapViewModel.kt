@@ -322,7 +322,8 @@ class MapViewModel(
             )
             if (destination.resumes) return@launch begin(destination.copy(resumes = false, way = way), way.summary)
             updateWay(destination, way)
-            if (!isUpdate) change { copy(level = start.level, focus = focusOn(route.points)) }
+            // Somebody who looks for a place wants to see it, even if the way starts on another floor.
+            if (!isUpdate) change { copy(level = destination.place.point.level, focus = focusOn(route.points)) }
         }
     }
 
@@ -477,7 +478,7 @@ class MapViewModel(
             is WifiScan.Heard -> scan.accessPoints
             WifiScan.NotAllowed -> return Event.Kind.WifiDenied
             WifiScan.TurnedOff -> return Event.Kind.WifiOff
-            WifiScan.Busy -> return Event.Kind.WifiBusy
+            WifiScan.Busy -> return if (wifi.isLimited) Event.Kind.WifiThrottled else Event.Kind.WifiBusy
         }
         if (heard.isEmpty()) return Event.Kind.WifiNone
         val fix = when (val answer = data.location.locate(heard)) {
@@ -501,6 +502,9 @@ class MapViewModel(
         (content?.sheet as? Sheet.Destination)?.takeIf { it.way == Way.NeedsStart }?.let(::show)
         return null
     }
+
+    /** Whether Android makes the app wait between two scans. Somebody can end that in the settings of Android. */
+    val isWifiThrottled: Boolean get() = wifi.isLimited
 
     /** The visitor lets c3nav find them, or not. */
     fun useWifi(on: Boolean) {

@@ -43,7 +43,7 @@
     <string name="settings_wifi_allow">Allow precise location</string>
     <string name="settings_privacy_wifi">With Wi-Fi positioning, c3nav learns roughly where you are. It also learns which destination you choose with “%1$s”.</string>
     <string name="settings_signals">Signal log</string>
-    <string name="settings_signals_explain">For better positioning, the app can write down which access points of the congress your phone hears, what its sensors measure and where the app thinks you are. The log shows where you walked. It stays on this phone until you share it. Recording ends when you close the app, and a new recording replaces the old one.</string>
+    <string name="settings_signals_explain">For better positioning, the app can write down which access points of the congress your phone hears, what its sensors measure and where the app thinks you are. The log shows where you walked. It stays on this phone until you share it. Recording goes on until you turn it off, even if you close the app in between. It only measures while the map is open. A new recording replaces the old one.</string>
     <string name="settings_signals_record">Record signals</string>
     <string name="settings_signals_size">Recorded: %1$s</string>
     <string name="settings_signals_share">Share log</string>

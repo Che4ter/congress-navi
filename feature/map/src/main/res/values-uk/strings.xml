@@ -138,6 +138,13 @@
     <string name="message_wifi_off">Увімкни геолокацію та Wi-Fi в Android.</string>
     <string name="message_wifi_none">Тут немає Wi-Fi конгресу.</string>
     <string name="message_wifi_busy">Android потребує паузи між скануваннями. Спробуй ще раз за хвилину.</string>
+    <string name="message_wifi_throttled">Android потребує паузи між скануваннями. Торкнись тут, щоб дізнатися, як її вимкнути.</string>
+    <string name="throttle_title">Сканування без пауз</string>
+    <string name="throttle_why">Android дозволяє застосункам шукати Wi-Fi лише чотири рази за дві хвилини. Це можна вимкнути в параметрах розробника.</string>
+    <string name="throttle_unlock">Спершу розблокуй їх: в інформації про телефон сім разів торкнись «Номер складання», а потім повернися сюди.</string>
+    <string name="throttle_switch">У параметрах розробника вимкни «Зменшити радіус пошуку мереж Wi-Fi».</string>
+    <string name="throttle_note">Це діє для всіх застосунків і витрачає трохи більше заряду.</string>
+    <string name="throttle_open">Відкрити налаштування</string>
     <string name="message_wifi_unknown">c3nav не знає тутешніх точок доступу.</string>
     <string name="message_wifi_failed">c3nav зараз не відповідає.</string>
 </resources>

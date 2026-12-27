@@ -2,6 +2,7 @@ package app.congressnavi.feature.map
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,19 +66,27 @@ internal fun rememberMessage(event: Event?): MutableState<Event?> {
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(shown.value) {
         if (shown.value?.kind?.isImportant != false) return@LaunchedEffect
+        val isButton = shown.value?.kind == Event.Kind.WifiThrottled
+        val millis = if (isButton) BUTTON_MILLIS else MESSAGE_MILLIS
         // Some people set a longer time for this in Android.
-        delay(accessibility?.calculateRecommendedTimeoutMillis(MESSAGE_MILLIS, containsText = true) ?: MESSAGE_MILLIS)
+        delay(accessibility?.calculateRecommendedTimeoutMillis(millis, containsText = true, containsControls = isButton) ?: millis)
         shown.value = null
     }
     return shown
 }
 
-/** Shows the text of [event] and goes away with a tap. */
+/** Shows the text of [event]. A tap on the one about the pause of Android calls [onExplainPause]. */
 @Composable
-internal fun Message(event: MutableState<Event?>, modifier: Modifier = Modifier) {
+internal fun Message(event: MutableState<Event?>, onExplainPause: () -> Unit, modifier: Modifier = Modifier) {
     val text = event.value?.kind?.message ?: return
+    val explains = if (event.value?.kind != Event.Kind.WifiThrottled) Modifier else {
+        Modifier.clickable(role = Role.Button) {
+            event.value = null
+            onExplainPause()
+        }
+    }
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.inverseOnSurface) {
-        Row(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).then(explains), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(text, stringResource(DesignR.string.common_next)),
                 modifier = Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -121,10 +131,14 @@ private val Event.Kind.message: Int?
         Event.Kind.WifiOff -> R.string.message_wifi_off
         Event.Kind.WifiNone -> R.string.message_wifi_none
         Event.Kind.WifiBusy -> R.string.message_wifi_busy
+        Event.Kind.WifiThrottled -> R.string.message_wifi_throttled
         Event.Kind.WifiUnknown -> R.string.message_wifi_unknown
         Event.Kind.WifiFailed -> R.string.message_wifi_failed
         Event.Kind.Aligned, Event.Kind.Arrived -> null
     }
 
 private const val MESSAGE_MILLIS = 4_000L
+
+/** Long enough to read it and then tap on it. */
+private const val BUTTON_MILLIS = 8_000L
 private const val FORGOTTEN_MILLIS = 300_000L

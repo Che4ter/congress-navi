@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3 (2026-12-27)
+
+- If you search for a place on another floor, the map switches to that floor.
+- Recording signals goes on until you turn it off, even if you close the app in between or share the log.
+- When Android needs a break between Wi-Fi scans, a tap on the message explains how to turn that off.
+
 ## 0.6.2 (2026-12-27)
 
 - The location button shows an animation while the app looks for you.

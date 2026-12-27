@@ -16,7 +16,7 @@ class SignalLogTest {
 
         override fun stop() = Unit
 
-        override suspend fun finish(): String? = null
+        override suspend fun save(): String? = null
 
         override fun delete() = Unit
 

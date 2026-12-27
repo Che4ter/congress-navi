@@ -175,6 +175,7 @@ private fun Content(
     // The answer does not matter here, without the permission the app just asks the visitor.
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onLocate() }
     var offersWifi by rememberSaveable { mutableStateOf(false) }
+    var explainsPause by rememberSaveable { mutableStateOf(false) }
 
     // Whatever the visitor looked at before, the way begins with them in the middle.
     LaunchedEffect(navigation != null) { if (navigation != null) isMoved = false }
@@ -270,6 +271,7 @@ private fun Content(
             hasCompass = hasCompass,
             viewModel = viewModel,
             message = message,
+            onExplainPause = { explainsPause = true },
             maxHeight = maxHeight * 0.62f,
             modifier = below
                 .align(Alignment.TopEnd)
@@ -335,6 +337,7 @@ private fun Content(
                 content = content,
                 search = search,
                 message = message,
+                onExplainPause = { explainsPause = true },
                 onQuery = viewModel::search,
                 onChoose = viewModel::choose,
                 onCategory = viewModel::openCategory,
@@ -358,6 +361,7 @@ private fun Content(
             onDismiss = { offersWifi = false },
         )
     }
+    if (explainsPause) ThrottleDialog(isThrottled = { viewModel.isWifiThrottled }, onClose = { explainsPause = false })
     content.otherTarget?.let { target ->
         QuestionDialog(
             title = stringResource(R.string.other_target_title),
@@ -470,6 +474,7 @@ private fun TopBoxes(
     hasCompass: Boolean,
     viewModel: MapViewModel,
     message: MutableState<Event?>,
+    onExplainPause: () -> Unit,
     maxHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -496,7 +501,7 @@ private fun TopBoxes(
             )
             else -> Unit
         }
-        if (content.search == null) Message(message)
+        if (content.search == null) Message(message, onExplainPause)
     }
 }
 
@@ -601,7 +606,7 @@ private fun Context.share(link: String) {
 }
 
 @Composable
-private fun QuestionDialog(
+internal fun QuestionDialog(
     title: String,
     text: String,
     yes: String,

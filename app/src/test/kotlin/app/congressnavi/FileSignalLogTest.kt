@@ -24,20 +24,25 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class FileSignalLogTest {
     private val app = ApplicationProvider.getApplicationContext<TestApplication>()
-    private val log = FileSignalLog(File(app.cacheDir, "signals"), "1.2.3", CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
+    private val directory = File(app.cacheDir, "signals")
+    private val log = openLog()
 
-    private fun lines() = runBlocking { File(checkNotNull(log.finish())).readLines().map(::JSONObject) }
+    /** Like after a new start of the app. */
+    private fun openLog() = FileSignalLog(directory, "1.2.3", CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
+
+    private fun lines(log: FileSignalLog = this.log) = runBlocking { File(checkNotNull(log.save())).readLines().map(::JSONObject) }
 
     @Test
     fun write_neverStarted_leavesNothing() {
         log.write("step", "t" to 1L)
-        assertNull(runBlocking { log.finish() })
+        assertNull(runBlocking { log.save() })
     }
 
     @Test
     fun write_started_keepsEveryValue() {
         log.start()
         log.write("fix", "x" to 1.23456, "level" to null, "bad" to Double.NaN, "aps" to listOf(mapOf("rssi" to -60, "name" to "a")))
+        log.stop()
         val lines = lines()
         assertEquals(listOf("start", "fix", "stop"), lines.map { it.getString("kind") })
         assertEquals("1.2.3", lines[0].getString("app"))
@@ -54,7 +59,55 @@ class FileSignalLogTest {
         log.write("old")
         log.start()
         assertFalse(lines().any { it.getString("kind") == "old" })
-        assertEquals(1, File(app.cacheDir, "signals").listFiles()?.size)
+        log.stop()
+        assertEquals(1, directory.listFiles()?.size)
+    }
+
+    @Test
+    fun save_recording_goesOn() {
+        log.start()
+        lines()
+        assertTrue(log.state.value.isOn)
+        log.write("step")
+        assertEquals(listOf("start", "step"), lines().map { it.getString("kind") })
+    }
+
+    @Test
+    fun open_afterTheAppWasClosed_goesOnInTheSameLog() {
+        log.start()
+        log.write("sensors", "on" to false)
+        val next = openLog()
+        assertTrue(next.state.value.isOn)
+        assertTrue(next.state.value.bytes > 0)
+        next.write("step")
+        assertEquals(listOf("start", "sensors", "resume", "step"), lines(next).map { it.getString("kind") })
+    }
+
+    @Test
+    fun open_afterStop_staysOff() {
+        log.start()
+        log.stop()
+        val next = openLog()
+        assertFalse(next.state.value.isOn)
+        assertEquals(listOf("start", "stop"), lines(next).map { it.getString("kind") })
+    }
+
+    @Test
+    fun write_severalHours_staysOn() {
+        log.start()
+        val long = "x".repeat(1_000_000)
+        repeat(11) { log.write("long", "text" to long) }
+        assertTrue(log.state.value.isOn)
+    }
+
+    @Test
+    fun write_cacheWasCleared_goesOnInANewFile() {
+        log.start()
+        lines()
+        directory.deleteRecursively()
+        log.write("step")
+        assertEquals(listOf("step"), lines().map { it.getString("kind") })
+        assertTrue(openLog().state.value.isOn)
     }
 
     @Test
@@ -62,14 +115,14 @@ class FileSignalLogTest {
         log.start()
         log.stop()
         log.delete()
-        assertNull(runBlocking { log.finish() })
+        assertNull(runBlocking { log.save() })
         assertEquals(0L, log.state.value.bytes)
     }
 
     @Test
     fun share_recorded_letsTheOtherAppRead() {
         log.start()
-        val path = checkNotNull(runBlocking { log.finish() })
+        val path = checkNotNull(runBlocking { log.save() })
         Robolectric.buildActivity(Activity::class.java).get().shareSignals(path)
         val send = checkNotNull(shadowOf(app).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
         val uri = checkNotNull(send.clipData?.getItemAt(0)?.uri ?: send.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
