@@ -91,7 +91,7 @@
     <string name="map_straighten">Straighten map</string>
     <string name="map_turn_along">Turn map with me</string>
     <string name="map_fix">Keep map still</string>
-    <string name="message_position_set">Thanks, counting your steps from here.</string>
+    <string name="message_position_set">Position set.</string>
     <string name="message_rerouted">New way from here.</string>
     <string name="message_closed_next">The closest one is closed. This is the next open one.</string>
     <string name="message_not_checked">c3nav cannot be reached, so nobody checked this way.</string>

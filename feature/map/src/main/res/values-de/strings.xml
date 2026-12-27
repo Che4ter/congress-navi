@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="back">Zurück</string>
-    <string name="close">Schliessen</string>
+    <!-- Swiss spelling, which the check does not know. -->
+    <string name="close" tools:ignore="Typos">Schliessen</string>
     <string name="minutes">%1$d min</string>
     <string name="metres">%1$d m</string>
     <string name="level_ground">EG</string>
@@ -91,7 +92,7 @@
     <string name="map_straighten">Karte gerade stellen</string>
     <string name="map_turn_along">Karte mit mir drehen</string>
     <string name="map_fix">Karte feststellen</string>
-    <string name="message_position_set">Danke, ab hier zähle ich deine Schritte.</string>
+    <string name="message_position_set">Standort gesetzt.</string>
     <string name="message_rerouted">Neuer Weg ab hier.</string>
     <string name="message_closed_next">Der nächste Ort ist zu. Das hier ist der nächste offene.</string>
     <string name="message_not_checked">c3nav ist nicht erreichbar. Der Weg ist nicht geprüft.</string>

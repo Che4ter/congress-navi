@@ -36,7 +36,8 @@ class SettingsScreenshotTest {
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
     private fun capture() {
-        composeRule.setContent { CongressTheme { SettingsScreen(SettingsViewModel(FakeDataContainer()), "1.2.3", onBack = {}) } }
+        val viewModel = SettingsViewModel(FakeDataContainer())
+        composeRule.setContent { CongressTheme { SettingsScreen(viewModel, "1.2.3", onBack = {}) } }
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage()
         composeRule.onRoot().checkRoboAccessibility(

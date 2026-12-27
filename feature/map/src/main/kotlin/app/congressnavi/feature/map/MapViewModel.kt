@@ -51,7 +51,7 @@ class MapViewModel(
     private val data: DataContainer,
     private val positioning: Positioning,
     private val clock: Clock,
-    private val saved: SavedStateHandle = SavedStateHandle(),
+    private val saved: SavedStateHandle,
     private val compute: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val state = MutableStateFlow<MapUiState>(MapUiState.Loading)
@@ -449,7 +449,7 @@ class MapViewModel(
     private fun arrive(place: Place) {
         endSession()
         saved[SAVED_PLACE] = null
-        change { copy(sheet = Sheet.Arrived(place), level = place.point.level, event = event(Event.Kind.Arrived)) }
+        change { copy(sheet = Sheet.Arrived(place), level = place.point.level, focus = focusOn(listOf(place.point)), event = event(Event.Kind.Arrived)) }
     }
 
     /** «I am upstairs», or «Next» if nobody counts steps. */
@@ -576,7 +576,7 @@ class MapViewModel(
 
     /** As long as the position is unknown, the map shows the whole ground floor. */
     private fun overviewOf(places: List<Place>) =
-        places.filter { it.kind == PlaceKind.Building && it.point.level == Level.Ground }.map { it.point }
+        places.filter { it.point.level == Level.Ground }.map { it.point }
 
     private fun focusOn(points: List<MapPoint>) = Focus(++ids, points)
 

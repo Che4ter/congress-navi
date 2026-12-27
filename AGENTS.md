@@ -1,0 +1,42 @@
+# Arbeiten am Code
+
+Aufbau, Module und Entscheide stehen im [Design](docs/superpowers/specs/2026-12-26-congress-navi-design.md). Es gelten die Android-Regeln von `agent-buenzli`.
+
+## Gate
+
+`./gradlew check` muss vor jedem Commit mit `BUILD SUCCESSFUL` enden. Kotlin-Warnungen und Lint-Warnungen brechen den Build. Nur als Hinweis erscheinen die Lint-IDs `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable` und `OldTargetApi`, weil sie von neuen Versionen abhängen und nicht vom Code.
+
+## Regeln
+
+- Abhängigkeiten zeigen nur nach unten (UI, data und positioning, model). Kein Feature hängt von einem anderen Feature ab.
+- Der Standort verlässt das Handy nur, wenn jemand auf «Standort teilen» tippt. Er steht in keiner Anfrage und in keinem Log.
+- c3nav wird geschont. Anfragen gibt es nur beim Öffnen der App (höchstens alle 15 Minuten), bei «Jetzt abgleichen» und bei «Los». Es gibt keine automatischen Wiederholungen.
+- Versionen stehen nur in `gradle/libs.versions.toml`. Neue Plugins zusätzlich in `build.gradle.kts` mit `apply false` eintragen, sonst laden Module sie doppelt.
+- Farben, Schriften und Icons kommen aus `:core:designsystem`. Rohe Farbwerte stehen nur dort.
+- DTOs sind `internal`. In `:core:*` gilt `explicitApi()`, öffentliche Deklarationen haben KDoc.
+- Jeder sichtbare Text steht in `values` (Englisch) und `values-de` (Hochdeutsch mit ss und «»).
+- Tests heissen `unit_state_result` und nutzen Fakes aus `:core:testing`.
+
+## Neues Modul
+
+1. In `settings.gradle.kts` mit `include(":core:name")` oder `include(":feature:name")` eintragen.
+2. `build.gradle.kts` mit genau einem Convention Plugin anlegen. Namespace, SDK, JDK, Lint und Tests kommen vom Plugin.
+
+| Plugin | Für |
+|---|---|
+| `congressnavi.kmp.library` | reine Logik und Daten, Targets android und jvm, Tests in `commonTest` oder `jvmTest` |
+| `congressnavi.android.library` | Android-Module. Mit `alias(libs.plugins.kotlin.compose)` dazu kommen Compose, Robolectric und Roborazzi. |
+| `congressnavi.android.feature` | Screens. Bringt Compose, Lifecycle, `:core:data`, `:core:designsystem`, `:core:model` und `:core:testing` mit. |
+
+3. Das Modul in `app/build.gradle.kts` als Abhängigkeit eintragen, damit es auch vom Lint der App erfasst wird.
+
+## Stolpersteine
+
+- **Oben auf dem Plan ist nicht Norden**, sondern 36.92° im Uhrzeigersinn davon. Alle Richtungen in der App sind Grad auf dem Plan. Umgerechnet wird nur in `planBearingOf`.
+- y wächst auf dem Plan nach oben und auf dem Bildschirm nach unten. Umgerechnet wird nur in `MapCamera`.
+- Der `RouteTracker` bekommt immer die rohe Position. Mit der auf den Weg gezogenen Position würde er nie merken, dass jemand falsch läuft.
+- Eine fehlende Route kommt von c3nav mit HTTP 200 und einem Feld `error`.
+- Compose-Tests brauchen die Regeln aus `androidx.compose.ui.test.junit4.v2`. Die alten sind deprecated und brechen den Build.
+- In `:app` ersetzt `TestApplication` die echte Application (`app/src/test/resources/robolectric.properties`).
+- Ein Screenshot ändert sich nur mit Absicht. Danach das Modul mit `recordRoborazziDebug` neu aufnehmen und das Bild ansehen.
+- Die Karte neu bauen geht mit `tools/map`, siehe [Anleitung](tools/map/README.md).

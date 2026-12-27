@@ -1,10 +1,12 @@
 package app.congressnavi.feature.map
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.data.Settings
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.model.PlaceCategory
@@ -54,15 +56,15 @@ class MapScreenshotTest {
     fun home_firstStart() = capture {}
 
     @Test
-    fun home_withPosition() = capture { standAt(HACKERSPACE) }
+    fun home_withPosition() = capture { it.standAt(hackerspace) }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-night-420dpi")
-    fun home_withPosition_dark() = capture { standAt(HACKERSPACE) }
+    fun home_withPosition_dark() = capture { it.standAt(hackerspace) }
 
     @Test
     fun home_allNames() = capture {
-        standAt(HACKERSPACE)
+        it.standAt(hackerspace)
         it.toggleNames()
     }
 
@@ -123,7 +125,8 @@ class MapScreenshotTest {
     fun navigation_steps() = capture {
         walkTo(it)
         composeRule.waitForIdle()
-        composeRule.onNode(hasClickAction() and hasText("Richtung", substring = true)).performClick()
+        composeRule.onNode(hasClickAction() and hasText("Richtung", substring = true))
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     @Test
@@ -166,6 +169,7 @@ class MapScreenshotTest {
         it.search("xyzzy")
     }
 
+    private val hackerspace = RealMap.places.first { it.id == HACKERSPACE }
     private val hall = RealMap.place("inspect")
 
     private fun walkTo(viewModel: MapViewModel) {
@@ -185,7 +189,7 @@ class MapScreenshotTest {
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
     private fun capture(before: (MapViewModel) -> Unit) {
-        val viewModel = MapViewModel(RealMap.container(settings), positioning, clock, compute = Dispatchers.Unconfined)
+        val viewModel = MapViewModel(RealMap.container(settings), positioning, clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             CongressTheme { MapScreen(viewModel, onSettings = {}, onEditQuick = {}, drawing = Dispatchers.Unconfined) }
         }

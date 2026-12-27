@@ -9,6 +9,8 @@ import android.graphics.Path
 import android.graphics.Shader
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import app.congressnavi.core.designsystem.MapColors
 import app.congressnavi.core.designsystem.ZoneColors
 import app.congressnavi.core.model.Zone
@@ -74,15 +76,14 @@ internal class FloorPainter(private val shapes: FloorShapes, private val colors:
 
         fun flat(zone: Zone, area: ZoneColors, width: Float) {
             for (group in shapes.zones[zone].orEmpty().filter(view::sees)) {
-                canvas.save()
                 // The line runs along the inside, so that neighbours do not cover each other.
-                canvas.clipPath(group.path)
-                fill.set(area.fill)
-                canvas.drawPath(group.path, fill)
-                stroke.set(area.line)
-                stroke.strokeWidth = width * onePixel
-                canvas.drawPath(group.path, stroke)
-                canvas.restore()
+                canvas.withClip(group.path) {
+                    fill.set(area.fill)
+                    drawPath(group.path, fill)
+                    stroke.set(area.line)
+                    stroke.strokeWidth = width * onePixel
+                    drawPath(group.path, stroke)
+                }
             }
         }
 
@@ -165,7 +166,7 @@ internal class FloorPainter(private val shapes: FloorShapes, private val colors:
     }
 
     private fun tile(draw: (Canvas, Paint) -> Unit): Bitmap =
-        Bitmap.createBitmap(TILE_SIZE, TILE_SIZE, Bitmap.Config.ARGB_8888).also { draw(Canvas(it), Paint(Paint.ANTI_ALIAS_FLAG)) }
+        createBitmap(TILE_SIZE, TILE_SIZE).also { draw(Canvas(it), Paint(Paint.ANTI_ALIAS_FLAG)) }
 
     private companion object {
         const val TILE_SIZE = 32

@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -151,7 +152,9 @@ private fun Content(
     var isMoved by rememberSaveable { mutableStateOf(false) }
     var turnsAlong by rememberSaveable { mutableStateOf(true) }
     // Without a compass nobody knows how to turn the map.
-    val turns = turnsAlong && heading.value != null
+    // Derived, because the heading changes many times per second and nothing else here depends on it.
+    val hasCompass by remember { derivedStateOf { heading.value != null } }
+    val turns = turnsAlong && hasCompass
     val shown = remember { ShownLabels() }
 
     CameraMoves(content, camera, heading, isFollowing = navigation != null && !isMoved, turns = turns, onFocus = { isMoved = false })
@@ -212,10 +215,11 @@ private fun Content(
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .covers(Part.Top),
         )
+        val isTurned by remember { derivedStateOf { abs(turnDegrees(camera.camera.up, 0.0)) > 2 } }
         SideButtons(
             content = content,
             isMoved = isMoved,
-            isTurned = abs(turnDegrees(camera.camera.up, 0.0)) > 2,
+            isTurned = isTurned,
             turnsAlong = turns,
             camera = camera,
             onLevel = {
