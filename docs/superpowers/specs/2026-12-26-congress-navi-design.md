@@ -26,7 +26,7 @@ Spec review: 2026-12-26, unabhängiger Builder Check mit 5 Fragen und 14 Mängel
 | Account | keiner. Der Key ist die Konstante `anonymous`, die c3nav allen Gästen gibt. Eine Session braucht es nicht, sie würde nur etwas auf dem Server ablegen. |
 | Speicher | Kein Room. Die Orte sind eine Liste mit 1000 Einträgen, die ohnehin ganz im Speicher liegt, damit Suche und Karte sofort reagieren. Favoriten und Verlauf sind kurze ID-Listen. |
 | Reihenfolge | 1. Karte, Suche, Zielkarte, Weg, Links, Prüfung der Erreichbarkeit (APK 0.1). 2. Navigation mit Drehen, Schritten, Rerouting, Ankunft und Etagenwechsel von Hand oder per Luftdruck (APK 0.2). 3. Review, Accessibility und Sprachen (APK 0.3). 4. WLAN und RTT, erst nach einem positiven `locate`-Test vor Ort. |
-| Verteilung | nur privat per Sideload. Ein Tag `v<Version>` baut, signiert und prüft die APK in GitHub Actions und legt einen Entwurf an, siehe [building.md](../../building.md). Öffentlich erst nach Rücksprache mit dem c3nav-Team. |
+| Verteilung | nur privat per Sideload. Ein Push auf den Branch `release` baut, signiert und prüft die APK in GitHub Actions und legt einen Entwurf an, siehe [building.md](../../building.md). Öffentlich erst nach Rücksprache mit dem c3nav-Team. |
 | Lizenz | GPL-3.0-or-later für den Code, ohne die Kartendaten von c3nav |
 
 ## Was besser wird als in c3nav

@@ -4,7 +4,7 @@ name: Release
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: [release]
 
 permissions:
   contents: read
@@ -30,9 +30,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Tag, version and changelog belong together
-        if: github.ref_type == 'tag'
-        run: tools/release-notes.sh "$GITHUB_REF_NAME"
+      - name: The changelog knows the version
+        run: tools/release-notes.sh
       - run: ./gradlew check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -43,7 +42,7 @@ jobs:
 
   release:
     needs: check
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
@@ -57,12 +56,28 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: This version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(tools/version.sh)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          # The list also has the drafts.
+          known=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
+          if grep -qxF "v$version" <<< "$known"; then echo "::error::There already is a release $version."; exit 1; fi
+
       # No cache of any kind, so that no password ends up in one.
       - name: Build
         env:
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
           SIGNING_PROPERTIES: ${{ secrets.SIGNING_PROPERTIES }}
         run: |
+          [[ -n $SIGNING_KEYSTORE && -n $SIGNING_PROPERTIES ]] || { echo "::error::Secrets are missing, see docs/building.md."; exit 1; }
+          # GitHub hides the secret as a whole, this also hides each password on its own.
+          while IFS='=' read -r name value; do
+            if [[ $name == *Password && -n $value ]]; then echo "::add-mask::$value"; fi
+          done <<< "$SIGNING_PROPERTIES"
           umask 077
           signing="$RUNNER_TEMP/signing"
           trap 'rm -rf "$signing"' EXIT
@@ -74,15 +89,16 @@ jobs:
             "-Pcongressnavi.keystore.properties=$signing/keystore.properties" :app:assembleRelease
 
       - name: Certificate and version are right
-        run: tools/verify-apk.sh app/build/outputs/apk/release/app-release.apk "$GITHUB_REF_NAME"
+        run: tools/verify-apk.sh app/build/outputs/apk/release/app-release.apk
 
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          apk="congress-navi-${GITHUB_REF_NAME#v}.apk"
+          apk="congress-navi-$VERSION.apk"
           mv app/build/outputs/apk/release/app-release.apk "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          tools/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "Congress Navi ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          tools/release-notes.sh > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "$apk" "$apk.sha256" --draft --target "$GITHUB_SHA" \
+            --title "Congress Navi $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

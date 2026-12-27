@@ -23,8 +23,8 @@ The keystore is never in the repository. A `keystore.properties` next to it has 
 
 1. Raise `congressnavi` in `gradle/libs.versions.toml`.
 2. Add a section `## <version> (<date>)` to `CHANGELOG.md`. It becomes the text of the release.
-3. Commit, then push the tag `v<version>`.
+3. Commit, then start the release with `git push origin main:release`.
 
-The [workflow](../.github/workflows/release.yml) runs all checks, builds and signs the APK, verifies its certificate and drafts a release. Publish the draft by hand.
+The [workflow](../.github/workflows/release.yml) runs all checks, builds and signs the APK, verifies its certificate and drafts a release. Publish the draft by hand, GitHub then creates the tag `v<version>`. A version that already has a release or a draft is refused.
 
 It needs two secrets. `SIGNING_KEYSTORE` is the PKCS12 keystore in Base64, `SIGNING_PROPERTIES` the content of `keystore.properties`. The workflow never runs for pull requests.
