@@ -470,6 +470,7 @@ class MapViewModelTest {
     fun navigation_afterALongPause_asksWhetherStillHere() = runTest(main) {
         val viewModel = navigateTo(stage)
         viewModel.onVisible()
+        now += 10.seconds
         viewModel.onHidden()
         now += 20.seconds
         viewModel.onVisible()
@@ -483,6 +484,19 @@ class MapViewModelTest {
         viewModel.confirmPosition()
         runCurrent()
         assertFalse(viewModel.navigation.on.isLost)
+    }
+
+    @Test
+    fun navigation_awayWhileWalking_asksSooner() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.onVisible()
+        now += 10.seconds
+        standAt(point(105.0, 403.0))
+        viewModel.onHidden()
+        now += 20.seconds
+        viewModel.onVisible()
+        runCurrent()
+        assertTrue(viewModel.navigation.on.isLost)
     }
 
     @Test

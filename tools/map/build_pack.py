@@ -30,7 +30,8 @@ FLOORS = {2: ("floor-2.webp", 8), 213: ("floor-213.png", 4), 214: ("floor-214.we
 # They come from routes of c3nav.
 DOORS = {
     2: [(253.2, 175.3, 257.6, 169.2), (429.2, 170.0, 424.6, 166.8)],  # to the southeast corner outside, room 287
-    216: [(227.8, 350.1, 235.1, 357.8), (235.1, 357.8, 233.3, 360.2)],  # press club
+    213: [(251.8, 298.3, 249.1, 298.2), (249.1, 298.2, 248.5, 299.2)],  # press room
+    215: [(235.1, 357.8, 233.3, 360.2), (205.4, 325.1, 207.2, 326.4)],  # press club, WC
 }
 
 # What the colours of c3nav mean. Names that appear twice have two shades.

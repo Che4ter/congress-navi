@@ -14,12 +14,13 @@ public class FloorDetector {
     private var smoothed = 0.0
     private var lastAt = 0L
     private var steadySince = 0L
+    private var isSteady = true
 
     /** The smoothed heights of the last seconds, the oldest first. */
     private val window = ArrayDeque<Height>()
 
-    /** True from the first metre up or down until [update] has told about it. */
-    public val isClimbing: Boolean get() = reference?.let { abs(smoothed - it) >= SAME_FLOOR } == true
+    /** True from the first metre up or down until the height is steady again. */
+    public val isClimbing: Boolean get() = !isSteady && reference?.let { abs(smoothed - it) >= SAME_FLOOR } == true
 
     /**
      * Takes a pressure in hectopascal at [now] in milliseconds. Returns the metres climbed, negative on the way down,
@@ -33,6 +34,7 @@ public class FloorDetector {
             smoothed = height
             lastAt = now
             steadySince = now
+            isSteady = true
             window.clear()
             return null
         }
@@ -40,7 +42,7 @@ public class FloorDetector {
         lastAt = now
         smoothed += (height - smoothed) * (seconds / (seconds + SMOOTHING_SECONDS))
         // Sensors tremble by some decimetres, so only a whole window tells whether somebody still goes up or down.
-        val isSteady = isSteady(now)
+        isSteady = checkSteady(now)
         if (!isSteady) steadySince = now
         val climbed = smoothed - before
         if (abs(climbed) < SAME_FLOOR) {
@@ -57,7 +59,7 @@ public class FloorDetector {
         return climbed
     }
 
-    private fun isSteady(now: Long): Boolean {
+    private fun checkSteady(now: Long): Boolean {
         if (window.isEmpty() || now - window.last().at >= SAMPLE_MILLIS) window += Height(now, smoothed)
         while (window.size > 1 && window[1].at <= now - WINDOW_MILLIS) window.removeFirst()
         val oldest = window.first()

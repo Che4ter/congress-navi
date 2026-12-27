@@ -14,18 +14,32 @@ public interface MotionSensors {
 
 /** One value of a sensor. */
 public sealed interface Measurement {
-    /** One step. */
-    public data object Step : Measurement
+    /** When it was measured. Some sensors report steps up to two seconds later. */
+    public val at: Long
 
-    /** Where the phone points against an unknown but steady reference, in degrees clockwise. Nothing magnetic disturbs it. */
-    public data class Turn(val degrees: Double) : Measurement
+    /** One step. */
+    public data class Step(override val at: Long) : Measurement
+
+    /** How the phone is turned against an unknown but steady reference. Nothing magnetic disturbs it. */
+    public data class Turn(override val at: Long, val attitude: Attitude) : Measurement
 
     /**
-     * Where the phone points against true north, in degrees clockwise, with the strength of the magnetic field and what
-     * it should be at the venue in microtesla. Steel and power cables show in the strength.
+     * Where the phone points against true north, in degrees clockwise. Steel and power cables show in the strength of
+     * the magnetic field, in microtesla, and in how steeply it goes into the ground.
      */
-    public data class Compass(val degrees: Double, val field: Double, val expectedField: Double) : Measurement
+    public data class Compass(
+        override val at: Long,
+        val degrees: Double,
+        val field: Double,
+        val expectedField: Double,
+        /** How many degrees the field is steeper or flatter than usual. */
+        val dipError: Double = 0.0,
+        /** How far off the phone itself expects to be, in degrees. Null if it does not tell. */
+        val error: Double? = null,
+        /** False if the phone says that its compass needs a calibration. */
+        val isCalibrated: Boolean = true,
+    ) : Measurement
 
     /** Air pressure in hectopascal. */
-    public data class Pressure(val hectopascal: Double) : Measurement
+    public data class Pressure(override val at: Long, val hectopascal: Double) : Measurement
 }

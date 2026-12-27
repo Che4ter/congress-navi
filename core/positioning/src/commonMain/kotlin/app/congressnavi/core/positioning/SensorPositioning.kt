@@ -1,6 +1,7 @@
 package app.congressnavi.core.positioning
 
 import app.congressnavi.core.model.FloorDetector
+import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.PositionFilter
@@ -21,6 +22,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private val headings = HeadingTracker()
     private val floors = FloorDetector()
     private var grid: WalkGrid? = null
+    private var links: List<FloorLink> = emptyList()
     private var filter: PositionFilter? = null
     private var stoppedAt: Long? = null
     private var running = false
@@ -30,6 +32,11 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     /** When the first step on the current stairs was. */
     private var climbingSince: Long? = null
+
+    /** Directions of the steps since the air pressure started to change. If it was only a ramp or a door, they count after all. */
+    private val held = mutableListOf<Double?>()
+    private var positionSetAt = 0L
+    private var lastStep: Long? = null
 
     private class ChosenFloor(val before: Level, val level: Level, val at: Long, val whileClimbing: Boolean)
 
@@ -42,19 +49,25 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         positionState.value = position
         filter?.reset(position)
         if (filter == null) filter = grid?.let { PositionFilter(it, position, random) }
+        held.clear()
+        positionSetAt = sensors.now()
         stoppedAt = if (running) null else sensors.now()
     }
 
-    override fun start(grid: WalkGrid) {
+    override fun start(grid: WalkGrid, links: List<FloorLink>) {
         if (running) {
             sensors.stop()
             forgetHeading()
         }
         running = true
         this.grid = grid
+        this.links = links.filter { it.from.level != it.to.level }
+        held.clear()
         val known = positionState.value
         if (known != null) {
-            val vague = known.afterPause(((stoppedAt?.let { sensors.now() - it }) ?: 0).milliseconds)
+            val stopped = stoppedAt
+            val wasWalking = stopped != null && lastStep?.let { stopped - it < WALKING_MILLIS } == true
+            val vague = known.afterPause((stopped?.let { sensors.now() - it } ?: 0).milliseconds, wasWalking)
             filter = PositionFilter(grid, vague, random)
             positionState.value = vague
         }
@@ -77,15 +90,17 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     }
 
     private fun onMeasurement(measurement: Measurement) {
-        val now = sensors.now()
         when (measurement) {
             is Measurement.Turn -> {
-                headings.onTurn(measurement.degrees)
-                show(headings.heading(now))
+                headings.onTurn(measurement)
+                show(headings.heading(measurement.at))
             }
-            is Measurement.Compass -> headings.onCompass(measurement, now)
-            Measurement.Step -> onStep(now)
-            is Measurement.Pressure -> floors.update(measurement.hectopascal, now)?.let { onClimb(it, now) }
+            is Measurement.Compass -> {
+                headings.onCompass(measurement)
+                if (headings.isCompassOnly) show(headings.heading(measurement.at))
+            }
+            is Measurement.Step -> onStep(measurement.at)
+            is Measurement.Pressure -> floors.update(measurement.hectopascal, measurement.at)?.let { onClimb(it, measurement.at) }
         }
     }
 
@@ -98,6 +113,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     private fun onStep(now: Long) {
         val filter = filter ?: return
+        // A late step from before the visitor said where they are.
+        if (now < positionSetAt) return
+        lastStep = now
         if (!floors.isClimbing) climbingSince = null
         val isOnStairs = floors.isClimbing && now - (climbingSince ?: now.also { climbingSince = it }) < RIDE_MILLIS
         val heading = headings.heading(now)
@@ -105,12 +123,22 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             // Somebody who already said to be upstairs, but is still on the way, does not get further by these steps.
             isOnStairs && chosen?.let { now - it.at < RIDE_MILLIS } == true -> return
             // Stairs are not on the grid of a floor, so there these steps would only lead into a wall.
-            isOnStairs -> filter.blur(STEP_METRES / 2)
-            heading != null -> filter.step(heading, STEP_METRES)
-            // Walking somewhere unknown makes the circle grow around the same spot.
-            else -> filter.blur(STEP_METRES)
+            isOnStairs -> {
+                held += heading
+                filter.blur(STEP_METRES / 2)
+            }
+            else -> {
+                held.forEach { filter.walk(it) }
+                held.clear()
+                filter.walk(heading)
+            }
         }
         positionState.value = filter.estimate
+    }
+
+    private fun PositionFilter.walk(heading: Double?) = when {
+        heading == null -> blur(STEP_METRES) // Walking somewhere unknown makes the circle grow around the same spot.
+        else -> step(heading, STEP_METRES, doubt = if (headings.isGuess) GUESSED_ERROR else 0.0)
     }
 
     private fun PositionFilter.blur(metres: Double) {
@@ -141,7 +169,17 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             else -> Level.ofAltitude(before.point.level.altitude + metres)
         }
         if (level == before.point.level) return
-        filter.reset(Position(before.point.copy(level = level), before.accuracy + CLIMB_ERROR))
+        held.clear()
+        val from = before.point.copy(level = choice?.before ?: before.point.level)
+        val end = if (choice == null) links.endOfClimb(from, level, before.accuracy + STAIRS_NEARBY) else null
+        filter.reset(
+            when {
+                end != null -> Position(end, before.accuracy + CLIMB_ERROR)
+                choice != null -> Position(before.point.copy(level = level), before.accuracy + CLIMB_ERROR)
+                // Nobody knows any stairs here. Either the plan lacks them or a heavy door changed the pressure, so ask.
+                else -> Position(before.point.copy(level = level), maxOf(before.accuracy + CLIMB_ERROR, UNSURE_FLOOR))
+            },
+        )
         positionState.value = filter.estimate
     }
 
@@ -157,5 +195,13 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         /** After this time the visitor surely walks again, whatever the air pressure says. */
         const val RIDE_MILLIS = 30_000L
         const val TREMBLING = 1.0
+
+        /** In degrees, for steps with the phone in a pocket. */
+        const val GUESSED_ERROR = 20.0
+        const val STAIRS_NEARBY = 25.0
+
+        /** So vague that the app asks before it leads anybody from there. */
+        const val UNSURE_FLOOR = 30.0
+        const val WALKING_MILLIS = 4_000L
     }
 }
