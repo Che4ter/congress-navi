@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Checks that an APK has the certificate from gradle.properties and the version of the tag.
+# Checks that an APK has the certificate from gradle.properties and the version of the app.
 set -euo pipefail
 
 apk=$1
-version="${2#v}"
+version=$("$(dirname "$0")/version.sh")
 properties="$(dirname "$0")/../gradle.properties"
 tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
 
