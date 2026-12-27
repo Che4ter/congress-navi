@@ -146,6 +146,11 @@ public class LoggedPositioning(private val positioning: Positioning, private val
         positioning.setPosition(position)
     }
 
+    override fun restore(known: KnownPosition) {
+        log.write("restore", *known.position.values(), "age" to known.age.inWholeMilliseconds)
+        positioning.restore(known)
+    }
+
     override fun correct(fix: Position, isAsked: Boolean): Boolean {
         val before = positioning.position.value
         return positioning.correct(fix, isAsked).also { isTaken ->

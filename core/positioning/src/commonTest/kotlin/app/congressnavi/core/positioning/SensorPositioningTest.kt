@@ -199,6 +199,27 @@ class SensorPositioningTest {
         assertTrue(here.planDistanceTo(elsewhere.point) < 10, "$here")
     }
 
+    /** Somebody tried out another floor long ago, and that made the app deaf on the next escalator. */
+    @Test
+    fun correct_floorChosenLongAgo_stillMovesToOtherStairs() {
+        positioning.start(grid, links)
+        positioning.setPosition(start.copy(point = start.point.copy(level = Level.First)))
+        positioning.setPosition(start)
+        height(120) { 0.0 }
+        height(6) { it * 0.35 }
+        val elsewhere = Position(MapPoint(start.point.x + 60, start.point.y, Level.First), 10.0)
+        assertEquals(listOf(false, false, true), List(3) { positioning.correct(elsewhere, isAsked = false) })
+    }
+
+    @Test
+    fun restore_oldPosition_keepsAgeAndSource() {
+        sensors.time = 3_600_000
+        positioning.restore(KnownPosition(start, 10.minutes, bySteps = false, byWifi = true))
+        assertEquals(KnownPosition(start, 10.minutes, bySteps = false, byWifi = true), positioning.lastKnown(followsSteps = false))
+        sensors.time += 6 * 60_000
+        assertNull(positioning.lastKnown(followsSteps = false))
+    }
+
     /** Somebody asked for the first position on the escalator, and then the rest of the ride led them to the second floor. */
     @Test
     fun correct_firstPositionDuringTheRide_staysOnThatFloor() {

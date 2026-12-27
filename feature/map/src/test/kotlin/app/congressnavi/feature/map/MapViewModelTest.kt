@@ -27,6 +27,7 @@ import app.congressnavi.core.testing.FakeWifi
 import app.congressnavi.core.testing.TestBuilding
 import app.congressnavi.core.testing.TestBuilding.point
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -925,6 +926,27 @@ class MapViewModelTest {
         runCurrent()
         assertEquals(stage, viewModel.destination.place)
         assertTrue(viewModel.destination.way is Way.Found)
+    }
+
+    /** Taktfahrplan reads the age, and an old position must not become a new one with the app. */
+    @Test
+    fun savedPosition_byHand_keepsItsAge() = runTest(main) {
+        positioning.countsSteps.value = false
+        val saved = SavedStateHandle()
+        standAt(point(105.0, 402.0))
+        val before = viewModel(saved = saved)
+        positioning.age = 9.minutes
+        before.onHidden()
+        positioning.forget()
+        positioning.age = Duration.ZERO
+        now += 1.minutes
+        viewModel(saved = saved)
+        assertEquals(10.minutes, positioning.lastKnown(followsSteps = false)?.age)
+
+        positioning.forget()
+        now += 6.minutes
+        viewModel(saved = saved)
+        assertNull(positioning.position.value)
     }
 
     @Test

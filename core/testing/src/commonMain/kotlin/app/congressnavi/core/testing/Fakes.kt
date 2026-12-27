@@ -279,6 +279,12 @@ public class FakePositioning : Positioning {
         this.position.value = position
     }
 
+    override fun restore(known: KnownPosition) {
+        age = known.age
+        byWifi = known.byWifi
+        position.value = known.position
+    }
+
     /** Whether a position from Wi-Fi contradicts the steps. */
     public var contradicts: Boolean = false
 

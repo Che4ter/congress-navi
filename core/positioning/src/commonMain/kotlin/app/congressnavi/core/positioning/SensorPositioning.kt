@@ -86,17 +86,26 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         return KnownPosition(position, age, bySteps = counts && lastStep.let { it != null && it > positionSetAt }, byWifi = isByWifi)
     }
 
-    override fun setPosition(position: Position) {
+    override fun setPosition(position: Position): Unit = startAt(position, sensors.now(), byWifi = false)
+
+    override fun restore(known: KnownPosition) {
+        val at = sensors.now() - known.age.inWholeMilliseconds
+        if (known.bySteps) lastStep = at + 1
+        startAt(known.position, at, known.byWifi)
+    }
+
+    /** Whoever hears about the new position may ask for [lastKnown] at once, so that has to be right before. */
+    private fun startAt(position: Position, at: Long, byWifi: Boolean) {
         rememberChosenFloor(position.point.level)
         contradiction = null
         isOutdated = false
-        isByWifi = false
+        isByWifi = byWifi
+        positionSetAt = at
         positionState.value = position
         filter?.reset(position)
         if (filter == null) filter = grid?.let { PositionFilter(it, position, random) }
         arrive(position)
         held.clear()
-        positionSetAt = sensors.now()
         stoppedAt = if (running) null else sensors.now()
     }
 
@@ -109,19 +118,22 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             contradiction = null
             isOutdated = false
             positionSetAt = sensors.now()
+            isByWifi = true
             positionState.value = filter.estimate
             arrive(fix)
         } else {
             if (filter != null && !isAsked && !isOutdated && !isBelievable(fix, filter.estimate.point)) return false
-            setPosition(fix)
+            startAt(fix, sensors.now(), byWifi = true)
         }
-        isByWifi = true
         return true
     }
 
+    /** A choice from before the last ride says nothing about this one. */
+    private fun recentChoice(now: Long = sensors.now()): ChosenFloor? = chosen?.takeIf { now - it.at < CHOICE_MILLIS }
+
     /** On an escalator Wi-Fi hears both floors, so only the one ahead counts, once the app knows it. */
     private fun isOnTheWayTo(level: Level, isAsked: Boolean): Boolean {
-        val ahead = chosen?.takeIf { it.start != null } ?: return isAsked
+        val ahead = recentChoice()?.takeIf { it.start != null } ?: return isAsked
         return level == ahead.level
     }
 
@@ -132,7 +144,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private fun isOnOtherStairs(fix: Position, filter: PositionFilter): Boolean {
         val here = filter.estimate
         val isAhead = if (floors.climbed > 0) fix.point.level > here.point.level else fix.point.level < here.point.level
-        if (chosen != null || !isAhead || fix.point.planDistanceTo(here.point) <= fix.accuracy + here.accuracy) return false
+        if (recentChoice() != null || !isAhead || fix.point.planDistanceTo(here.point) <= fix.accuracy + here.accuracy) return false
         if (!isBelievable(fix, here.point)) return false
         contradiction = null
         filter.reset(Position(fix.point.copy(level = here.point.level), fix.accuracy))
@@ -293,14 +305,14 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val before = positionState.value?.point?.level
         if (level == before || before == null && !floors.isClimbing) return
         val now = sensors.now()
-        val last = chosen?.takeIf { it.whileClimbing && now - it.at < CHOICE_MILLIS }
+        val last = recentChoice(now)?.takeIf { it.whileClimbing }
         chosen = ChosenFloor(if (last != null) last.before else before, level, now, floors.isClimbing, passed = floors.climbed)
     }
 
     /** Changes the floor halfway on the stairs, because at their end it is too late to see where to go. */
     private fun onStairs(metres: Double, now: Long) {
         val filter = filter ?: return
-        if (chosen?.let { now - it.at < CHOICE_MILLIS } == true) return
+        if (recentChoice(now) != null) return
         val before = filter.estimate
         val (level, climbs) = nextFloor(before, metres) ?: return
         if (abs(metres) < maxOf(abs(level.altitude - before.point.level.altitude) / 2, LEAST_CLIMB)) return
@@ -322,7 +334,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private fun onClimb(metres: Double, now: Long) {
         val filter = filter ?: return
         val before = filter.estimate
-        val choice = chosen?.takeIf { now - it.at < CHOICE_MILLIS }?.takeIf {
+        val choice = recentChoice(now)?.takeIf {
             it.whileClimbing || it.before != null && Level.ofAltitude(it.before.altitude + it.climbed + metres) == it.level
         }
         chosen = null

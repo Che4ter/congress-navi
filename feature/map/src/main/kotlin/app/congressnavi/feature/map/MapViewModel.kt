@@ -43,6 +43,7 @@ import app.congressnavi.core.model.parseMapLink
 import app.congressnavi.core.model.slug
 import app.congressnavi.core.model.spotOf
 import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
+import app.congressnavi.core.positioning.KnownPosition
 import app.congressnavi.core.positioning.Positioning
 import app.congressnavi.core.positioning.Venue
 import app.congressnavi.core.positioning.Wifi
@@ -50,6 +51,7 @@ import app.congressnavi.core.positioning.WifiScan
 import app.congressnavi.core.positioning.afterPause
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -224,7 +226,7 @@ class MapViewModel(
         hiddenAt = clock.now()
         // Somebody who was walking most likely went on.
         trustedPause = if (clock.now() - movedAt < WALKING) SHORT_PAUSE else LONG_PAUSE
-        positioning.position.value?.let(::save)
+        save()
         positioning.stop()
         lastReach = null
         if (session != null) saveSpeed()
@@ -681,7 +683,7 @@ class MapViewModel(
 
     private suspend fun onPosition(position: Position) {
         movedAt = clock.now()
-        save(position)
+        save()
         val now = content ?: return
         val nearby = now.recognisable(position.point.level).minByOrNull { it.point.planDistanceTo(position.point) }
         val movedFloor = now.position != null && now.position.point.level != position.point.level
@@ -699,9 +701,12 @@ class MapViewModel(
 
     private fun MapPoint.isNear(other: MapPoint) = level == other.level && planDistanceTo(other) < NEAR_METRES
 
-    private fun save(position: Position) {
-        saved[SAVED_POSITION] =
-            position.point.run { doubleArrayOf(x, y, level.id.toDouble(), position.accuracy, clock.now().toEpochMilliseconds().toDouble()) }
+    private fun save() {
+        saved[SAVED_POSITION] = positioning.lastKnown(followsSteps)?.run {
+            val source = if (bySteps) BY_STEPS else if (byWifi) BY_WIFI else BY_HAND
+            val times = listOf(clock.now().toEpochMilliseconds(), age.inWholeMilliseconds)
+            position.point.run { doubleArrayOf(x, y, level.id.toDouble(), position.accuracy) } + times.map(Long::toDouble) + source
+        }
     }
 
     /** Walking times for all lists. A few steps do not matter for them. */
@@ -985,15 +990,20 @@ class MapViewModel(
 
     /** After the system ended the process, the open place and the position come back, but no navigation. */
     private suspend fun restore() {
-        saved.get<DoubleArray>(SAVED_POSITION)?.let { (x, y, level, accuracy, at) ->
+        saved.get<DoubleArray>(SAVED_POSITION)?.takeIf { it.size == 7 && positioning.position.value == null }?.let { values ->
+            val (x, y, level, accuracy, at) = values
             val point = MapPoint(x, y, Level.ofId(level.toInt()) ?: return@let)
             val pause = clock.now() - Instant.fromEpochMilliseconds(at.toLong())
-            if (positioning.position.value != null || pause !in Duration.ZERO..FORGET_POSITION_AFTER) return@let
-            place(Position(point, accuracy + RESTORED_METRES).afterPause(pause))
+            val age = pause + values[5].toLong().milliseconds
+            if (pause < Duration.ZERO || age > FORGET_POSITION_AFTER) return@let
+            val position = Position(point, accuracy + RESTORED_METRES).afterPause(pause)
+            positioning.restore(KnownPosition(position, age, bySteps = values[6] == BY_STEPS, byWifi = values[6] == BY_WIFI))
         }
         positioning.position.value?.let {
             change { lookAt(it.point) }
             onPosition(it)
+            // It is not new only because the app is.
+            movedAt = clock.now() - (positioning.lastKnown(followsSteps)?.age ?: FORGET_POSITION_AFTER)
         }
         val link = saved.get<String>(SAVED_LINK)?.let(::parseMapLink) ?: return
         openLink(link, content?.resolve(link.target) ?: return)
@@ -1019,6 +1029,9 @@ class MapViewModel(
         const val SAVED_LINK = "link"
         const val SAVED_ID = "id"
         const val SAVED_POSITION = "position"
+        const val BY_HAND = 0.0
+        const val BY_STEPS = 1.0
+        const val BY_WIFI = 2.0
         const val MOST_RESULTS = 40
         const val MOST_QUERY = 60
         const val NEARBY = 8

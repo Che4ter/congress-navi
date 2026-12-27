@@ -53,6 +53,9 @@ public interface Positioning {
     /** Starts again at a known position. */
     public fun setPosition(position: Position)
 
+    /** Goes on with what [lastKnown] told before the process ended. It keeps its age, so nobody takes it for a new one. */
+    public fun restore(known: KnownPosition)
+
     /**
      * Takes in a position from Wi-Fi. If the visitor [isAsked] for it, it counts at once. Otherwise one that contradicts
      * the steps has to come more than once. Returns whether it counted.
