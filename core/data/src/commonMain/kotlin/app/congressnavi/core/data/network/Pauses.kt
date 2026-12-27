@@ -19,7 +19,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * Remembers for each endpoint how long to leave the server alone after 429 and 5xx, even after a restart of the app.
+ * Remembers for each endpoint how long to leave the server alone after a failure, even after a restart of the app.
  * Nothing is repeated by itself.
  */
 internal class Pauses(private val clock: Clock, private val store: DataStore<Preferences>, private val random: Random = Random.Default) {
@@ -31,13 +31,17 @@ internal class Pauses(private val clock: Clock, private val store: DataStore<Pre
     suspend fun isPaused(path: String): Boolean =
         lock.withLock { byPath()[path]?.let { it.until - clock.now() in Duration.ZERO..LONGEST_OF_ALL } == true }
 
-    /** Each failure in a row doubles the pause. [retryAfter] is the header of the server, if there is one. */
-    suspend fun onAnswer(path: String, code: Int, retryAfter: String?): Unit = lock.withLock {
+    suspend fun onSuccess(path: String): Unit = lock.withLock {
         val byPath = byPath()
-        if (code != TOO_MANY && code < SERVER_ERROR) {
-            if (byPath.remove(path) != null) save(byPath)
-            return@withLock
-        }
+        if (byPath.remove(path) != null) save(byPath)
+    }
+
+    /**
+     * After a refusal, an error or no answer in time. Each failure in a row doubles the pause. [retryAfter] is the
+     * header of the server, if there is one.
+     */
+    suspend fun onFailure(path: String, retryAfter: String? = null): Unit = lock.withLock {
+        val byPath = byPath()
         val failures = (byPath[path]?.failures ?: 0) + 1
         // Phones that failed together should not come back together.
         val own = minOf(FIRST * (1 shl minOf(failures - 1, 10)), LONGEST) * random.nextDouble(1.0, 1.5)
@@ -67,8 +71,6 @@ internal class Pauses(private val clock: Clock, private val store: DataStore<Pre
     private fun String?.toWait(): Duration = minOf(this?.trim()?.toLongOrNull()?.seconds ?: Duration.ZERO, LONGEST_OF_ALL)
 
     private companion object {
-        const val TOO_MANY = 429
-        const val SERVER_ERROR = 500
         val FIRST = 30.seconds
         val LONGEST = 15.minutes
 

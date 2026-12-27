@@ -7,7 +7,9 @@ import app.congressnavi.core.data.network.C3navClient
 import app.congressnavi.core.data.network.Pauses
 import app.congressnavi.core.model.MapPack
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -42,7 +44,8 @@ internal class RealDataContainer(
     private val loader = MapPackLoader()
     private val store = PreferenceDataStoreFactory.createWithPath(ReplaceFileCorruptionHandler { emptyPreferences() }, scope = scope) { directory / "settings.preferences_pb" }
     private val client = C3navClient(
-        http = OkHttpClient.Builder().callTimeout(CALL_TIMEOUT).build(),
+        // Takes its time, and the first screen needs no network. Only the timeout of the whole call counts.
+        http = scope.async(Dispatchers.IO, CoroutineStart.LAZY) { OkHttpClient.Builder().callTimeout(CALL_TIMEOUT).readTimeout(0.seconds).build() },
         baseUrl = baseUrl,
         userAgent = "CongressNavi/$appVersion",
         pauses = Pauses(clock, store),
@@ -57,6 +60,7 @@ internal class RealDataContainer(
         packVersion = { loader.pack.version },
         levels = { loader.levels },
         clock = clock,
+        scope = scope,
         io = Dispatchers.IO,
     )
     override val reachability: ReachabilityRepository = C3navReachabilityRepository(

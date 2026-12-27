@@ -6,8 +6,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
@@ -26,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -37,7 +40,15 @@ class RepositoriesTest {
     private var locations = "[]"
     private var route = MockResponse(body = """{"result":{}}""")
     private var unchanged = 0
-    private var validKey = "session:a"
+    private var isBlocked = false
+
+    /** A Wi-Fi that shows its own page first. */
+    private var isPortal = false
+
+    /** c3nav gives the lists the version of the whole map, which is often ahead of the one in «updates». */
+    private var listVersion = "l1"
+    private var english: MockResponse? = null
+    private var control = MockResponse(body = """{"result":{}}""")
     private var now = Instant.parse("2026-12-27T10:00:00Z")
     private lateinit var directory: Path
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -53,20 +64,23 @@ class RepositoriesTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.url.encodedPath.removePrefix("/api/v2/")
                 synchronized(requests) { requests += path to request.body?.utf8().orEmpty() }
-                if (path == "auth/session/") return MockResponse(body = """{"key":"$validKey"}""")
-                if (request.headers["X-API-Key"] != validKey) return MockResponse(code = 401)
+                if (isPortal) return MockResponse(body = "<html>")
+                if (isBlocked || request.headers["X-API-Key"] != "anonymous") return MockResponse(code = 403)
                 return when (path) {
                     "updates/fetch/" -> MockResponse(body = """{"last_map_update":"$version","user_data":{}}""")
                     "map/locations/" -> {
-                        val tag = "\"${locations.hashCode()}-${request.headers["Accept-Language"]}\""
-                        if (request.headers["If-None-Match"] == tag) {
+                        val tag = "\"json:${request.headers["Accept-Language"]}:$listVersion\""
+                        val special = english.takeIf { request.headers["Accept-Language"] == "en" }
+                        if (special != null) {
+                            special
+                        } else if (request.headers["If-None-Match"] == tag) {
                             unchanged++
                             MockResponse(code = 304)
                         } else {
                             MockResponse.Builder().body(locations).setHeader("ETag", tag).build()
                         }
                     }
-                    "routing/route/" -> route
+                    "routing/route/" -> if ("\"destination\":867," in requests.last().second) control else route
                     else -> MockResponse(code = 404)
                 }
             }
@@ -96,17 +110,56 @@ class RepositoriesTest {
     }
 
     @Test
-    fun refresh_sameVersion_asksOnlyOnce() = runBlocking {
+    fun refresh_everyQuarterOfAnHour_onlyAsksForTheVersion() = runBlocking {
+        locations = manyPlaces()
         val places = container().places
-        assertEquals(RefreshResult.Unchanged, places.refresh())
+        assertEquals(RefreshResult.Updated, places.refresh())
         assertEquals(now, places.data.value.confirmedAt)
+        val confirmedAt = now
         now += 14.minutes
         places.refresh()
         assertEquals(1, asked("updates/fetch/"))
         now += 2.minutes
-        places.refresh()
+        version = "new"
+        assertEquals(RefreshResult.Unchanged, places.refresh())
         assertEquals(2, asked("updates/fetch/"))
-        assertEquals(0, asked("map/locations/"))
+        assertEquals(2, asked("map/locations/"))
+        assertEquals("new" to confirmedAt, places.data.value.let { it.version to it.confirmedAt })
+    }
+
+    @Test
+    fun refresh_placesChangedWithoutNewVersion_areLoadedAfterSixHours() = runBlocking {
+        locations = manyPlaces()
+        val places = container().places
+        places.refresh()
+        locations = manyPlaces(x = 310)
+        listVersion = "l2"
+        now += 7.hours
+        assertEquals(RefreshResult.Updated, places.refresh())
+        assertEquals(310.0, places.data.value.places.first().point.x)
+    }
+
+    @Test
+    fun refresh_sameList_isNotLoadedAgain() = runBlocking {
+        locations = manyPlaces()
+        container().places.refresh()
+        now += 7.hours
+        val places = restarted().places
+        assertEquals(RefreshResult.Unchanged, places.refresh())
+        assertEquals(2, unchanged)
+        assertEquals(now, places.data.value.confirmedAt)
+    }
+
+    @Test
+    fun refresh_byHandRightAfterTheStart_loadsTheLists() = runBlocking {
+        locations = manyPlaces()
+        val places = container().places
+        places.refresh()
+        now += 2.minutes
+        listVersion = "l2"
+        locations = manyPlaces(x = 310)
+        assertEquals(RefreshResult.Updated, places.refresh(force = true))
+        assertEquals(310.0, places.data.value.places.first().point.x)
     }
 
     @Test
@@ -122,16 +175,70 @@ class RepositoriesTest {
     }
 
     @Test
-    fun refresh_newVersionWithSamePlaces_downloadsNothing() = runBlocking {
-        version = "new"
+    fun refresh_secondListFails_firstOneIsKept() = runBlocking {
         locations = manyPlaces()
+        english = MockResponse(body = "<html>")
         container().places.refresh()
-        version = "newer"
-        now += 16.minutes
-        val places = restarted().places
-        assertEquals(RefreshResult.Updated, places.refresh())
-        assertEquals(2, unchanged)
-        assertEquals("newer" to 200, places.data.value.let { it.version to it.places.size })
+        assertEquals(2, asked("map/locations/"))
+        // The next start must not ask again at once.
+        val before = requests.size
+        restarted().places.refresh()
+        assertEquals(before, requests.size)
+        english = null
+        now += 7.hours
+        assertEquals(RefreshResult.Updated, restarted().places.refresh())
+        assertEquals(1, unchanged)
+    }
+
+    @Test
+    fun refresh_screenLeftInTheMiddle_goesOn() = runBlocking {
+        locations = manyPlaces()
+        english = MockResponse.Builder().body(manyPlaces()).headersDelay(500, TimeUnit.MILLISECONDS).build()
+        val places = container().places
+        val visit = launch(Dispatchers.IO) { places.refresh(force = true) }
+        withTimeout(5.seconds) { while (asked("map/locations/") < 2) delay(5) }
+        visit.cancelAndJoin()
+        withTimeout(5.seconds) { places.data.first { it.places.size == 200 } }
+        assertEquals(RefreshResult.Unchanged, places.refresh(force = true))
+    }
+
+    @Test
+    fun load_whileServerHangs_doesNotWait() = runBlocking {
+        english = MockResponse.Builder().headersDelay(3, TimeUnit.SECONDS).build()
+        locations = manyPlaces()
+        val places = container().places
+        val visit = launch(Dispatchers.IO) { places.refresh() }
+        withTimeout(5.seconds) { while (asked("map/locations/") < 2) delay(5) }
+        withTimeout(200) { places.load() }
+        assertTrue(places.data.value.places.size > 950)
+        visit.cancel()
+    }
+
+    @Test
+    fun refresh_blockedApp_leavesTheServerAlone() = runBlocking {
+        isBlocked = true
+        val places = container().places
+        repeat(20) {
+            assertEquals(RefreshResult.Failed, places.refresh(force = true))
+            now += 11.seconds
+        }
+        assertTrue(requests.size <= 4, "${requests.size}")
+    }
+
+    /** If the reference place is cut off, c3nav says no to everything. */
+    @Test
+    fun check_controlPlaceRefusedToo_isNoAnswer() = runBlocking {
+        val container = container()
+        container.places.load()
+        route = MockResponse(body = """{"error":"Unreachable location."}""")
+        control = route
+        assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
+        assertFalse(1720 in container.reachability.closed.first())
+        control = MockResponse(body = """{"result":{}}""")
+        assertEquals(Reachability.Closed, container.reachability.check(1720, stepFree = false))
+        val before = asked("routing/route/")
+        assertEquals(Reachability.Closed, container.reachability.check(1721, stepFree = false))
+        assertEquals(before + 1, asked("routing/route/"))
     }
 
     @Test
@@ -195,12 +302,13 @@ class RepositoriesTest {
 
     @Test
     fun refresh_byHandAfterFailure_staysFailedThenTriesAgainSoon() = runBlocking {
-        version = "new"
+        isPortal = true
         val places = container().places
         assertEquals(RefreshResult.Failed, places.refresh())
         val before = requests.size
         assertEquals(RefreshResult.Failed, places.refresh(force = true))
         assertEquals(before, requests.size)
+        isPortal = false
         locations = manyPlaces()
         now += 11.seconds
         assertEquals(RefreshResult.Updated, places.refresh(force = true))
@@ -208,6 +316,7 @@ class RepositoriesTest {
 
     @Test
     fun refresh_restartedAfterAMinute_doesNotAskAgain() = runBlocking {
+        locations = manyPlaces()
         container().places.refresh()
         val before = requests.size
         now += 1.minutes
@@ -224,7 +333,8 @@ class RepositoriesTest {
         assertEquals(RefreshResult.Failed, places.refresh())
         now += 16.minutes
         assertEquals(RefreshResult.Failed, places.refresh())
-        assertEquals(2, asked("map/locations/"))
+        assertEquals(2, asked("updates/fetch/"))
+        assertEquals(1, asked("map/locations/"))
     }
 
     @Test
@@ -235,7 +345,7 @@ class RepositoriesTest {
         assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
         withTimeout(5.seconds) { container.reachability.closed.first { 1720 in it } }
         assertEquals(Reachability.Closed, container.reachability.check(1720, stepFree = false))
-        assertEquals(1, asked("routing/route/"))
+        assertEquals(1, requests.count { "\"destination\":1720," in it.second })
     }
 
     @Test
@@ -250,8 +360,8 @@ class RepositoriesTest {
         assertFalse(133 in container.reachability.likelyClosed.first())
     }
 
-    private fun manyPlaces() =
-        List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,300,300]}""" }.toString()
+    private fun manyPlaces(x: Int = 300) =
+        List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,$x,300]}""" }.toString()
 
     /** A second container on the same files, as after a restart. */
     private suspend fun restarted(): DataContainer {
@@ -308,16 +418,6 @@ class RepositoriesTest {
         val body = requests.last().second
         assertTrue(body.startsWith("""{"origin":1674,"destination":1720,"""), body)
         assertTrue(""""1":"avoid","2":"avoid","3":"allow"""" in body, body)
-    }
-
-    @Test
-    fun client_expiredKey_renewsOnce() = runBlocking {
-        val places = container().places
-        places.refresh()
-        validKey = "session:b"
-        now += 2.minutes
-        assertEquals(RefreshResult.Unchanged, places.refresh(force = true))
-        assertEquals(2, asked("auth/session/"))
     }
 
     @Test
