@@ -30,5 +30,8 @@
     <string name="settings_on_wheels_hint">Тогда приложение не считает шаги. По пути нажимай «%1$s».</string>
     <string name="settings_simple_font">Простой шрифт</string>
     <string name="settings_turns_along">Поворачивать карту со мной по пути</string>
+    <string name="settings_venue_explain">При открытии приложение может проверить, на конгрессе ли ты. Если нет, оно забудет твоё местоположение. Достаточно приблизительной геопозиции.</string>
+    <string name="settings_venue_allowed">При открытии приложение проверяет по приблизительной геопозиции, на конгрессе ли ты. Если нет, оно забывает твоё местоположение.</string>
+    <string name="settings_venue_allow">Разрешить геопозицию</string>
     <string name="settings_position_shared">Приложение Taktfahrplan может прочитать твоё последнее местоположение и скорость ходьбы. Другие приложения не могут.</string>
 </resources>

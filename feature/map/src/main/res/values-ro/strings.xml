@@ -64,6 +64,8 @@
     <string name="position_title">Ce este lângă tine?</string>
     <string name="position_explain">Caută un assembly, o sală sau un WC pe care îl vezi sau îl cunoști. Poziția ta rămâne pe telefon.</string>
     <string name="position_other">Altceva</string>
+    <string name="position_away">Nu ești la congres.</string>
+    <string name="message_away">Nu ești la congres. Poziția ta a fost ștearsă.</string>
     <string name="position_forget">Nu sunt la fața locului</string>
     <string name="position_share">Distribuie poziția</string>
     <string name="navigation_arrival">la %1$s</string>

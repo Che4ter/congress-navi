@@ -37,6 +37,7 @@ import app.congressnavi.core.model.parseMapLink
 import app.congressnavi.core.model.slug
 import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
 import app.congressnavi.core.positioning.Positioning
+import app.congressnavi.core.positioning.Venue
 import app.congressnavi.core.positioning.afterPause
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -63,6 +64,7 @@ import kotlinx.coroutines.withContext
 class MapViewModel(
     private val data: DataContainer,
     private val positioning: Positioning,
+    private val venue: Venue,
     private val clock: Clock,
     private val saved: SavedStateHandle,
     private val compute: CoroutineDispatcher = Dispatchers.Default,
@@ -97,6 +99,11 @@ class MapViewModel(
 
     /** What the walking times on the screen belong to. */
     private var timedFor: TimesFor? = null
+
+    private var venueCheck: Job? = null
+
+    /** The visitor chose a position although the app knows that they are somewhere else. */
+    private var insists = false
 
     /** Where the way on the card starts. */
     private var wayFrom: MapPoint? = null
@@ -170,6 +177,7 @@ class MapViewModel(
         hiddenAt = null
         refreshArrival()
         positioning.start(stepGrid, pack.links)
+        checkVenue()
         viewModelScope.launch { data.places.refresh() }
         viewModelScope.launch { positioning.position.value?.let { guide(it) } }
     }
@@ -375,10 +383,21 @@ class MapViewModel(
 
     /** The visitor is not at the congress, or no longer. */
     fun forgetPosition() {
-        val back = (content?.sheet as? Sheet.PickPosition)?.back
+        insists = false
         losePosition()
-        if (back != null) return show(back.copy(resumes = false))
-        change { copy(sheet = Sheet.Home, focus = focusOn(overviewOf(places)), level = Level.Ground) }
+        change { if (sheet == Sheet.Home) copy(focus = focusOn(overviewOf(places)), level = Level.Ground) else this }
+    }
+
+    /** Whoever tried the app at home does not stand in the hall. But a place chosen after all stays, to plan ways. */
+    private fun checkVenue() {
+        if (session != null || venueCheck?.isActive == true) return
+        venueCheck = viewModelScope.launch {
+            val isAway = venue.isAway()
+            change { copy(isAway = isAway) }
+            if (!isAway || insists || session != null || content?.position == null) return@launch
+            losePosition()
+            change { copy(event = event(Event.Kind.Away)) }
+        }
     }
 
     private fun losePosition() {
@@ -386,6 +405,11 @@ class MapViewModel(
         saved[SAVED_POSITION] = null
         lastReach = null
         change { copy(position = null, nearby = null) }
+        when (val sheet = content?.sheet) {
+            is Sheet.PickPosition -> if (sheet.back != null) show(sheet.back.copy(resumes = false)) else change { copy(sheet = Sheet.Home) }
+            is Sheet.Destination -> if (sheet.from == null) show(sheet)
+            else -> Unit
+        }
         refreshTimes()
     }
 
@@ -397,6 +421,7 @@ class MapViewModel(
     fun standAt(place: Place) = standAt(place, (content?.sheet as? Sheet.PickPosition)?.back)
 
     private fun standAt(place: Place, back: Sheet.Destination?, category: PlaceCategory? = null) {
+        insists = content?.isAway == true || venueCheck?.isActive == true
         place(Position(router.nearestStart(place.point) ?: place.point, if (place.kind == PlaceKind.Stage) IN_HALL_METRES else NEXT_TO_METRES))
         change { copy(search = null, level = place.point.level, event = event(Event.Kind.PositionSet)) }
         when {

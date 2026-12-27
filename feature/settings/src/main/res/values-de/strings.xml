@@ -30,5 +30,8 @@
     <string name="settings_on_wheels_hint">Die App zählt dann keine Schritte. Unterwegs tippst du auf «%1$s».</string>
     <string name="settings_simple_font">Einfache Schrift</string>
     <string name="settings_turns_along">Karte unterwegs mit mir drehen</string>
+    <string name="settings_venue_explain">Die App kann beim Öffnen prüfen, ob du am Kongress bist. Wenn nicht, vergisst sie deine Position. Der ungefähre Standort reicht dafür.</string>
+    <string name="settings_venue_allowed">Die App prüft beim Öffnen mit dem ungefähren Standort, ob du am Kongress bist. Wenn nicht, vergisst sie deine Position.</string>
+    <string name="settings_venue_allow">Standort erlauben</string>
     <string name="settings_position_shared">Die App Taktfahrplan darf deine letzte Position und dein Gehtempo lesen. Andere Apps können das nicht.</string>
 </resources>

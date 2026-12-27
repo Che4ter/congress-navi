@@ -11,6 +11,15 @@ import app.congressnavi.core.positioning.Attitude
 import app.congressnavi.core.positioning.Measurement
 import app.congressnavi.core.positioning.MotionSensors
 import app.congressnavi.core.positioning.SensorPositioning
+import app.congressnavi.core.testing.FakeVenue
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -23,14 +32,6 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.random.Random
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
 /** Somebody walks through the real building, and everything from the sensors to the screen works together. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -110,7 +111,7 @@ class WalkTest {
     private fun TestScope.walk(from: Place, target: Place, hasBarometer: Boolean, tapAt: Double?, seed: Int, isReal: Boolean = false): Walk {
         val phone = Phone(hasBarometer, isReal, seed)
         val positioning = SensorPositioning(phone, Random(seed))
-        val viewModel = MapViewModel(RealMap.container(), positioning, clock, SavedStateHandle(), main)
+        val viewModel = MapViewModel(RealMap.container(), positioning, FakeVenue(), clock, SavedStateHandle(), main)
         fun content() = viewModel.uiState.value as MapUiState.Content
         viewModel.onVisible()
         runCurrent()

@@ -30,5 +30,8 @@
     <string name="settings_on_wheels_hint">L’app allora non conta i passi. Lungo il percorso tocca “%1$s”.</string>
     <string name="settings_simple_font">Carattere semplice</string>
     <string name="settings_turns_along">Gira la mappa con me lungo il percorso</string>
+    <string name="settings_venue_explain">All’apertura l’app può controllare se sei al congresso. Se non ci sei, dimentica la tua posizione. Basta la posizione approssimativa.</string>
+    <string name="settings_venue_allowed">All’apertura l’app controlla con la posizione approssimativa se sei al congresso. Se non ci sei, dimentica la tua posizione.</string>
+    <string name="settings_venue_allow">Consenti posizione</string>
     <string name="settings_position_shared">L’app Taktfahrplan può leggere la tua ultima posizione e la tua velocità di cammino. Nessun’altra app può farlo.</string>
 </resources>

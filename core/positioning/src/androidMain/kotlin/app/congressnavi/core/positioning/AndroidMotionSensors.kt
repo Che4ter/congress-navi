@@ -19,7 +19,7 @@ import kotlin.math.sqrt
 public class AndroidMotionSensors(private val context: Context) : MotionSensors {
     private val manager = context.getSystemService(SensorManager::class.java)
     private val displays = context.getSystemService(DisplayManager::class.java)
-    private val field = GeomagneticField(VENUE_LATITUDE, VENUE_LONGITUDE, VENUE_ALTITUDE, System.currentTimeMillis())
+    private val field = GeomagneticField(VENUE_LATITUDE.toFloat(), VENUE_LONGITUDE.toFloat(), VENUE_ALTITUDE, System.currentTimeMillis())
     private var listener: SensorEventListener? = null
 
     override fun now(): Long = SystemClock.elapsedRealtime()
@@ -93,8 +93,6 @@ public class AndroidMotionSensors(private val context: Context) : MotionSensors 
 
     private companion object {
         /** The congress center in Hamburg. */
-        const val VENUE_LATITUDE = 53.562f
-        const val VENUE_LONGITUDE = 9.986f
         const val VENUE_ALTITUDE = 15f
         const val NANOTESLA_PER_MICROTESLA = 1000.0
         const val NANOS_PER_MILLI = 1_000_000L

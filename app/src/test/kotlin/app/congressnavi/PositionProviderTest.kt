@@ -11,15 +11,16 @@ import app.congressnavi.core.model.Position
 import app.congressnavi.core.testing.FakeDataContainer
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
+import app.congressnavi.core.testing.FakeVenue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class PositionProviderTest {
@@ -33,7 +34,7 @@ class PositionProviderTest {
         val clock = object : Clock {
             override fun now() = now
         }
-        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, "test", clock)
+        app.container = AppContainer(FakeDataContainer(settings = settings), positioning, FakeVenue(), "test", clock)
         positioning.position.value = Position(MapPoint(250.5, 300.25, Level.Mezzanine), 6.0)
     }
 

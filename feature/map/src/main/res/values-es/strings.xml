@@ -64,6 +64,8 @@
     <string name="position_title">¿Qué hay a tu lado?</string>
     <string name="position_explain">Busca una assembly, una sala o un WC que veas o conozcas. Tu posición se queda en tu teléfono.</string>
     <string name="position_other">Otra cosa</string>
+    <string name="position_away">No estás en el congreso.</string>
+    <string name="message_away">No estás en el congreso. Tu posición se ha borrado.</string>
     <string name="position_forget">No estoy en el congreso</string>
     <string name="position_share">Compartir mi posición</string>
     <string name="navigation_arrival">a las %1$s</string>

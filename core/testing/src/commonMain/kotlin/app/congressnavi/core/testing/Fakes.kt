@@ -25,6 +25,7 @@ import app.congressnavi.core.model.Zone
 import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
 import app.congressnavi.core.positioning.KnownPosition
 import app.congressnavi.core.positioning.Positioning
+import app.congressnavi.core.positioning.Venue
 import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -161,6 +162,17 @@ public class FakeDataContainer(
     private val pack: MapPack = TestBuilding.pack,
 ) : DataContainer {
     override suspend fun map(): MapPack = pack
+}
+
+/** A venue that knows only what the test tells it. */
+public class FakeVenue(public var away: Boolean = false) : Venue {
+    /** How long Android takes to find the phone. */
+    public var delayMillis: Long = 0
+
+    override suspend fun isAway(): Boolean {
+        delay(delayMillis)
+        return away
+    }
 }
 
 /** A visitor who goes where the test wants. */

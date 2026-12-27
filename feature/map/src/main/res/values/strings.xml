@@ -64,6 +64,8 @@
     <string name="position_title">What is next to you?</string>
     <string name="position_explain">Search for an assembly, a hall or a WC that you see or know. Your position stays on your phone.</string>
     <string name="position_other">Something else</string>
+    <string name="position_away">You are not at the congress.</string>
+    <string name="message_away">You are not at the congress. Your position is deleted.</string>
     <string name="position_forget">I’m not at the congress</string>
     <string name="position_share">Share position</string>
     <string name="navigation_arrival">at %1$s</string>

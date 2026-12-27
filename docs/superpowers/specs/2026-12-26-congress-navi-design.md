@@ -26,7 +26,8 @@ Spec review: 2026-12-26, unabhängiger Builder Check mit 5 Fragen und 14 Mängel
 | Account | keiner. Der Key ist die Konstante `anonymous`, die c3nav allen Gästen gibt. Eine Session braucht es nicht, sie würde nur etwas auf dem Server ablegen. |
 | Speicher | Kein Room. Die Orte sind eine Liste mit 1000 Einträgen, die ohnehin ganz im Speicher liegt, damit Suche und Karte sofort reagieren. Favoriten und Verlauf sind kurze ID-Listen. |
 | Reihenfolge | 1. Karte, Suche, Zielkarte, Weg, Links, Prüfung der Erreichbarkeit (APK 0.1). 2. Navigation mit Drehen, Schritten, Rerouting, Ankunft und Etagenwechsel von Hand oder per Luftdruck (APK 0.2). 3. Review, Accessibility und Sprachen (APK 0.3). 4. WLAN und RTT, erst nach einem positiven `locate`-Test vor Ort. |
-| Verteilung | nur privat per Sideload, fester Keystore ausserhalb des Repos. Öffentlich erst nach Rücksprache mit dem c3nav-Team. |
+| Verteilung | nur privat per Sideload. Ein Tag `v<Version>` baut, signiert und prüft die APK in GitHub Actions und legt einen Entwurf an, siehe [building.md](../../building.md). Öffentlich erst nach Rücksprache mit dem c3nav-Team. |
+| Lizenz | GPL-3.0-or-later für den Code, ohne die Kartendaten von c3nav |
 
 ## Was besser wird als in c3nav
 
@@ -141,6 +142,7 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 |---|---|
 | Korrektur von Hand | «Stimmt nicht» zeigt die nächsten Orte. Ein Tipp setzt die Position. Funktioniert ohne Netz und ohne WLAN-Ortung. «Ich bin nicht vor Ort» löscht sie. |
 | Vergessen | War die App länger als 15 Minuten nicht offen, gilt die Position nicht mehr. Unterwegs fragt sie stattdessen nach. |
+| Nicht vor Ort | Wer es in den Einstellungen erlaubt, dessen Handy prüft beim Öffnen mit dem ungefähren Standort, ob es am Kongress ist. Ist es auch mit der angegebenen Ungenauigkeit weiter als 600 m von der Mitte des Plans weg, vergisst die App die Position und sagt es. Wer danach trotzdem einen Ort wählt, etwa um zuhause zu planen, behält ihn. Unterwegs prüft sie nicht. Zum Führen taugt dieser Standort nicht. |
 | Schritte und Richtung | Schrittdetektor, bis 2 s verzögert. Der Filter kennt die Route nicht, siehe «Falsch gelaufen». |
 | Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat. Ein Etagenwechsel zählt erst, wenn die Höhe 2 s ruhig bleibt, weil die Sensoren um einige Dezimeter zittern. Solange sie sich ändert, bewegt sich der Standort nicht waagrecht. |
 | WLAN-Scan (nicht gebaut) | absoluter Fix über `POST /positioning/locate/`. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. |
@@ -282,7 +284,8 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 | `INTERNET` | 0.1 | nie, normale Berechtigung | |
 | `ACTIVITY_RECOGNITION` | 0.2 | beim ersten «Los» | «Weiter» von Hand |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | mit WLAN | nie, normale Berechtigungen | |
-| `ACCESS_COARSE_LOCATION` mit `ACCESS_FINE_LOCATION` | mit WLAN | beim Einschalten der WLAN-Ortung | Standort von Hand |
+| `ACCESS_COARSE_LOCATION` | 0.5 | beim Tippen auf «Standort erlauben» in den Einstellungen | keine Prüfung, ob du vor Ort bist |
+| `ACCESS_FINE_LOCATION` | mit WLAN | beim Einschalten der WLAN-Ortung | Standort von Hand |
 | `NEARBY_WIFI_DEVICES` | mit WLAN | zusammen mit dem Standort, nur für RTT | keine Distanzmessung |
 
 - Vibriert wird über das haptische Feedback der View, das braucht keine Berechtigung.

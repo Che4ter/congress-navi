@@ -30,5 +30,8 @@
     <string name="settings_on_wheels_hint">Тоді застосунок не рахує кроків. Дорогою натискай «%1$s».</string>
     <string name="settings_simple_font">Простий шрифт</string>
     <string name="settings_turns_along">Повертати карту зі мною дорогою</string>
+    <string name="settings_venue_explain">Під час відкриття застосунок може перевірити, чи ти на конгресі. Якщо ні, він забуде твоє місцеположення. Достатньо приблизної геопозиції.</string>
+    <string name="settings_venue_allowed">Під час відкриття застосунок перевіряє за приблизною геопозицією, чи ти на конгресі. Якщо ні, він забуває твоє місцеположення.</string>
+    <string name="settings_venue_allow">Дозволити геопозицію</string>
     <string name="settings_position_shared">Застосунок Taktfahrplan може прочитати твоє останнє місцеположення та швидкість ходьби. Інші застосунки не можуть.</string>
 </resources>

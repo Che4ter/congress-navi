@@ -14,6 +14,7 @@ import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
+import app.congressnavi.core.testing.FakeVenue
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziATFAccessibilityCheckOptions
 import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker
@@ -259,7 +260,7 @@ class MapScreenshotTest {
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
     private fun capture(simpleFont: Boolean = false, before: (MapViewModel) -> Unit) {
-        val viewModel = MapViewModel(RealMap.container(settings), positioning, clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
+        val viewModel = MapViewModel(RealMap.container(settings), positioning, FakeVenue(), clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             CongressTheme(simpleFont) { MapScreen(viewModel, onSettings = {}, drawing = Dispatchers.Unconfined) }
         }

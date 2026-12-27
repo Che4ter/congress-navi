@@ -65,6 +65,8 @@
     <string name="position_title">Was ist neben dir?</string>
     <string name="position_explain">Such eine Assembly, einen Saal oder ein WC, das du gerade siehst oder kennst. Der Standort bleibt auf deinem Handy.</string>
     <string name="position_other">Etwas anderes</string>
+    <string name="position_away">Du bist nicht am Kongress.</string>
+    <string name="message_away">Du bist nicht am Kongress. Deine Position ist gelöscht.</string>
     <string name="position_forget">Ich bin nicht vor Ort</string>
     <string name="position_share">Standort teilen</string>
     <string name="navigation_arrival">an %1$s</string>
