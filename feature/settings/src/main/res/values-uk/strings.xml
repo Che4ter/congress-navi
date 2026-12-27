@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_buttons">Кнопки на головному екрані</string>
+    <string name="settings_buttons_explain">Вибери кнопку, а потім те, що вона має показувати.</string>
+    <string name="settings_ways">Шляхи й карта</string>
+    <string name="settings_step_free">Завжди без сходів</string>
+    <string name="settings_zoom_buttons">Кнопки масштабу</string>
+    <string name="settings_speed">Твоя швидкість %1$.1f км/год. Застосунок дізнається її, поки ти йдеш.</string>
+    <string name="settings_speed_reset">Скинути швидкість</string>
+    <string name="settings_forget_recent">Забути нещодавні місця</string>
+    <string name="settings_position">Місцеположення</string>
+    <string name="settings_position_explain">Один раз укажи, де ти. Потім застосунок рахує кроки й читає компас. Не закривай його дорогою, інакше він не зможе рахувати. Якщо місце неправильне, натисни вгорі «%1$s».</string>
+    <string name="settings_steps_denied">Застосунку не можна рахувати твої кроки. Тому дорогою натискай «%1$s».</string>
+    <string name="settings_steps_allow">Дозволити кроки</string>
+    <string name="settings_links">Посилання c3nav</string>
+    <string name="settings_links_explain">Посилання на 40c3.c3nav.de можуть відкриватися одразу тут. Додай цю адресу до підтримуваних вебадрес у налаштуваннях Android. Її може мати лише один застосунок.</string>
+    <string name="settings_links_open">Налаштувати в Android</string>
+    <string name="settings_data">Дані карти</string>
+    <string name="settings_data_running">Запитуємо c3nav …</string>
+    <string name="settings_data_failed">c3nav недоступний. Карта однаково працює.</string>
+    <string name="settings_data_confirmed">Остання звірка з c3nav: %1$s</string>
+    <string name="settings_data_unknown">Ще не звірено з c3nav.</string>
+    <string name="settings_data_refresh">Звірити зараз</string>
+    <string name="settings_about">Про застосунок</string>
+    <string name="settings_about_text">Congress Navi %1$s — неофіційний застосунок. Він не належить ні CCC, ні c3nav. Карту й місця взято з c3nav.</string>
+    <string name="settings_privacy">Місцеположення залишається в телефоні. c3nav дізнається лише, яку ціль ти вибираєш кнопкою «%1$s», але не де ти.</string>
+    <string name="settings_licences">Кольори та персонажі взято з посібника зі стилю 40C3 (CC0). Шрифти: Jersey 10 і Handjet (SIL Open Font License), Hack (MIT License). Значки: Material Symbols (Apache License 2.0).</string>
+    <string name="settings_easier">Простіше користуватися</string>
+    <string name="settings_on_wheels">Я на колесах або майже не роблю кроків</string>
+    <string name="settings_on_wheels_hint">Тоді застосунок не рахує кроків. Дорогою натискай «%1$s».</string>
+    <string name="settings_simple_font">Простий шрифт</string>
+    <string name="settings_turns_along">Повертати карту зі мною дорогою</string>
+</resources>

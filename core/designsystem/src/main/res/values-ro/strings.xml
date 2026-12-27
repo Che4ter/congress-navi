@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_wc">WC</string>
+    <string name="category_food">Mâncare</string>
+    <string name="category_bar">Bar</string>
+    <string name="category_halls">Săli</string>
+    <string name="category_sessions">Sesiuni</string>
+    <string name="category_accessible_wc">WC accesibil</string>
+    <string name="category_first_aid">Prim ajutor</string>
+    <string name="category_help">Info</string>
+    <string name="category_elevator">Lift</string>
+    <string name="category_smoking">Fumat</string>
+    <string name="category_shop">Magazine</string>
+    <string name="common_back">Înapoi</string>
+    <string name="common_settings">Setări</string>
+    <string name="common_go">Pornește</string>
+    <string name="common_next">Mai departe</string>
+    <string name="common_wrong_position">Greșit?</string>
+    <string name="common_show_names">Arată numele assembly-urilor</string>
+</resources>

@@ -49,4 +49,12 @@ private fun String.searchWords(): List<String> =
 
 private val SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
 
-private val FOLDED = mapOf('ä' to 'a', 'ö' to 'o', 'ü' to 'u', 'é' to 'e', 'è' to 'e', 'à' to 'a')
+/** Letters that many people type without their marks, or not at all because their keyboard has none. */
+private val FOLDED = buildMap {
+    for ((plain, marked) in listOf(
+        'a' to "äàáâãåăąæ", 'c' to "çćč", 'e' to "éèêëęě", 'i' to "íìîï", 'l' to "ł", 'n' to "ñńň",
+        'o' to "öóòôõőø", 's' to "śšșş", 't' to "țţť", 'u' to "üúùûűů", 'y' to "ýÿ", 'z' to "źżž",
+    )) {
+        marked.forEach { put(it, plain) }
+    }
+}

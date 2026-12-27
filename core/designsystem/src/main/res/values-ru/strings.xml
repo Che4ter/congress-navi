@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_wc">Туалет</string>
+    <string name="category_food">Еда</string>
+    <string name="category_bar">Бар</string>
+    <string name="category_halls">Залы</string>
+    <string name="category_sessions">Сессии</string>
+    <string name="category_accessible_wc">Доступный туалет</string>
+    <string name="category_first_aid">Первая помощь</string>
+    <string name="category_help">Инфо</string>
+    <string name="category_elevator">Лифт</string>
+    <string name="category_smoking">Курить</string>
+    <string name="category_shop">Магазины</string>
+    <string name="common_back">Назад</string>
+    <string name="common_settings">Настройки</string>
+    <string name="common_go">Поехали</string>
+    <string name="common_next">Дальше</string>
+    <string name="common_wrong_position">Неверно?</string>
+    <string name="common_show_names">Показать названия ассамблей</string>
+</resources>

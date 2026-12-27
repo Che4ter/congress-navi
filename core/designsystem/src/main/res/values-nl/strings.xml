@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_wc">Wc</string>
+    <string name="category_food">Eten</string>
+    <string name="category_bar">Bar</string>
+    <string name="category_halls">Zalen</string>
+    <string name="category_sessions">Sessies</string>
+    <string name="category_accessible_wc">Rolstoel-wc</string>
+    <string name="category_first_aid">EHBO</string>
+    <string name="category_help">Info</string>
+    <string name="category_elevator">Lift</string>
+    <string name="category_smoking">Roken</string>
+    <string name="category_shop">Winkels</string>
+    <string name="common_back">Terug</string>
+    <string name="common_settings">Instellingen</string>
+    <string name="common_go">Start</string>
+    <string name="common_next">Verder</string>
+    <string name="common_wrong_position">Klopt niet?</string>
+    <string name="common_show_names">Namen van assembly’s tonen</string>
+</resources>
