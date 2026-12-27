@@ -99,17 +99,19 @@ internal fun PlanOverlay(
         )
         for (label in shown.labels.asReversed()) with(labels) { draw(label) }
         for ((kind, box) in changeBoxes) drawIconBox(changes.getValue(kind), box.topLeft, box.width, colors.me, colors.onMe)
-        if (me != null && here != null) {
-            val up = state.camera.up
-            val facing = heading()
-            drawBarbara(
-                center = here,
-                radius = 18.dp.toPx(),
-                ring = colors.me,
-                facing = facing?.let { (it - up).toFloat() },
-                looking = (me.bearing ?: facing)?.let { (it - up).toFloat() },
-            )
-        }
+    }
+    // Apart from the rest, because the direction changes many times per second and nothing else has to follow.
+    Canvas(modifier) {
+        val me = overlay.me?.takeIf { it.point.level == overlay.level } ?: return@Canvas
+        val up = state.camera.up
+        val facing = heading()
+        drawBarbara(
+            center = state.project(me.point),
+            radius = 18.dp.toPx(),
+            ring = colors.me,
+            facing = facing?.let { (it - up).toFloat() },
+            looking = (me.bearing ?: facing)?.let { (it - up).toFloat() },
+        )
     }
 }
 

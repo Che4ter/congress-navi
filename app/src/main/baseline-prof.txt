@@ -1,0 +1,2 @@
+HSPLapp/congressnavi/**->**(**)**
+Lapp/congressnavi/**;

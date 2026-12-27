@@ -6,7 +6,7 @@ public class PlaceIndex(places: List<Place>) {
         val name = place.name.de.searchWords() + place.name.en.searchWords()
         val area = place.area.de.searchWords() + place.area.en.searchWords()
         val meaning = area + place.searchTerms.searchWords()
-        val codes = place.slug.searchWords() + place.gridSquare.orEmpty().searchWords()
+        val rest = meaning + place.slug.searchWords() + place.gridSquare.orEmpty().searchWords()
 
         fun rank(words: List<String>): Int? {
             // «B2» is the hall first, and only then everything in it.
@@ -17,7 +17,7 @@ public class PlaceIndex(places: List<Place>) {
                     word in name -> 1
                     word in meaning -> 2
                     name.any { it.startsWith(word) } -> 3
-                    (meaning + codes).any { it.startsWith(word) } -> 4
+                    rest.any { it.startsWith(word) } -> 4
                     name.any { word in it } -> 5
                     else -> return null
                 }
