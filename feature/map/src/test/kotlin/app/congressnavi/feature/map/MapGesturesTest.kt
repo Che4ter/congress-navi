@@ -74,6 +74,15 @@ class MapGesturesTest {
     }
 
     @Test
+    fun link_withStart_showsTheWayFromThere() {
+        positioning.position.value = null
+        viewModel.close()
+        viewModel.openLink("https://40c3.c3nav.de/r/c:0:290:250/uptime-bar/")
+        composeRule.waitForIdle()
+        assertTrue((content.sheet as Sheet.Destination).way is Way.Found)
+    }
+
+    @Test
     fun card_forScreenReaders_hasSeparateParts() {
         assertEquals(1, composeRule.onAllNodes(hasText("Burger")).fetchSemanticsNodes().size)
         assertTrue(composeRule.onAllNodes(hasText("Burger") and hasText("Ankunft", substring = true)).fetchSemanticsNodes().isEmpty())
