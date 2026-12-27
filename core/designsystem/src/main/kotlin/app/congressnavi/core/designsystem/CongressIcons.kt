@@ -26,7 +26,6 @@ public object CongressIcons {
     @DrawableRes public val LocalBar: Int = R.drawable.ic_local_bar
     @DrawableRes public val Medical: Int = R.drawable.ic_medical
     @DrawableRes public val Mic: Int = R.drawable.ic_mic
-    @DrawableRes public val MyLocation: Int = R.drawable.ic_my_location
     @DrawableRes public val Navigation: Int = R.drawable.ic_navigation
     @DrawableRes public val Place: Int = R.drawable.ic_place
     @DrawableRes public val Remove: Int = R.drawable.ic_remove

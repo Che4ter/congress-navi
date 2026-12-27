@@ -165,6 +165,8 @@ class MapViewModel(
         isVisible = true
         if (content == null) return
         if (session != null && hiddenAt?.let { clock.now() - it > trustedPause } == true) mustConfirm = true
+        // Who knows where somebody went in that time. On the way the app asks instead.
+        if (session == null && hiddenAt?.let { clock.now() - it > FORGET_POSITION_AFTER } == true) losePosition()
         hiddenAt = null
         refreshArrival()
         positioning.start(stepGrid, pack.links)
@@ -369,6 +371,22 @@ class MapViewModel(
         }
         val near = now.recognisable(position.point.level).sortedBy { it.point.planDistanceTo(position.point) }.take(NEARBY)
         change { copy(sheet = Sheet.PickPosition(near, back)).lookAt(position.point) }
+    }
+
+    /** The visitor is not at the congress, or no longer. */
+    fun forgetPosition() {
+        val back = (content?.sheet as? Sheet.PickPosition)?.back
+        losePosition()
+        if (back != null) return show(back.copy(resumes = false))
+        change { copy(sheet = Sheet.Home, focus = focusOn(overviewOf(places)), level = Level.Ground) }
+    }
+
+    private fun losePosition() {
+        positioning.forget()
+        saved[SAVED_POSITION] = null
+        lastReach = null
+        change { copy(position = null, nearby = null) }
+        refreshTimes()
     }
 
     fun searchPosition() = change {

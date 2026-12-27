@@ -30,6 +30,10 @@ venv/bin/python tools/map/build_pack.py ARBEITSORDNER
 
 Die Tests gehen danach alle Orte ab und vergleichen Wege mit 39 Antworten von c3nav.
 
+## Obere Stockwerke
+
+c3nav zeigt in den oberen Stockwerken durch jede Lücke die unteren, nur dunkler. Das Script behält dort deshalb nur helle Räume. Der Rest des Gebäudes gilt als geschlossen, und sein Umriss kommt aus `floor-214.webp`.
+
 ## Was von Hand im Script steht
 
 `DOORS` öffnet Durchgänge, die auf den Bildern wie Wände aussehen. Sie stammen aus Routen von c3nav.

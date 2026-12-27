@@ -89,6 +89,18 @@ class SensorPositioningTest {
     }
 
     @Test
+    fun forget_whileWalking_knowsNothingUntilTheNextPosition() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        positioning.forget()
+        assertNull(positioning.position.value)
+        report(Measurement.Step(sensors.time))
+        assertNull(positioning.position.value)
+        positioning.setPosition(start)
+        assertEquals(start, positioning.position.value)
+    }
+
+    @Test
     fun lastKnown_unknownPosition_isNull() = assertNull(positioning.lastKnown(followsSteps = true))
 
     @Test

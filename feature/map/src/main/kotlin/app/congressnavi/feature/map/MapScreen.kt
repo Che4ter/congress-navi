@@ -531,6 +531,7 @@ private fun SheetArea(
                     onPick = viewModel::standAt,
                     onSearch = viewModel::searchPosition,
                     onShare = { content.position?.let { context.share(it.point.webLink()) } },
+                    onForget = viewModel::forgetPosition,
                     onClose = viewModel::close,
                 )
                 is Sheet.Navigation -> NavigationSheet(sheet.on, viewModel::close)

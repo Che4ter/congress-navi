@@ -146,7 +146,7 @@ internal fun DestinationSheet(
             }
             when (way) {
                 Way.Searching -> Spacer(Modifier.height(TouchSize * 2))
-                Way.NeedsStart -> MainButton(stringResource(R.string.position_ask), onSetPosition, icon = CongressIcons.MyLocation)
+                Way.NeedsStart -> MainButton(stringResource(R.string.position_ask), onSetPosition, icon = CongressIcons.Search)
                 is Way.None -> Notice(stringResource(if (way.withoutStairs) R.string.place_no_way_without_stairs else R.string.place_no_way))
                 is Way.Found -> {
                     WayLine(way.summary)
@@ -246,6 +246,7 @@ internal fun PickPositionSheet(
     onPick: (Place) -> Unit,
     onSearch: () -> Unit,
     onShare: () -> Unit,
+    onForget: () -> Unit,
     onClose: () -> Unit,
 ) {
     Column {
@@ -258,6 +259,7 @@ internal fun PickPositionSheet(
                 FramedButton(stringResource(R.string.position_other), onSearch, icon = CongressIcons.Search)
             }
             FramedButton(stringResource(R.string.position_share), onShare, Modifier.fillMaxWidth(), CongressIcons.Share)
+            FramedButton(stringResource(R.string.position_forget), onForget, Modifier.fillMaxWidth(), CongressIcons.Close)
         }
     }
 }

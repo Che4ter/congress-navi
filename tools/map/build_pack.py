@@ -23,6 +23,11 @@ CELL, WIDTH, HEIGHT = 0.5, 1334, 628
 # Shapes are stored in steps of 5 cm.
 UNITS = 20
 
+GROUND, FIRST = 2, 214
+
+# The biggest table and the smallest courtyard, in square metres.
+TABLE, COURTYARD = 20, 200
+
 # floor: picture, pixels per metre
 FLOORS = {2: ("floor-2.webp", 8), 213: ("floor-213.png", 4), 214: ("floor-214.webp", 8), 215: ("floor-215.png", 4), 216: ("floor-216.png", 4)}
 
@@ -67,16 +72,45 @@ def rings(mask, scale, tolerance, smallest):
     return result
 
 
-def load(work, file):
-    return cv2.imread(f"{work}/{file}")[:, :, ::-1].astype(np.int16)
+def load(work, floor):
+    """The picture of a floor and its pixels per metre."""
+    file, scale = FLOORS[floor]
+    im = cv2.imread(f"{work}/{file}")[:, :, ::-1].astype(np.int16)
+    return (im if floor == GROUND else without_floors_below(work, im, scale)), scale
+
+
+def fill_holes(mask, smallest):
+    """Fills what is smaller than [smallest] pixels."""
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(1 - mask)
+    mask[(stats[:, cv2.CC_STAT_AREA] < smallest)[labels]] = 1
+
+
+def without_floors_below(work, im, scale):
+    """c3nav shows the floors below through every gap, only darker. Their tables and floors would look like walls up here."""
+    outside = np.abs(im - rgb("#dcdcdc")).max(2) < 8
+    rooms = cv2.morphologyEx(((im.max(2) > 212) & ~outside).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    rooms = cv2.morphologyEx(rooms, cv2.MORPH_CLOSE, np.ones((scale + 1, scale + 1), np.uint8))
+    # Tables and pillars leave small holes, a view down to the hall leaves a big one.
+    fill_holes(rooms, TABLE * scale * scale)
+    rooms = cv2.dilate(rooms, np.ones((scale + 1, scale + 1), np.uint8)) > 0
+    first, _ = FLOORS[FIRST]
+    building = np.abs(cv2.imread(f"{work}/{first}").astype(np.int16) - 0xDC).max(2) >= 6
+    building = cv2.resize(building.astype(np.uint8), (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST)
+    building = cv2.morphologyEx(building, cv2.MORPH_OPEN, np.ones((scale, scale), np.uint8))
+    fill_holes(building, COURTYARD * scale * scale)
+    facade = building > cv2.erode(building, np.ones((3, 3), np.uint8), iterations=scale // 4)
+    # What is left of the building is closed. That is how c3nav shows it where there is nothing below.
+    result = np.where(building[:, :, None] > 0, rgb("#aaaaaa"), rgb("#dcdcdc"))
+    result[facade] = rgb("#606060")
+    return np.where(rooms[:, :, None], im, result)
 
 
 def trace(args):
     work, floor = args
-    file, scale = FLOORS[floor]
-    im = load(work, file)
+    im, scale = load(work, floor)
     if scale == 4:
-        im = cv2.resize(im, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC).astype(np.int16)
+        # Cubic would make bright seams along the walls, and they look like assemblies.
+        im = cv2.resize(im, None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR).astype(np.int16)
         scale = 8
     best = np.full(im.shape[:2], 1e9, np.float32)
     kind = np.zeros(im.shape[:2], np.uint8)
@@ -106,8 +140,7 @@ def trace(args):
 
 
 def walkable(work, floor):
-    file, scale = FLOORS[floor]
-    im = load(work, file)
+    im, scale = load(work, floor)
     size = int(scale * CELL)
     grey, colour = im.mean(2), im.max(2) - im.min(2)
 

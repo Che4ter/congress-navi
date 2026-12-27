@@ -183,6 +183,10 @@ public class FakePositioning : Positioning {
         this.position.value = position
     }
 
+    override fun forget() {
+        position.value = null
+    }
+
     override fun start(grid: WalkGrid, links: List<FloorLink>) {
         running = true
     }
