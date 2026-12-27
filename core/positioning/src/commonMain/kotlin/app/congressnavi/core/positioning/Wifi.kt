@@ -1,6 +1,7 @@
 package app.congressnavi.core.positioning
 
 import app.congressnavi.core.model.AccessPoint
+import kotlin.time.Duration
 
 /** Hears the access points of the congress. Private networks around never get out of here. */
 public interface Wifi {
@@ -12,12 +13,27 @@ public interface Wifi {
      * without saying so.
      */
     public suspend fun scan(suggested: Set<String> = emptySet()): WifiScan
+
+    /** What Android heard by itself a moment ago, without waiting for anything. Null if there is nothing of the congress. */
+    public fun recent(): WifiScan.Heard?
+
+    /**
+     * Measures the distance to the access points that answered in the last scan. Android does not limit that while the
+     * app is open. Returns only those that answer again, and nothing if they are too few to say where the visitor is.
+     */
+    public suspend fun measure(): List<AccessPoint>
 }
+
+/** c3nav needs the distance to this many access points. */
+internal const val FEWEST_MEASURED = 3
 
 /** What came out of a [Wifi.scan]. */
 public sealed interface WifiScan {
-    /** Only access points of the congress. Empty if there are none around. */
-    public data class Heard(val accessPoints: List<AccessPoint>) : WifiScan
+    /**
+     * Only access points of the congress. Empty if there are none around. The oldest was heard [age] ago, and [ranging]
+     * is how long it took to measure the distances.
+     */
+    public data class Heard(val accessPoints: List<AccessPoint>, val age: Duration = Duration.ZERO, val ranging: Duration = Duration.ZERO) : WifiScan
 
     /** The app may not know the precise location. Android then hides all access points. */
     public data object NotAllowed : WifiScan

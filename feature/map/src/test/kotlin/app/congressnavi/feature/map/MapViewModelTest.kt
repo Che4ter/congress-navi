@@ -241,6 +241,63 @@ class MapViewModelTest {
         assertNull(viewModel.content.search)
     }
 
+    private val heardBefore = listOf(AccessPoint("aa:bb:cc:00:00:09", "40C3", -70, 2400))
+
+    /** The visitor should not have to wait for the scan to see roughly where they are. */
+    @Test
+    fun locate_androidHeardSomethingBefore_showsThatAtOnce() = runTest(main) {
+        val data = wifiData()
+        val viewModel = viewModel(data)
+        wifi.before = WifiScan.Heard(heardBefore, age = 10.seconds)
+        wifi.delayMillis = 3_000
+        viewModel.locate()
+        runCurrent()
+        assertEquals(28.0, checkNotNull(viewModel.content.position).accuracy, 1.0)
+        assertTrue(viewModel.content.isLocating)
+        assertNull(viewModel.content.event)
+        advanceTimeBy(3_100)
+        assertTrue(checkNotNull(viewModel.content.position).accuracy < 20)
+        assertEquals(listOf(heardBefore, accessPoints), data.location.sent)
+    }
+
+    @Test
+    fun locate_positionIsKnown_needsNoGuess() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val data = wifiData()
+        val viewModel = viewModel(data)
+        wifi.before = WifiScan.Heard(heardBefore)
+        viewModel.locate()
+        runCurrent()
+        assertEquals(listOf(accessPoints), data.location.sent)
+    }
+
+    /** What Android still knows from a search that found nothing is no news. */
+    @Test
+    fun locate_againAfterAMiss_asksC3navOnce() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        val viewModel = viewModel(data)
+        viewModel.locate()
+        runCurrent()
+        wifi.before = WifiScan.Heard(heardBefore)
+        viewModel.locate()
+        runCurrent()
+        assertEquals(listOf(accessPoints, accessPoints), data.location.sent)
+    }
+
+    @Test
+    fun locate_stepsAgree_confirmsThePlace() = runTest(main) {
+        for ((heading, steps) in listOf(90.0 to 4.0, null to 4.0, 90.0 to 20.0)) {
+            standAt(point(118.0, 412.0))
+            positioning.position.value = Position(point(118.0, 412.0), steps)
+            positioning.heading.value = heading
+            val data = wifiData(Located.Here(Position(point(120.0, 412.0), 8.0)))
+            val viewModel = viewModel(data)
+            viewModel.locate()
+            runCurrent()
+            assertEquals("$heading $steps", if (heading != null && steps < 10) 1 else 0, data.fingerprints.confirmed.size)
+        }
+    }
+
     @Test
     fun locate_cardWithoutWay_showsTheWay() = runTest(main) {
         val viewModel = viewModel(wifiData())
@@ -485,6 +542,42 @@ class MapViewModelTest {
         assertTrue(viewModel.navigation.on.isLost)
         advanceTimeBy(2_100)
         assertFalse(viewModel.navigation.on.isLost)
+    }
+
+    /** Android allows few scans, but it always measures distances. */
+    @Test
+    fun wifi_betweenTwoScansOnTheWay_correctsByDistance() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        wifi.measured = accessPoints
+        val viewModel = navigateByWifi(data)
+        val scans = wifi.scans
+        data.location.answer = Located.Here(Position(point(107.0, 403.0), 5.0))
+        val before = viewModel.content.position
+        advanceTimeBy(10_100)
+        assertEquals(scans, wifi.scans)
+        assertTrue(viewModel.content.position != before)
+        advanceTimeBy(121_000)
+        assertTrue("${wifi.scans - scans}", wifi.scans - scans <= 4)
+    }
+
+    @Test
+    fun wifi_betweenTwoScans_ignoresAVagueAnswer() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        wifi.measured = accessPoints
+        val viewModel = navigateByWifi(data)
+        data.location.answer = Located.Here(inTheMiddle)
+        val before = viewModel.content.position
+        advanceTimeBy(10_100)
+        assertEquals(before, viewModel.content.position)
+    }
+
+    @Test
+    fun wifi_notOnTheWay_measuresNothingBetweenScans() = runTest(main) {
+        val data = wifiData(Located.Unknown)
+        wifi.measured = accessPoints
+        viewModel(data).onVisible()
+        advanceTimeBy(29_000)
+        assertEquals(1, data.location.sent.size)
     }
 
     /** Without Wi-Fi nobody would notice a wrong start. */

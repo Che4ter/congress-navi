@@ -307,7 +307,27 @@ class SensorPositioningTest {
         height(40) { (it * 0.35).coerceAtMost(7.0) }
         val position = assertNotNull(positioning.position.value)
         assertEquals(0.0, position.point.planDistanceTo(MapPoint(40.0, 50.0, Level.First)), 2.0)
-        assertTrue(position.accuracy < 15, "$position")
+        assertTrue(position.accuracy < 10, "$position")
+    }
+
+    /** The only stairs around tell better where the visitor is than the steps before. */
+    @Test
+    fun pressure_onlyStairsAround_makeThePositionPrecise() {
+        positioning.start(grid, links)
+        positioning.setPosition(start.copy(accuracy = 20.0))
+        height(15) { 0.0 }
+        height(40) { (it * 0.35).coerceAtMost(7.0) }
+        assertTrue(assertNotNull(positioning.position.value).accuracy < 10)
+    }
+
+    @Test
+    fun pressure_severalStairsAround_staysInDoubt() {
+        val other = FloorLink(LinkKind.Stairs, MapPoint(20.0, 60.0, Level.Ground), MapPoint(20.0, 78.0, Level.First), 20.0)
+        positioning.start(grid, links + other)
+        positioning.setPosition(start.copy(accuracy = 20.0))
+        height(15) { 0.0 }
+        height(40) { (it * 0.35).coerceAtMost(7.0) }
+        assertTrue(assertNotNull(positioning.position.value).accuracy > 24)
     }
 
     @Test
@@ -320,10 +340,10 @@ class SensorPositioningTest {
     }
 
     @Test
-    fun endOfClimb_twoFloorsInARow_followsBoth() {
-        assertEquals(MapPoint(45.0, 60.0, Level.Third), links.endOfClimb(start.point, Level.Third, 20.0))
-        assertNull(links.endOfClimb(start.point.copy(level = Level.First), Level.Ground, 20.0))
-        assertNull(links.endOfClimb(MapPoint(90.0, 90.0, Level.Ground), Level.First, 20.0))
+    fun climbs_twoFloorsInARow_followsBoth() {
+        assertEquals(MapPoint(45.0, 60.0, Level.Third), links.climbs(start.point, Level.Third, 20.0).single().end)
+        assertEquals(emptyList(), links.climbs(start.point.copy(level = Level.First), Level.Ground, 20.0))
+        assertEquals(emptyList(), links.climbs(MapPoint(90.0, 90.0, Level.Ground), Level.First, 20.0))
     }
 
     /** The steps on a ramp are held back until it is clear that it leads to no other floor. */

@@ -58,12 +58,18 @@ class SignalLogTest {
             override val isLimited = false
 
             override suspend fun scan(suggested: Set<String>) = scan
+
+            override fun recent() = scan
+
+            override suspend fun measure() = scan.accessPoints
         }
         for (isOn in listOf(true, false)) {
             val log = MemoryLog(isOn)
             assertEquals(scan, LoggedWifi(wifi, log).scan())
-            assertEquals(if (isOn) listOf("scan", "heard") else emptyList(), log.lines.map { it.first })
-            if (isOn) assertTrue("aa:bb:cc:00:00:01" in "${log.lines.last().second}")
+            assertEquals(scan, LoggedWifi(wifi, log).recent())
+            assertEquals(scan.accessPoints, LoggedWifi(wifi, log).measure())
+            assertEquals(if (isOn) listOf("scan", "heard", "recent", "range", "ranged") else emptyList(), log.lines.map { it.first })
+            assertEquals(if (isOn) 3 else 0, log.lines.count { "aa:bb:cc:00:00:01" in "${it.second}" })
         }
     }
 }

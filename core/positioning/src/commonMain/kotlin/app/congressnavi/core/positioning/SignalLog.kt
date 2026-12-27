@@ -1,5 +1,6 @@
 package app.congressnavi.core.positioning
 
+import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.WalkGrid
@@ -92,22 +93,36 @@ public class LoggedWifi(private val wifi: Wifi, private val log: SignalLog) : Wi
         log.write("scan", "limited" to isLimited, "suggested" to suggested.toList())
         return wifi.scan(suggested).also { scan ->
             when (scan) {
-                is WifiScan.Heard -> log.write("heard", "aps" to scan.accessPoints.map { point ->
-                    mapOf(
-                        "bssid" to point.bssid,
-                        "ssid" to point.ssid,
-                        "name" to point.name,
-                        "rssi" to point.rssi,
-                        "mhz" to point.frequency,
-                        "rtt" to point.offersRanging,
-                        "metres" to point.distance,
-                        "spread" to point.distanceSpread,
-                    )
-                })
+                is WifiScan.Heard -> write("heard", scan)
                 WifiScan.NotAllowed, WifiScan.TurnedOff, WifiScan.Busy -> log.write("missed", "why" to scan.toString())
             }
         }
     }
+
+    override fun recent(): WifiScan.Heard? = wifi.recent()?.also { write("recent", it) }
+
+    override suspend fun measure(): List<AccessPoint> {
+        log.write("range")
+        return wifi.measure().also { log.write("ranged", "aps" to it.map(::valuesOf)) }
+    }
+
+    private fun write(kind: String, heard: WifiScan.Heard) = log.write(
+        kind,
+        "age" to heard.age.inWholeMilliseconds,
+        "ranging" to heard.ranging.inWholeMilliseconds,
+        "aps" to heard.accessPoints.map(::valuesOf),
+    )
+
+    private fun valuesOf(point: AccessPoint) = mapOf(
+        "bssid" to point.bssid,
+        "ssid" to point.ssid,
+        "name" to point.name,
+        "rssi" to point.rssi,
+        "mhz" to point.frequency,
+        "rtt" to point.offersRanging,
+        "metres" to point.distance,
+        "spread" to point.distanceSpread,
+    )
 }
 
 /** Writes where [positioning] sees the visitor to the [log]. The [scope] runs on the main thread. */

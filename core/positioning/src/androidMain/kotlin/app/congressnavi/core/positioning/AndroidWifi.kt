@@ -22,13 +22,18 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** Scans with the Wi-Fi of the phone and measures the distance to access points if both sides can. Keeps nothing. */
+/** Scans with the Wi-Fi of the phone and measures the distance to access points if both sides can. Only remembers which ones could. */
 public class AndroidWifi(private val context: Context) : Wifi {
     private val wifi: WifiManager? = context.getSystemService(WifiManager::class.java)
     private val location = context.getSystemService(LocationManager::class.java)
     private val ranging: WifiRttManager? = context.getSystemService(WifiRttManager::class.java)
+
+    /** The access points that told their distance in the last scan. */
+    private var measurable: List<ScanResult> = emptyList()
 
     override val isLimited: Boolean get() = wifi?.isScanThrottleEnabled != false
 
@@ -37,12 +42,34 @@ public class AndroidWifi(private val context: Context) : Wifi {
         val wifi = wifi?.takeIf { it.canScan } ?: return WifiScan.TurnedOff
         if (!location.isLocationEnabled) return WifiScan.TurnedOff
         val isNew = wifi.listen()
-        val heard = wifi.recentResults()
+        val heard = wifi.resultsOf(RECENT)
         if (!isNew && heard.isEmpty()) return WifiScan.Busy
-        val ofCongress = heard.filter { it.network in CONGRESS_NETWORKS && it.level < 0 }
-        val measured = measure(ofCongress, suggested)
-        return WifiScan.Heard(ofCongress.map { it.toAccessPoint(measured[it.address]) })
+        val ofCongress = heard.filter { it.isOfCongress }
+        val startedAt = SystemClock.elapsedRealtime()
+        val loudest = ofCongress.filter { it.is80211mcResponder || it.address in suggested }.sortedByDescending { it.level }.take(MOST_MEASURED)
+        val measured = distancesTo(loudest)
+        measurable = loudest.filter { it.address in measured }
+        return WifiScan.Heard(
+            ofCongress.map { it.toAccessPoint(measured[it.address]) },
+            age = ofCongress.age(),
+            ranging = (SystemClock.elapsedRealtime() - startedAt).milliseconds,
+        )
     }
+
+    override fun recent(): WifiScan.Heard? {
+        if (!isAllowed(Manifest.permission.ACCESS_FINE_LOCATION) || !location.isLocationEnabled) return null
+        val heard = wifi?.resultsOf(A_MOMENT).orEmpty().filter { it.isOfCongress }.ifEmpty { return null }
+        return WifiScan.Heard(heard.map { it.toAccessPoint(null) }, age = heard.age())
+    }
+
+    override suspend fun measure(): List<AccessPoint> {
+        if (measurable.size < FEWEST_MEASURED || !isAllowed(Manifest.permission.ACCESS_FINE_LOCATION)) return emptyList()
+        val measured = distancesTo(measurable)
+        if (measured.size < FEWEST_MEASURED) return emptyList()
+        return measurable.mapNotNull { point -> measured[point.address]?.let { point.toAccessPoint(it).copy(rssi = it.rssi) } }
+    }
+
+    private fun List<ScanResult>.age(): Duration = maxOfOrNull { SystemClock.elapsedRealtime() - it.timestamp / 1000 }?.milliseconds ?: Duration.ZERO
 
     private fun isAllowed(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
@@ -68,25 +95,24 @@ public class AndroidWifi(private val context: Context) : Wifi {
         }
     }
 
-    @SuppressLint("MissingPermission") // Checked in scan.
-    private fun WifiManager.recentResults(): List<ScanResult> {
-        val oldest = SystemClock.elapsedRealtime() - RECENT_MILLIS
-        return scanResults.filter { it.timestamp / 1000 >= oldest }
+    @SuppressLint("MissingPermission") // Checked in scan and recent.
+    private fun WifiManager.resultsOf(time: Duration): List<ScanResult> {
+        val oldest = SystemClock.elapsedRealtime() - time.inWholeMilliseconds
+        return scanResults.orEmpty().filter { it.timestamp / 1000 >= oldest }
     }
 
     /** The distances by hardware address. Empty if the phone or the access points cannot measure any. */
-    private suspend fun measure(heard: List<ScanResult>, suggested: Set<String>): Map<String, RangingResult> {
+    private suspend fun distancesTo(some: List<ScanResult>): Map<String, RangingResult> {
         val manager = ranging?.takeIf { it.isAvailable } ?: return emptyMap()
         if (!isAllowed(Manifest.permission.NEARBY_WIFI_DEVICES)) return emptyMap()
-        val loudest = heard.filter { it.is80211mcResponder || it.address in suggested }.sortedByDescending { it.level }.take(MOST_MEASURED)
-        return loudest.chunked(RangingRequest.getMaxPeers()).flatMap { manager.measure(it) }
+        return some.chunked(RangingRequest.getMaxPeers()).flatMap { manager.measure(it) }
             // Anything else is an echo or a mistake.
             .filter { it.status == RangingResult.STATUS_SUCCESS && it.distanceMm in 1..FARTHEST_MM }
             .associateBy { it.macAddress.toString() }
     }
 
-    @SuppressLint("MissingPermission") // Checked in measure and scan.
-    private suspend fun WifiRttManager.measure(some: List<ScanResult>): List<RangingResult> = withTimeoutOrNull(PATIENCE) {
+    @SuppressLint("MissingPermission") // Checked in distancesTo, scan and measure.
+    private suspend fun WifiRttManager.measure(some: List<ScanResult>): List<RangingResult> = withTimeoutOrNull(RANGING_PATIENCE) {
         suspendCancellableCoroutine { continuation ->
             val request = RangingRequest.Builder().addResponders(some.map { it.toResponder() }).build()
             startRanging(
@@ -127,14 +153,21 @@ public class AndroidWifi(private val context: Context) : Wifi {
         distanceSpread = measured?.let { it.distanceStdDevMm / 1000.0 },
     )
 
+    private val ScanResult.isOfCongress: Boolean get() = network in CONGRESS_NETWORKS && level < 0
     private val ScanResult.address: String get() = BSSID.lowercase()
     private val ScanResult.network: String get() = wifiSsid?.bytes?.decodeToString().orEmpty()
 
     private companion object {
         val PATIENCE = 6.seconds
 
+        /** The visitor waits for it, and without distances there is still an answer. */
+        val RANGING_PATIENCE = 2.seconds
+
         /** Somebody who walks is 20 metres away after this time. */
-        const val RECENT_MILLIS = 15_000L
+        val RECENT = 15.seconds
+
+        /** Enough for a first guess. */
+        val A_MOMENT = 30.seconds
 
         /** The official app of c3nav measures this many too. */
         const val MOST_MEASURED = 10

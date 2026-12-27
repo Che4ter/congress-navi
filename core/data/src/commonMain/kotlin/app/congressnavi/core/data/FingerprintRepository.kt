@@ -34,6 +34,12 @@ public interface FingerprintRepository {
     /** The visitor gave the [position] while the phone heard the [accessPoints]. */
     public suspend fun learn(position: Position, accessPoints: List<AccessPoint>)
 
+    /**
+     * Wi-Fi and the steps agree on the [position] while the phone heard the [accessPoints]. Nothing learns from it so
+     * far. While the signal log is on, it tries out how well that would work.
+     */
+    public suspend fun confirm(position: Position, accessPoints: List<AccessPoint>) {}
+
     /** Null if nothing known sounds like this. */
     public suspend fun recognise(accessPoints: List<AccessPoint>): Position?
 

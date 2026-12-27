@@ -228,10 +228,10 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         if (level == before.point.level) return
         held.clear()
         val from = before.point.copy(level = choice?.before ?: before.point.level)
-        val end = if (choice == null) links.endOfClimb(from, level, before.accuracy + STAIRS_NEARBY) else null
+        val climbs = if (choice == null) links.climbs(from, level, before.accuracy + STAIRS_NEARBY) else emptyList()
         filter.reset(
             when {
-                end != null -> Position(end, before.accuracy + CLIMB_ERROR)
+                climbs.isNotEmpty() -> Position(climbs.first().end, minOf(before.accuracy + CLIMB_ERROR, climbs.doubt(before.accuracy) + WALKED_ON))
                 choice != null -> Position(before.point.copy(level = level), before.accuracy + CLIMB_ERROR)
                 // Nobody knows any stairs here. Either the plan lacks them or a heavy door changed the pressure, so ask.
                 else -> Position(before.point.copy(level = level), maxOf(before.accuracy + CLIMB_ERROR, UNSURE_FLOOR))
@@ -245,6 +245,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         const val STEP_METRES = 0.7
 
         const val CLIMB_ERROR = 6.0
+
+        /** Until the air pressure is steady the visitor already walks on from the stairs. With less the app gets lost now and then. */
+        const val WALKED_ON = 9.0
 
         /** Longer than any ride with an escalator or elevator in the building. */
         const val CHOICE_MILLIS = 60_000L

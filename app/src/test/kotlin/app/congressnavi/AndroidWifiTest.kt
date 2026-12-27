@@ -20,6 +20,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +50,7 @@ class AndroidWifiTest {
     fun scan_severalNetworks_keepsOnlyTheCongress() {
         hear(heard("40C3", "AA:BB:CC:00:00:01"), heard("Che4ter Hotspot", "aa:bb:cc:00:00:02"), heard("40C3-open", "aa:bb:cc:00:00:03"))
         val expected = listOf("aa:bb:cc:00:00:01" to "40C3", "aa:bb:cc:00:00:03" to "40C3-open").map { (bssid, ssid) -> AccessPoint(bssid, ssid, -61, 5500, name = "ap-7") }
-        assertEquals(WifiScan.Heard(expected), scan())
+        assertEquals(expected, (scan() as WifiScan.Heard).accessPoints)
     }
 
     @Test
@@ -70,6 +73,38 @@ class AndroidWifiTest {
         assertEquals(listOf(8.5 to 0.4, null to null), heard.map { it.distance to it.distanceSpread })
     }
 
+    @Test
+    fun recent_heardAMomentAgo_needsNoScan() {
+        hear(heard("40C3", "aa:bb:cc:00:00:01", age = 20_000), heard("40C3", "aa:bb:cc:00:00:02", age = 60_000), heard("Che4ter Hotspot", "aa:bb:cc:00:00:03"))
+        val recent = checkNotNull(AndroidWifi(application).recent())
+        assertEquals(listOf("aa:bb:cc:00:00:01"), recent.accessPoints.map { it.bssid })
+        assertTrue(recent.age in 20.seconds..21.seconds)
+    }
+
+    @Test
+    fun recent_notAllowedOrNothing_isNull() {
+        assertNull(AndroidWifi(application).recent())
+        hear(heard("40C3", "aa:bb:cc:00:00:01"))
+        shadowOf(application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        assertNull(AndroidWifi(application).recent())
+    }
+
+    @Test
+    fun measure_afterAScan_asksTheSameAccessPointsAgain() {
+        shadowOf(application).grantPermissions(Manifest.permission.NEARBY_WIFI_DEVICES)
+        val all = (1..4).map { "aa:bb:cc:00:00:0$it" }
+        hear(*all.map { heard("40C3", it) }.toTypedArray())
+        val rtt = shadowOf(application.getSystemService(WifiRttManager::class.java))
+        val wifi = AndroidWifi(application)
+        assertEquals(emptyList<AccessPoint>(), waitFor { wifi.measure() })
+        rtt.setRangeResults(all.map { measured(it, RangingResult.STATUS_SUCCESS, 8_500) })
+        scan(all.toSet(), wifi)
+        rtt.setRangeResults(all.take(3).map { measured(it, RangingResult.STATUS_SUCCESS, 4_000) })
+        assertEquals(all.take(3).map { it to 4.0 }, waitFor { wifi.measure() }.map { it.bssid to it.distance })
+        rtt.setRangeResults(all.take(2).map { measured(it, RangingResult.STATUS_SUCCESS, 4_000) })
+        assertEquals(emptyList<AccessPoint>(), waitFor { wifi.measure() })
+    }
+
     private fun measured(bssid: String, status: Int, millimetres: Int) = RangingResult.Builder()
         .setStatus(status)
         .setMacAddress(MacAddress.fromString(bssid))
@@ -89,7 +124,9 @@ class AndroidWifiTest {
     fun scan_refusedButHeardJustNow_takesThat() {
         hear(heard("40C3", "aa:bb:cc:00:00:01", age = 5_000))
         shadowOf(manager).setStartScanSucceeds(false)
-        assertEquals(WifiScan.Heard(listOf(AccessPoint("aa:bb:cc:00:00:01", "40C3", -61, 5500, name = "ap-7"))), scan())
+        val scan = scan() as WifiScan.Heard
+        assertEquals(listOf(AccessPoint("aa:bb:cc:00:00:01", "40C3", -61, 5500, name = "ap-7")), scan.accessPoints)
+        assertTrue(scan.age >= 5.seconds)
     }
 
     @Test
@@ -120,8 +157,10 @@ class AndroidWifiTest {
         ReflectionHelpers.setField(this, "informationElements", arrayOf(ScanResult.InformationElement(221, 0, vendor)))
     }
 
-    private fun scan(suggested: Set<String> = emptySet()): WifiScan = runBlocking {
-        val answer = async(start = CoroutineStart.UNDISPATCHED) { AndroidWifi(application).scan(suggested) }
+    private fun scan(suggested: Set<String> = emptySet(), wifi: AndroidWifi = AndroidWifi(application)): WifiScan = waitFor { wifi.scan(suggested) }
+
+    private fun <T> waitFor(ask: suspend () -> T): T = runBlocking {
+        val answer = async(start = CoroutineStart.UNDISPATCHED) { ask() }
         application.sendBroadcast(Intent(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION))
         while (answer.isActive) {
             shadowOf(application.mainLooper).idle()

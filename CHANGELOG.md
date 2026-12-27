@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The app shows roughly where you are at once if Android heard the Wi-Fi of the congress shortly before. The exact search follows.
+- On the way it measures the distance to access points between two scans, so the position is right more often.
+- After stairs, an escalator or an elevator the app knows better where you are.
+- Assemblies with their own program have the button for the schedule too.
+- What is new in an update opens with a tap. Before it was cut after two lines.
+- The signal log also tries out whether the app could learn places by itself.
+
 ## 0.10.0 (2026-12-27)
 
 - When you open the app after a while in another place, it takes the position from Wi-Fi at once. Before it kept the old one.

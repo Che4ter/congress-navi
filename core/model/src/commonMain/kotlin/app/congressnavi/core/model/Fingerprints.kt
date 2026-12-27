@@ -53,6 +53,18 @@ public fun List<Fingerprint>.learn(new: Fingerprint): List<Fingerprint> {
     return (kept + new).takeLast(MOST_FINGERPRINTS)
 }
 
+/**
+ * Whether the steps and Wi-Fi, which know nothing of each other, found the visitor at the same place so precisely that
+ * the app may learn from it without asking.
+ */
+public fun agree(bySteps: Position, byWifi: Position): Boolean =
+    maxOf(bySteps.accuracy, byWifi.accuracy) <= PRECISE_METRES &&
+        bySteps.point.level == byWifi.point.level &&
+        bySteps.point.planDistanceTo(byWifi.point) <= byWifi.accuracy
+
+/** c3nav only gets this close with measured distances. */
+public const val PRECISE_METRES: Double = 10.0
+
 /** How different two places sound in dB, or null if they are surely not the same. */
 private fun differenceOf(one: Map<String, Signal>, other: Map<String, Signal>): Double? {
     if (one.keys.count { it in other } < FEWEST) return null

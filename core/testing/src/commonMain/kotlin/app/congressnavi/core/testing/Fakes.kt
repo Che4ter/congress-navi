@@ -191,6 +191,16 @@ public class FakeWifi(public var scan: WifiScan = WifiScan.NotAllowed) : Wifi {
         delay(delayMillis)
         return scan
     }
+
+    /** What Android heard before anybody asked. */
+    public var before: WifiScan.Heard? = null
+
+    override fun recent(): WifiScan.Heard? = before
+
+    /** What answers between two scans. */
+    public var measured: List<AccessPoint> = emptyList()
+
+    override suspend fun measure(): List<AccessPoint> = measured
 }
 
 /** Recognises what the test says and remembers what it should learn. */
@@ -201,6 +211,13 @@ public class FakeFingerprintRepository(public var answer: Position? = null) : Fi
     override suspend fun learn(position: Position, accessPoints: List<AccessPoint>) {
         learned += position to accessPoints
         count.value = learned.size
+    }
+
+    /** The positions that the steps and Wi-Fi agree on. */
+    public val confirmed: MutableList<Position> = mutableListOf()
+
+    override suspend fun confirm(position: Position, accessPoints: List<AccessPoint>) {
+        confirmed += position
     }
 
     override suspend fun recognise(accessPoints: List<AccessPoint>): Position? = answer

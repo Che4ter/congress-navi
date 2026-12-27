@@ -2,6 +2,7 @@ package app.congressnavi.core.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -81,5 +82,16 @@ class FingerprintsTest {
     @Test
     fun learn_fewSignals_ignoresThem() {
         assertEquals(listOf(bar), listOf(bar).learn(at(200.0, heard(-55, -60, -65))))
+    }
+
+    @Test
+    fun agree_closeAndPrecise_only() {
+        val steps = Position(MapPoint(100.0, 100.0, Level.Ground), 6.0)
+        fun wifi(x: Double, accuracy: Double = 8.0, level: Level = Level.Ground) = Position(MapPoint(x, 100.0, level), accuracy)
+        assertTrue(agree(steps, wifi(107.0)))
+        assertFalse(agree(steps, wifi(109.0)))
+        assertFalse(agree(steps, wifi(101.0, accuracy = 15.0)))
+        assertFalse(agree(steps.copy(accuracy = 12.0), wifi(101.0)))
+        assertFalse(agree(steps, wifi(101.0, level = Level.First)))
     }
 }

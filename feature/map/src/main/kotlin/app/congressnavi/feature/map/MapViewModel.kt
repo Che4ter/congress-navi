@@ -22,6 +22,7 @@ import app.congressnavi.core.model.LocalizedText
 import app.congressnavi.core.model.MapLink
 import app.congressnavi.core.model.MapPack
 import app.congressnavi.core.model.MapPoint
+import app.congressnavi.core.model.PRECISE_METRES
 import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.PlaceIndex
@@ -34,6 +35,7 @@ import app.congressnavi.core.model.Router
 import app.congressnavi.core.model.VAGUE_METRES
 import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.WalkingSpeed
+import app.congressnavi.core.model.agree
 import app.congressnavi.core.model.findMapLink
 import app.congressnavi.core.model.nearestOf
 import app.congressnavi.core.model.ownLink
@@ -480,9 +482,27 @@ class MapViewModel(
             if (!startsNow) delay(WIFI_PAUSE)
             while (true) {
                 if (mayHaveMoved()) misses = if (locateByWifi(isAsked = false) == null) 0 else misses + 1
-                delay(wifiPause(misses))
+                waitForNextScan(wifiPause(misses))
             }
         }
+    }
+
+    /** On the way the distances to the access points tell in between where the visitor is. */
+    private suspend fun waitForNextScan(pause: Duration) {
+        var left = pause
+        while (session != null && left > QUICK_WIFI_PAUSE) {
+            delay(QUICK_WIFI_PAUSE)
+            left -= QUICK_WIFI_PAUSE
+            if (mayHaveMoved()) locateByDistance()
+        }
+        delay(left)
+    }
+
+    private suspend fun locateByDistance() {
+        val measured = wifi.measure().ifEmpty { return }
+        val fix = (data.location.locate(measured) as? Located.Here)?.position ?: return
+        // Without the distances c3nav only has a few of the access points to go by, and a scan hears more.
+        if (fix.accuracy <= PRECISE_METRES) accept(fix, isAsked = false)
     }
 
     /** On the way an old position leads astray, so there a miss is no reason to wait longer. */
@@ -513,7 +533,12 @@ class MapViewModel(
 
     /** c3nav only gets something if there is Wi-Fi of the congress. */
     private suspend fun searchByWifi(isAsked: Boolean): Event.Kind? {
-        val heard = when (val scan = wifi.scan(data.location.suggested)) {
+        val scan = coroutineScope {
+            val guess = launch { guessByWifi(isAsked) }
+            // Whatever the guess would still say is older than this.
+            wifi.scan(data.location.suggested).also { guess.cancel() }
+        }
+        val heard = when (scan) {
             is WifiScan.Heard -> scan.accessPoints
             WifiScan.NotAllowed -> return Event.Kind.WifiDenied
             WifiScan.TurnedOff -> return Event.Kind.WifiOff
@@ -528,6 +553,29 @@ class MapViewModel(
             Located.Unknown -> return Event.Kind.WifiUnknown
             Located.Failed -> return Event.Kind.WifiFailed
         }
+        val before = positioning.position.value
+        val isConfirmed = answer is Located.Here && before != null && before != locatedAt && followsSteps && positioning.heading.value != null && agree(before, answer.position)
+        accept(fix, isAsked)
+        val now = positioning.position.value
+        if (isConfirmed && now != null) data.fingerprints.confirm(now, heard)
+        return null
+    }
+
+    /** A scan takes seconds. If nobody knows where the visitor is, what Android heard shortly before shows them at once. */
+    private suspend fun guessByWifi(isAsked: Boolean) {
+        fun isNeeded() = session == null && knownPosition() == null
+        if (!isNeeded() || lastHeard?.let { clock.now() - it.at < OWN_SCAN } == true) return
+        val recent = wifi.recent() ?: return
+        val fix = (data.location.locate(recent.accessPoints) as? Located.Here)?.position ?: return
+        // The visitor may have said it themselves meanwhile.
+        if (!isNeeded()) return
+        accept(fix.copy(accuracy = fix.accuracy + recent.age.inWholeSeconds * WALKING_SPEED), isAsked = true)
+        val point = positioning.position.value?.point
+        if (isAsked && point != null) change { if (sheet == Sheet.Home) lookAt(point) else this }
+    }
+
+    /** Takes in where Wi-Fi found the visitor, unless the steps speak against it. */
+    private suspend fun accept(fix: Position, isAsked: Boolean) {
         // Whoever hears these access points is here, whatever Android thinks.
         venueCheck?.cancel()
         insists = false
@@ -542,7 +590,6 @@ class MapViewModel(
             positioning.position.value?.let { guide(it) }
         }
         (content?.sheet as? Sheet.Destination)?.takeIf { it.way == Way.NeedsStart }?.let(::show)
-        return null
     }
 
     private val learnsPlaces: Boolean get() = content?.settings?.run { learnsPlaces && wifiPositioning == true } == true
@@ -987,6 +1034,12 @@ class MapViewModel(
         /** Android allows four scans in two minutes, and c3nav has other visitors too. */
         val WIFI_PAUSE = 30.seconds
         val QUICK_WIFI_PAUSE = 10.seconds
+
+        /** What Android heard in this time is most likely from the last scan of the app. */
+        val OWN_SCAN = 1.minutes
+
+        /** In metres per second. */
+        const val WALKING_SPEED = 1.3
 
         /** Three scans. */
         val WIFI_COUNTS_FOR = 90.seconds
