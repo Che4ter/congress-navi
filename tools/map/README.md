@@ -46,7 +46,7 @@ In den schmalen Lücken zwischen Stühlen und Tischen mischen sich die Farben de
 
 Diese Teile von `map-pack.json` bleiben, wie sie sind, und lassen sich von Hand ändern.
 
-- `links` sind Treppen, Rolltreppen und Aufzüge mit Anfang, Ende und Länge in Metern. Sie stammen aus Antworten von `POST /api/v2/routing/route/`. Mit `oneWay` führen sie nur von `from` nach `to`. Die Treppe vom 3. OG ins EG stammt von einem Gang vor Ort, c3nav zeichnet sie als «A4 fire escape 3», führt aber nicht darüber. Dasselbe gilt für die Rolltreppe in Halle B1 vom 1. OG ins EG.
+- `links` sind Treppen, Rolltreppen und Aufzüge mit Anfang, Ende und Länge in Metern. Sie stammen aus Antworten von `POST /api/v2/routing/route/`. Mit `oneWay` führen sie nur von `from` nach `to`. Die Treppe vom 3. OG ins EG stammt von einem Gang vor Ort, c3nav zeichnet sie als «A4 fire escape 3», führt aber nicht darüber. Dasselbe gilt für drei Rolltreppen, in Halle B1 vom 1. OG ins EG, in Halle B2 vom EG ins 1. OG und von Halle A4 1. OG hinunter ins EG. Die übrigen Rolltreppen in den B-Hallen sind nur gezeichnet, dort ist die Richtung unbekannt.
 - `oneWays` sind Türen, durch die man nur in eine Richtung gehen darf, als Linie. Wer von `from` nach `to` schaut, darf sie nur von rechts nach links überqueren. c3nav kennt sie nicht, sie stammen von Leuten vor Ort.
 - `closed` sind Orte, zu denen c3nav am 26. Dezember keinen Weg kannte.
 - `obstacles` sind Tische und Regale mit ihrer Höhe aus `GET /api/v2/mapdata/obstacles/`.

@@ -55,7 +55,8 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private var isOutdated = false
 
     private class ChosenFloor(
-        val before: Level,
+        /** Null if the first position of all came in the middle of a ride. */
+        val before: Level?,
         val level: Level,
         val at: Long,
         val whileClimbing: Boolean,
@@ -63,6 +64,8 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val start: Position? = null,
         /** The metres that the air pressure already reported. */
         val climbed: Double = 0.0,
+        /** How far the ride already was. */
+        val passed: Double = 0.0,
     )
 
     /** The [count]th [fix] in a row that did not fit to [here], where the steps led. */
@@ -99,7 +102,9 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     override fun correct(fix: Position, isAsked: Boolean): Boolean {
         val filter = filter
-        if (filter != null && !isOutdated && floors.isClimbing && !isOnTheWayTo(fix.point.level, isAsked)) return false
+        if (filter != null && !isOutdated && floors.isClimbing && !isOnTheWayTo(fix.point.level, isAsked)) {
+            return isOnOtherStairs(fix, filter)
+        }
         if (filter?.correct(fix) == true) {
             contradiction = null
             isOutdated = false
@@ -118,6 +123,21 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private fun isOnTheWayTo(level: Level, isAsked: Boolean): Boolean {
         val ahead = chosen?.takeIf { it.start != null } ?: return isAsked
         return level == ahead.level
+    }
+
+    /**
+     * Somebody on the way up already hears the floor above. That does not end the ride, but if it keeps telling another
+     * place, the ride is over the stairs there. True if the position moved to them.
+     */
+    private fun isOnOtherStairs(fix: Position, filter: PositionFilter): Boolean {
+        val here = filter.estimate
+        val isAhead = if (floors.climbed > 0) fix.point.level > here.point.level else fix.point.level < here.point.level
+        if (chosen != null || !isAhead || fix.point.planDistanceTo(here.point) <= fix.accuracy + here.accuracy) return false
+        if (!isBelievable(fix, here.point)) return false
+        contradiction = null
+        filter.reset(Position(fix.point.copy(level = here.point.level), fix.accuracy))
+        positionState.value = filter.estimate
+        return true
     }
 
     /** One position from Wi-Fi may be wrong, but hardly two that also fit to the steps between them. */
@@ -270,11 +290,11 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     }
 
     private fun rememberChosenFloor(level: Level) {
-        val before = positionState.value?.point?.level ?: return
-        if (level == before) return
+        val before = positionState.value?.point?.level
+        if (level == before || before == null && !floors.isClimbing) return
         val now = sensors.now()
         val last = chosen?.takeIf { it.whileClimbing && now - it.at < CHOICE_MILLIS }
-        chosen = ChosenFloor(last?.before ?: before, level, now, floors.isClimbing)
+        chosen = ChosenFloor(if (last != null) last.before else before, level, now, floors.isClimbing, passed = floors.climbed)
     }
 
     /** Changes the floor halfway on the stairs, because at their end it is too late to see where to go. */
@@ -303,10 +323,10 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val filter = filter ?: return
         val before = filter.estimate
         val choice = chosen?.takeIf { now - it.at < CHOICE_MILLIS }?.takeIf {
-            it.whileClimbing || Level.ofAltitude(it.before.altitude + it.climbed + metres) == it.level
+            it.whileClimbing || it.before != null && Level.ofAltitude(it.before.altitude + it.climbed + metres) == it.level
         }
         chosen = null
-        val start = choice?.start ?: before.copy(point = before.point.copy(level = choice?.before ?: before.point.level))
+        val start = choice?.start ?: before.copy(point = before.point.copy(level = choice?.startOf(metres) ?: before.point.level))
         val climbed = metres + (choice?.climbed ?: 0.0)
         // On some escalators the ride is so slow for a moment that it looks like a floor in between.
         val next = if (choice == null || choice.start != null) nextFloor(start, climbed)?.first else null
@@ -323,6 +343,10 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             arriveUpstairs(filter, start, level, climbs)
         }
     }
+
+    /** Where a ride over [metres] began. In its first half Wi-Fi rather heard the floor below, and later the one ahead. */
+    private fun ChosenFloor.startOf(metres: Double): Level =
+        before ?: if (abs(passed) < abs(metres) / 2) level else Level.ofAltitude(level.altitude - metres)
 
     private fun arriveUpstairs(filter: PositionFilter, start: Position, level: Level, climbs: List<Climb>) {
         held.clear()

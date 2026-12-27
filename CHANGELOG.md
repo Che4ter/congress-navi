@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The map has two more escalators that c3nav does not use, up in Hall B2 and down in Hall A4.
+- If Wi-Fi hears during a ride that you are on other stairs, the app moves you there.
+- If you ask for your position on an escalator, the rest of the ride no longer counts as another floor.
+
 ## 0.13.0 (2026-12-27)
 
 - Ways lead along the aisles instead of through assemblies, bars and halls, unless the target is in there.

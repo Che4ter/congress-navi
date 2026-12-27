@@ -184,6 +184,42 @@ class SensorPositioningTest {
         assertEquals(Level.First, positioning.position.value?.point?.level)
     }
 
+    /** Wi-Fi told three times on a real ride that the escalator was somewhere else, but the app did not listen. */
+    @Test
+    fun correct_floorAheadElsewhereDuringTheRide_movesToTheStairsThere() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        height(6) { it * 0.35 }
+        val elsewhere = Position(MapPoint(start.point.x + 60, start.point.y, Level.First), 10.0)
+        val answers = List(3) { positioning.correct(elsewhere, isAsked = false) }
+        assertEquals(listOf(false, false, true), answers)
+        val here = checkNotNull(positioning.position.value).point
+        assertEquals(Level.Ground, here.level)
+        assertTrue(here.planDistanceTo(elsewhere.point) < 10, "$here")
+    }
+
+    /** Somebody asked for the first position on the escalator, and then the rest of the ride led them to the second floor. */
+    @Test
+    fun correct_firstPositionDuringTheRide_staysOnThatFloor() {
+        positioning.start(grid, links)
+        height(15) { 0.0 }
+        height(16) { it * 0.35 }
+        positioning.correct(start.copy(point = start.point.copy(level = Level.First)), isAsked = true)
+        height(20) { (5.6 + it * 0.35).coerceAtMost(7.0) }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+    }
+
+    @Test
+    fun correct_firstPositionStillBelowDuringTheRide_arrivesUpstairs() {
+        positioning.start(grid, links)
+        height(15) { 0.0 }
+        height(8) { it * 0.35 }
+        positioning.correct(start, isAsked = true)
+        height(30) { (2.8 + it * 0.35).coerceAtMost(7.0) }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+    }
+
     @Test
     fun correct_otherFloor_countsTheThirdTime() {
         positioning.setPosition(start)

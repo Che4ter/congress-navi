@@ -144,6 +144,17 @@ class MapPackTest {
         assertEquals(LinkKind.Escalator, change.kind)
     }
 
+    /** Somebody rode up there and down here on the second day. c3nav only leads over the stairs next to them. */
+    @Test
+    fun route_upInHallB2AndDownInHallA4_takesTheEscalators() {
+        val up = assertNotNull(router.reach(MapPoint(451.0, 299.0, Level.Ground))?.routeTo(MapPoint(423.0, 304.0, Level.First)))
+        val down = assertNotNull(router.reach(MapPoint(226.0, 341.0, Level.First))?.routeTo(MapPoint(200.0, 364.0, Level.Ground)))
+        for (way in listOf(up, down)) {
+            assertEquals(LinkKind.Escalator, way.steps.filterIsInstance<RouteStep.Change>().single().kind)
+            assertTrue(way.metres < 60, "${way.metres}")
+        }
+    }
+
     /** The rooms above Hall B3 opened on the first day. c3nav only knows the elevator there. */
     @Test
     fun route_quietRoomAboveHallB3_takesTheElevator() {
