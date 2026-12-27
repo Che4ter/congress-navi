@@ -27,11 +27,14 @@ UNITS = 20
 
 GROUND, FIRST = 2, 214
 
+# How far a line may be off, in metres. Less shows the steps of the pixels in slanted walls, more bends round ones.
+SMOOTH = 0.12
+
 # The biggest table and the smallest courtyard, in square metres.
 TABLE, COURTYARD = 20, 200
 
 # floor: picture, pixels per metre
-FLOORS = {2: ("floor-2.webp", 8), 213: ("floor-213.png", 4), 214: ("floor-214.webp", 8), 215: ("floor-215.png", 4), 216: ("floor-216.png", 4)}
+FLOORS = {2: ("floor-2.webp", 8), 213: ("floor-213.png", 8), 214: ("floor-214.webp", 8), 215: ("floor-215.png", 8), 216: ("floor-216.png", 8)}
 
 # Ways through walls, tables or closed areas that the pictures do not show, floor: (x, y) from and to in metres.
 # They come from routes of c3nav.
@@ -107,13 +110,16 @@ def without_floors_below(work, im, scale):
     return np.where(rooms[:, :, None], im, result)
 
 
+def thin_lines(im):
+    """Walls that are only a pixel wide take on the colour of the room, so they count if they are much darker than it."""
+    dark = im.min(2).astype(np.uint8)
+    around = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    return (around.astype(np.int16) - dark > 45) & (im.mean(2) < 172) & (im.max(2) < 200)
+
+
 def trace(args):
     work, floor = args
     im, scale = load(work, floor)
-    if scale == 4:
-        # Cubic would make bright seams along the walls, and they look like assemblies.
-        im = cv2.resize(im, None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR).astype(np.int16)
-        scale = 8
     best = np.full(im.shape[:2], 1e9, np.float32)
     kind = np.zeros(im.shape[:2], np.uint8)
     for name, colour in COLOURS:
@@ -122,6 +128,9 @@ def trace(args):
         best[closer] = distance[closer]
         kind[closer] = NAMES.index(name)
     wall = (im.mean(2) < 150) & (im.max(2) - im.min(2) < 30)
+    # Down here such lines are the edges of tables.
+    if floor not in (GROUND, FIRST):
+        wall |= thin_lines(im)
     # Walls and tables get the colour around them. Tables come from the geometry instead.
     unknown = wall | (kind == NAMES.index("tab"))
     known = (~unknown).astype(np.uint8)
@@ -130,14 +139,14 @@ def trace(args):
     around[labels[known > 0]] = kind[known > 0]
     kind = cv2.medianBlur(around[labels], 9)
 
-    zones = {"in": rings(kind != NAMES.index("out"), scale, 0.09, 1.5)}
+    zones = {"in": rings(kind != NAMES.index("out"), scale, SMOOTH, 1.5)}
     for name in NAMES:
         if name in ("out", "floor", "tab"):
             continue
-        shapes = rings(kind == NAMES.index(name), scale, 0.09, 3 if name == "asm" else 1.0)
+        shapes = rings(kind == NAMES.index(name), scale, SMOOTH, 3 if name == "asm" else 1.0)
         if shapes:
             zones[name] = shapes
-    zones["wall"] = rings(cv2.dilate(wall.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, scale, 0.07, 0.12)
+    zones["wall"] = rings(cv2.dilate(wall.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, scale, SMOOTH, 0.12)
     return floor, zones
 
 

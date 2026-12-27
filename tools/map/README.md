@@ -9,7 +9,7 @@ Alle liegen in einem Arbeitsordner ausserhalb des Repos.
 | Datei | Quelle |
 |---|---|
 | `floor-2.webp`, `floor-214.webp` | Kacheln von c3nav ohne Beschriftung, Zoom 3, zusammengesetzt auf 8 Pixel pro Meter |
-| `floor-213.png`, `floor-215.png`, `floor-216.png` | dasselbe in Zoom 1, vergrössert auf 4 Pixel pro Meter |
+| `floor-213.png`, `floor-215.png`, `floor-216.png` | dasselbe. Wo es in diesem Stockwerk keine Räume gibt, reicht Zoom 1, auf 8 Pixel pro Meter vergrössert |
 | `levels.json` | `GET /api/v2/mapdata/levels/` |
 | `spaces.json` | `GET /api/v2/mapdata/spaces/` |
 | `stairs.json` | `GET /api/v2/mapdata/stairs/` mit Geometrie |
