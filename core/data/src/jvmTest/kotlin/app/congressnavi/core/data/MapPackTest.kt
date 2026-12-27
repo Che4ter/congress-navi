@@ -3,16 +3,17 @@ package app.congressnavi.core.data
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.PlaceCategory
+import app.congressnavi.core.model.PlaceIndex
 import app.congressnavi.core.model.PlaceKind
+import app.congressnavi.core.model.RouteStep
 import app.congressnavi.core.model.Router
 import app.congressnavi.core.model.Zone
 import app.congressnavi.core.model.nearestOf
-import app.congressnavi.core.model.PlaceIndex
-import kotlinx.serialization.Serializable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.Serializable
 
 /** Checks the real map and the real places that ship with the app. */
 class MapPackTest {
@@ -83,6 +84,20 @@ class MapPackTest {
         }
         // An elevator lobby without a known link and an assembly behind a wall. The app says there that it knows no way.
         assertTrue(stuck.size <= 2, "${stuck.map { it.name.de }}")
+    }
+
+    /** At the middle entrance the short way touches the glass stairs. */
+    @Test
+    fun route_stepFree_neverCrossesDrawnSteps() {
+        val normal = assertNotNull(router.reach(start))
+        val stepFree = assertNotNull(router.reach(start, stepFree = true))
+        val open = places.filter { it.id !in pack.closedPlaces }
+        val withSteps = open.filter { place -> stepFree.routeTo(place.point)?.steps.orEmpty().any { it is RouteStep.Walk && it.hasSteps } }
+        assertEquals(emptyList(), withSteps.map { it.name.de })
+        val lost = open.filter { normal.routeTo(it.point) != null && stepFree.routeTo(it.point) == null }
+        assertTrue(lost.size <= 6, "${lost.map { it.name.de }}")
+        val mentioned = open.count { place -> normal.routeTo(place.point)?.steps.orEmpty().any { it is RouteStep.Walk && it.hasSteps } }
+        assertTrue(mentioned in 1..60, "$mentioned")
     }
 
     @Test

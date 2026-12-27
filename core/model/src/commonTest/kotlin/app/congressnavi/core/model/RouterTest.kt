@@ -56,6 +56,29 @@ class RouterTest {
         assertTrue(route.seconds(1.0) > route.metres + 39)
     }
 
+    /** A flight of steps across the room, with a ramp at its upper end. */
+    private val stage = Router(
+        WalkGrid(80, 40, left = 0.0, top = 20.0, cellSize = 0.5, walkable = mapOf(Level.Ground to BooleanArray(80 * 40) { true }), steps = mapOf(
+            Level.Ground to List(5) { floatArrayOf(20f + it * 0.4f, 0f, 20f + it * 0.4f, 16f) },
+        )),
+        emptyList(),
+    )
+
+    @Test
+    fun routeTo_stepFree_goesAroundStepsOnTheSameFloor() {
+        val route = assertNotNull(assertNotNull(stage.reach(point(10.0, 3.0), stepFree = true)).routeTo(point(30.0, 3.0)))
+        assertTrue(route.points.any { it.y > 16 }, "${route.points}")
+        assertFalse(route.steps.filterIsInstance<RouteStep.Walk>().any { it.hasSteps })
+    }
+
+    @Test
+    fun routeTo_stepsOnTheSameFloor_areMentioned() {
+        val route = assertNotNull(assertNotNull(stage.reach(point(10.0, 3.0))).routeTo(point(30.0, 3.0)))
+        assertTrue(route.steps.filterIsInstance<RouteStep.Walk>().single().hasSteps)
+        val before = assertNotNull(assertNotNull(stage.reach(point(10.0, 3.0))).routeTo(point(15.0, 3.0)))
+        assertFalse(before.steps.filterIsInstance<RouteStep.Walk>().single().hasSteps)
+    }
+
     @Test
     fun withStairs_wallOnTheWay_letsStepsThrough() {
         val from = point(15.0, 5.0)

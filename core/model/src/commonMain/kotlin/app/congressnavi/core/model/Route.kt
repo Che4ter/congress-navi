@@ -12,8 +12,13 @@ public sealed interface RouteStep {
     public val last: Int
     public val metres: Double
 
-    /** Walking on one floor. */
-    public data class Walk(override val first: Int, override val last: Int, override val metres: Double) : RouteStep
+    /** Walking on one floor. With [hasSteps] there are some stairs on the way that do not lead to another floor. */
+    public data class Walk(
+        override val first: Int,
+        override val last: Int,
+        override val metres: Double,
+        val hasSteps: Boolean = false,
+    ) : RouteStep
 
     /** Stairs, an escalator or an elevator from [from] to [to]. A few of them stay on the same floor. */
     public data class Change(
