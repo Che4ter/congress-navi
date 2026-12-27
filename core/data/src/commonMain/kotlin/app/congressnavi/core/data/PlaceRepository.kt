@@ -11,6 +11,8 @@ import app.congressnavi.core.data.network.Tagged
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.Place
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +27,7 @@ import okio.IOException
 import okio.Path
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -33,9 +36,9 @@ import kotlin.time.Instant
 public data class PlaceData(
     /** Empty until the first load has finished, which takes a moment after the start. */
     val places: List<Place> = emptyList(),
-    /** The map version of c3nav that the places belong to. */
+    /** The current version of the map of c3nav, as far as the app knows. The places may be newer than that. */
     val version: String = "",
-    /** When c3nav last confirmed that this is the current version, or null if that was long ago. */
+    /** When c3nav last confirmed the places or sent newer ones. Null if it never did. */
     val confirmedAt: Instant? = null,
 )
 
@@ -50,8 +53,8 @@ public interface PlaceRepository {
     public suspend fun load()
 
     /**
-     * Asks c3nav for a newer version, at most every 15 minutes, or every minute if somebody asked for it with [force].
-     * In between the last result counts.
+     * Asks c3nav for the version of the map, at most every 15 minutes, and for the places every six hours. With [force]
+     * somebody asked for it by hand, then it asks for both, at most every minute. In between the last result counts.
      */
     public suspend fun refresh(force: Boolean = false): RefreshResult
 }
@@ -64,98 +67,111 @@ internal class C3navPlaceRepository(
     private val packVersion: () -> String,
     private val levels: () -> Map<Int, Level>,
     private val clock: Clock,
+    private val scope: CoroutineScope,
     private val io: CoroutineDispatcher,
 ) : PlaceRepository {
     private val state = MutableStateFlow(PlaceData())
-    private val lock = Mutex()
-    private var askedAt: Instant? = null
-    private var hasFailed = false
-
-    /** A version whose places are unusable. Loading them again and again would not help. */
-    private var brokenVersion: String? = null
+    private val loading = Mutex()
+    private val asking = Mutex()
+    private var sync = Sync()
 
     override val data: StateFlow<PlaceData> = state.asStateFlow()
 
-    override suspend fun load(): Unit = lock.withLock { loadLocked() }
+    override suspend fun load() {
+        // Never waits for the network, because a running question holds another lock.
+        if (state.value.places.isEmpty()) loading.withLock { if (state.value.places.isEmpty()) loadLocked() }
+    }
 
     private suspend fun loadLocked() {
-        if (state.value.places.isNotEmpty()) return
-        val data = withContext(io) { readStored() ?: readPack() }
-        val confirmed = readConfirmation(data.version)
-        askedAt = confirmed
-        state.value = data.copy(confirmedAt = confirmed)
+        val places = withContext(io) { readStored() } ?: withContext(io) { parsePlaces(pack().german, pack().english, levels()) }
+        sync = readSync()
+        state.value = PlaceData(places, sync.version ?: packVersion(), sync.confirmedAt)
     }
 
-    override suspend fun refresh(force: Boolean): RefreshResult = lock.withLock { refreshLocked(force) }
+    /** Goes on if the visitor leaves the screen, so that half a download is not lost. */
+    override suspend fun refresh(force: Boolean): RefreshResult = scope.async { asking.withLock { refreshLocked(force) } }.await()
 
     private suspend fun refreshLocked(force: Boolean): RefreshResult {
-        loadLocked()
+        load()
         val now = clock.now()
-        val pause = if (!force) PAUSE else if (hasFailed) RETRY_PAUSE else SHORT_PAUSE
-        if (askedAt?.let { now - it < pause } == true) return if (hasFailed) RefreshResult.Failed else RefreshResult.Unchanged
-        askedAt = now
-        return ask(now, force).also { hasFailed = it == RefreshResult.Failed }
+        fun Instant?.isWithin(pause: Duration) = this != null && now - this in Duration.ZERO..pause
+        val isTooSoon = when {
+            !force -> sync.askedAt.isWithin(PAUSE)
+            sync.failure == Failure.NoAnswer -> sync.listAskedAt.isWithin(RETRY_PAUSE)
+            else -> sync.listAskedAt.isWithin(SHORT_PAUSE)
+        }
+        if (isTooSoon) return if (sync.failure == null) RefreshResult.Unchanged else RefreshResult.Failed
+        val isListFresh = sync.confirmedAt.isWithin(LIST_AGE) || sync.failure == Failure.Useless && sync.listAskedAt.isWithin(LIST_AGE)
+        return ask(now, withList = force || !isListFresh)
     }
 
-    private suspend fun ask(now: Instant, force: Boolean): RefreshResult {
-        try {
+    private suspend fun ask(now: Instant, withList: Boolean): RefreshResult {
+        val before = sync
+        // Written down first. An app that ends in the middle must not ask again at every start.
+        val asked = before.copy(askedAt = now, listAskedAt = if (withList) now else before.listAskedAt, failure = Failure.NoAnswer)
+        save(asked)
+        return try {
             val version = client.mapVersion()
-            if (version == state.value.version) {
-                state.value = state.value.copy(confirmedAt = now)
-                storeConfirmation(version, now)
-                return RefreshResult.Unchanged
-            }
-            if (version == brokenVersion && !force) return RefreshResult.Failed
-            brokenVersion = version
-            val known = withContext(io) { readFile() }
-            val german = client.locations("de", known?.run { Tagged(german, germanTag) })
-            val english = client.locations("en", known?.run { Tagged(english, englishTag) })
-            val stored = StoredPlaces(version, german.body, english.body, german.tag, english.tag, packVersion())
-            val places = withContext(io) { stored.parse().also { store(stored) } }
-            brokenVersion = null
-            state.value = PlaceData(places, version, now)
-            storeConfirmation(version, now)
-            return RefreshResult.Updated
+            state.value = state.value.copy(version = version)
+            val isNew = withList && loadLists()
+            val failure = before.failure.takeIf { !withList && it == Failure.Useless }
+            save(asked.copy(version = version, failure = failure, confirmedAt = if (withList) now else before.confirmedAt))
+            state.value = state.value.copy(confirmedAt = sync.confirmedAt)
+            if (isNew) RefreshResult.Updated else if (failure == null) RefreshResult.Unchanged else RefreshResult.Failed
         } catch (_: C3navException) {
-            brokenVersion = null
-            return RefreshResult.Failed
+            RefreshResult.Failed
         } catch (_: IllegalArgumentException) {
-            // The answer was no list of places. Better keep the old ones.
-            return RefreshResult.Failed
+            // The answer was no list of places. Better keep the old ones, and do not load the same again soon.
+            save(asked.copy(failure = Failure.Useless))
+            RefreshResult.Failed
         }
     }
 
-    /** Somebody who opens the app every minute should not make it ask every minute. */
-    private suspend fun readConfirmation(version: String): Instant? {
-        val (millis, confirmed) = preferences.data.catch { emit(emptyPreferences()) }.first()[CONFIRMED]?.split(' ', limit = 2)
-            ?.takeIf { it.size == 2 } ?: return null
-        val at = Instant.fromEpochMilliseconds(millis.toLongOrNull() ?: return null)
-        return at.takeIf { confirmed == version && clock.now() - it in Duration.ZERO..PAUSE }
+    /** True if there were newer lists. Each one is kept as soon as it is complete. */
+    private suspend fun loadLists(): Boolean {
+        val known = withContext(io) { readFile() } ?: pack()
+        val german = client.locations("de", known.germanTag?.let { Tagged(known.german, it) })
+        val withGerman = known.copy(german = german.body, germanTag = german.tag, pack = packVersion())
+        val isNewGerman = german.tag == null || german.tag != known.germanTag
+        if (isNewGerman) withContext(io) { withGerman.also { it.parse() }.let(::store) }
+        val english = client.locations("en", known.englishTag?.let { Tagged(known.english, it) })
+        val isNewEnglish = english.tag == null || english.tag != known.englishTag
+        if (!isNewGerman && !isNewEnglish) return false
+        val places = withContext(io) { withGerman.copy(english = english.body, englishTag = english.tag).let { lists -> lists.parse().also { store(lists) } } }
+        state.value = state.value.copy(places = places)
+        return true
     }
 
-    private suspend fun storeConfirmation(version: String, at: Instant) {
+    private suspend fun readSync(): Sync {
+        val text = preferences.data.catch { emit(emptyPreferences()) }.first()[SYNC] ?: return Sync()
+        return try {
+            c3navJson.decodeFromString<Sync>(text).takeIf { it.pack == packVersion() } ?: Sync()
+        } catch (_: IllegalArgumentException) {
+            Sync()
+        }
+    }
+
+    private suspend fun save(next: Sync) {
+        sync = next.copy(pack = packVersion())
         try {
-            preferences.edit { it[CONFIRMED] = "${at.toEpochMilliseconds()} $version" }
+            preferences.edit { it[SYNC] = c3navJson.encodeToString(sync) }
         } catch (_: IOException) {
-            // The next start just asks again.
+            // Then it only counts until the app ends.
         }
     }
 
-    private fun readPack() = PlaceData(
-        places = parsePlaces(readResource("$RESOURCES/locations-de.json"), readResource("$RESOURCES/locations-en.json"), levels()),
-        version = packVersion(),
-    )
+    private fun pack() = StoredPlaces(readResource("$RESOURCES/locations-de.json"), readResource("$RESOURCES/locations-en.json"))
 
     /** The last download. A newer app comes with newer places, so older downloads do not count any more. */
-    private fun readStored(): PlaceData? = try {
-        readFile()?.takeIf { it.pack == packVersion() }?.let { PlaceData(it.parse(), it.version) }
+    private fun readStored(): List<Place>? = try {
+        readFile()?.parse()
     } catch (_: IllegalArgumentException) {
         null
     }
 
-    /** Null if the file is missing or broken. */
+    /** Null if the file is missing, broken or older than the map of the app. */
     private fun readFile(): StoredPlaces? = try {
-        c3navJson.decodeFromString<StoredPlaces>(files.read(file) { readUtf8() })
+        c3navJson.decodeFromString<StoredPlaces>(files.read(file) { readUtf8() }).takeIf { it.pack == packVersion() }
     } catch (_: IOException) {
         null
     } catch (_: IllegalArgumentException) {
@@ -178,8 +194,11 @@ internal class C3navPlaceRepository(
     }
 
     private companion object {
-        val CONFIRMED = stringPreferencesKey("places_confirmed")
+        val SYNC = stringPreferencesKey("places_sync")
         val PAUSE = 15.minutes
+
+        /** The lists have 150 kilobytes, and during the congress they change several times per hour. */
+        val LIST_AGE = 6.hours
         val SHORT_PAUSE = 1.minutes
 
         /** For somebody who just got back into the network. An overloaded server has its own pause, see Pauses. */
@@ -191,12 +210,26 @@ internal class C3navPlaceRepository(
 }
 
 @Serializable
-private class StoredPlaces(
-    val version: String,
+private data class StoredPlaces(
     val german: String,
     val english: String,
     val germanTag: String? = null,
     val englishTag: String? = null,
     /** The version of the map in the app that made this file. */
+    val pack: String = "",
+)
+
+private enum class Failure { NoAnswer, Useless }
+
+/** What the app asked and when. */
+@Serializable
+private data class Sync(
+    val askedAt: Instant? = null,
+    val listAskedAt: Instant? = null,
+    val confirmedAt: Instant? = null,
+    /** How the last question ended, or null if it went well. */
+    val failure: Failure? = null,
+    val version: String? = null,
+    /** The version of the map in the app. A newer app starts from the beginning. */
     val pack: String = "",
 )

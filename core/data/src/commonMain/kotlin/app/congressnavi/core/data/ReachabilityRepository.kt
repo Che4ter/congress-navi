@@ -95,7 +95,8 @@ internal class C3navReachabilityRepository(
         running.getOrPut(version to key) {
             scope.async {
                 try {
-                    client.hasRoute(REFERENCE_PLACE, key.place, key.stepFree).also { remember(version, key, it) }
+                    val open = client.hasRoute(REFERENCE_PLACE, key.place, key.stepFree)
+                    if (open || canBelieve(version, key.place)) open.also { remember(version, key, it) } else null
                 } catch (_: C3navException) {
                     null
                 } finally {
@@ -105,7 +106,19 @@ internal class C3navReachabilityRepository(
         }
     }
 
+    /**
+     * c3nav also says no if the reference place itself is cut off, for example because somebody moved it. Then no
+     * place would have a way. So the first no for each map version needs a lecture hall that is open.
+     */
+    private suspend fun canBelieve(version: String, place: Int): Boolean {
+        val control = Key(if (place == CONTROL_PLACE) OTHER_CONTROL_PLACE else CONTROL_PLACE, stepFree = false)
+        answers().first().takeIf { it.version == version }?.byKey?.get(control)?.let { return it }
+        return client.hasRoute(REFERENCE_PLACE, control.place, control.stepFree).also { if (it) remember(version, control, true) }
+    }
+
+    /** An answer for an older map comes too late to count. */
     private suspend fun remember(version: String, key: Key, open: Boolean) {
+        if (version != places.data.value.version) return
         try {
             store.edit { preferences ->
                 val old = preferences[ANSWERS].toAnswers().takeIf { it.version == version }?.byKey.orEmpty()
@@ -144,5 +157,9 @@ internal class C3navReachabilityRepository(
 
         /** An assembly in hall A1, in the middle of the ground floor. */
         const val REFERENCE_PLACE = 1674
+
+        /** The lecture halls «access» and «distribute» in the halls A4 and B7. */
+        const val CONTROL_PLACE = 867
+        const val OTHER_CONTROL_PLACE = 868
     }
 }
