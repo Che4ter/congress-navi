@@ -82,8 +82,8 @@ public class WalkingSpeed(initial: Double) {
     }
 
     private companion object {
-        const val STANDING = 0.35
-        const val SLOWEST = 0.5
+        const val STANDING = 0.2
+        const val SLOWEST = 0.3
         const val FASTEST = 2.0
         const val WEIGHT = 0.08
     }

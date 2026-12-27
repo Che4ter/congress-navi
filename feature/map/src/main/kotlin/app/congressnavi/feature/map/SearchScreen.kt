@@ -22,8 +22,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,20 +50,26 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.Barbara
 import app.congressnavi.core.designsystem.CongressIcons
+import app.congressnavi.core.designsystem.FrameDivider
 import app.congressnavi.core.designsystem.FramedButton
 import app.congressnavi.core.designsystem.PlaceIcon
 import app.congressnavi.core.designsystem.PlainIconButton
+import app.congressnavi.core.designsystem.R as DesignR
 import app.congressnavi.core.designsystem.label
 import app.congressnavi.core.designsystem.style
 import app.congressnavi.core.model.Place
@@ -75,7 +82,7 @@ internal fun SearchScreen(
     content: MapUiState.Content,
     search: Search,
     /** A short text that belongs to what just happened, for example an unknown place in a link. */
-    message: Int?,
+    message: MutableState<Event?>,
     onQuery: (String) -> Unit,
     onChoose: (Place) -> Unit,
     onCategory: (PlaceCategory) -> Unit,
@@ -83,7 +90,9 @@ internal fun SearchScreen(
     onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
+    val title = stringResource(if (search.forPosition) R.string.position_title else R.string.search_hint)
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(search.category) { if (search.category == null) focus.requestFocus() }
     Column(
         Modifier
@@ -91,12 +100,25 @@ internal fun SearchScreen(
             .background(MaterialTheme.colorScheme.background)
             // Taps between the rows must not reach the map below.
             .pointerInput(Unit) {}
-            .semantics { isTraversalGroup = true }
+            .semantics {
+                isTraversalGroup = true
+                paneTitle = title
+            }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
     ) {
-        SearchField(search, onQuery, onClose, { search.results.firstOrNull()?.let(onChoose) }, Modifier.focusRequester(focus))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 2.dp)
-        if (message != null) Message(message)
+        // A wrong first result would lead somebody astray, so only a single one counts as chosen.
+        SearchField(
+            search = search,
+            onQuery = onQuery,
+            onClose = onClose,
+            onSettings = onSettings,
+            onDone = { search.results.singleOrNull()?.let(onChoose) ?: keyboard?.hide() },
+            modifier = Modifier.focusRequester(focus),
+        )
+        val count = stringResource(R.string.search_count, search.results.size)
+        val isList = search.results.isNotEmpty()
+        FrameDivider(if (isList) Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = count } else Modifier)
+        Message(message)
         if (search.query.isNotBlank() && search.results.isEmpty()) {
             NothingFound()
             return@Column
@@ -111,6 +133,9 @@ internal fun SearchScreen(
             }
             if (search.forPosition) {
                 item { Text(stringResource(R.string.position_explain), Modifier.padding(vertical = 10.dp)) }
+                val known = content.favorites + content.recent
+                placeSection(R.string.search_known, known, content.seconds, onChoose)
+                placeSection(R.string.search_landmarks, content.landmarks - known.toSet(), content.seconds, onChoose)
                 return@LazyColumn
             }
             placeSection(R.string.search_favorites, content.favorites, content.seconds, onChoose)
@@ -125,7 +150,6 @@ internal fun SearchScreen(
                     for (category in PlaceCategory.entries - content.settings.quickCategories.toSet()) {
                         FramedButton(category.label(), { onCategory(category) }, icon = category.style.icon)
                     }
-                    FramedButton(stringResource(R.string.search_settings), onSettings, icon = CongressIcons.Settings)
                 }
             }
         }
@@ -133,7 +157,14 @@ internal fun SearchScreen(
 }
 
 @Composable
-private fun SearchField(search: Search, onQuery: (String) -> Unit, onClose: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+private fun SearchField(
+    search: Search,
+    onQuery: (String) -> Unit,
+    onClose: () -> Unit,
+    onSettings: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val categoryLabel = search.category?.label()
     val hint = stringResource(if (search.forPosition) R.string.position_title else R.string.search_hint)
     val style = MaterialTheme.typography.headlineSmall
@@ -156,10 +187,10 @@ private fun SearchField(search: Search, onQuery: (String) -> Unit, onClose: () -
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PlainIconButton(CongressIcons.ArrowBack, stringResource(R.string.back), onClose)
+        PlainIconButton(CongressIcons.ArrowBack, stringResource(DesignR.string.common_back), onClose)
         BasicTextField(
             state = field,
-            modifier = modifier.weight(1f).semantics { contentDescription = hint },
+            modifier = modifier.weight(1f),
             textStyle = style.copy(color = MaterialTheme.colorScheme.onBackground),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             onKeyboardAction = { onDone() },
@@ -182,6 +213,8 @@ private fun SearchField(search: Search, onQuery: (String) -> Unit, onClose: () -
                     onQuery("")
                 },
             )
+        } else if (!search.forPosition) {
+            PlainIconButton(CongressIcons.Settings, stringResource(DesignR.string.common_settings), onSettings)
         }
     }
 }
@@ -235,7 +268,9 @@ private fun PlaceRow(place: Place, seconds: Double?, onChoose: (Place) -> Unit) 
 @Composable
 private fun NothingFound() {
     Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 28.dp),
+        modifier = Modifier
+            .padding(horizontal = 14.dp, vertical = 28.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

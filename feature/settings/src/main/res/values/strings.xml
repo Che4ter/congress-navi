@@ -1,19 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="back">Back</string>
-    <string name="settings_title">Settings</string>
     <string name="settings_buttons">Buttons on the start screen</string>
     <string name="settings_buttons_explain">Choose a button, then what it should show.</string>
     <string name="settings_ways">Ways and map</string>
     <string name="settings_step_free">Always without stairs</string>
-    <string name="settings_all_names">Show names of assemblies</string>
     <string name="settings_zoom_buttons">Buttons for zooming</string>
     <string name="settings_speed">Your speed is %1$.1f km/h. The app learns it while you walk.</string>
     <string name="settings_speed_reset">Reset speed</string>
     <string name="settings_forget_recent">Forget recent places</string>
     <string name="settings_position">Position</string>
-    <string name="settings_position_explain">Tell the app once where you are. Then it counts your steps and reads the compass. If it is wrong, tap “Wrong?” at the top.</string>
-    <string name="settings_steps_denied">The app may not count your steps, so you tap “Next” on the way.</string>
+    <string name="settings_position_explain">Tell the app once where you are. Then it counts your steps and reads the compass. Keep the app open on the way, otherwise it cannot count. If it is wrong, tap “%1$s” at the top.</string>
+    <string name="settings_steps_denied">The app may not count your steps, so you tap “%1$s” on the way.</string>
     <string name="settings_steps_allow">Allow steps</string>
     <string name="settings_links">Links of c3nav</string>
     <string name="settings_links_explain">Links to 40c3.c3nav.de can open right here. Add the address as a supported web address in the settings of Android. Only one app can have it.</string>
@@ -21,11 +18,16 @@
     <string name="settings_data">Map data</string>
     <string name="settings_data_running">Asking c3nav …</string>
     <string name="settings_data_failed">c3nav cannot be reached. The map works anyway.</string>
-    <string name="settings_data_confirmed">Checked against c3nav at %1$s.</string>
+    <string name="settings_data_confirmed">Last checked against c3nav: %1$s</string>
     <string name="settings_data_unknown">Not checked against c3nav yet.</string>
     <string name="settings_data_refresh">Check now</string>
     <string name="settings_about">About</string>
     <string name="settings_about_text">Congress Navi %1$s is unofficial and belongs neither to the CCC nor to c3nav. Map and places come from c3nav.</string>
-    <string name="settings_privacy">Your position stays on the phone. c3nav only learns which destination you choose with “Go”, without your position.</string>
-    <string name="settings_licences">Colors and characters come from the style guide of the 40C3 (CC0). The fonts are Jersey 10 (SIL Open Font License) and Hack (MIT License), the icons are Material Symbols (Apache License 2.0).</string>
+    <string name="settings_privacy">Your position stays on the phone. c3nav only learns which destination you choose with “%1$s”, without your position.</string>
+    <string name="settings_licences">Colors and characters come from the style guide of the 40C3 (CC0). The fonts are Jersey 10 and Handjet (SIL Open Font License) and Hack (MIT License), the icons are Material Symbols (Apache License 2.0).</string>
+    <string name="settings_easier">Easier to use</string>
+    <string name="settings_on_wheels">I roll or hardly take steps</string>
+    <string name="settings_on_wheels_hint">The app then counts no steps. On the way you tap “%1$s”.</string>
+    <string name="settings_simple_font">Simple font</string>
+    <string name="settings_turns_along">Turn the map with me on the way</string>
 </resources>

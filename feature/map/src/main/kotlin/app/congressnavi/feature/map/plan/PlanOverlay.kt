@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.CongressColors
-import app.congressnavi.core.designsystem.CongressIcons
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.designsystem.drawBarbara
 import app.congressnavi.core.model.Level
@@ -26,6 +25,7 @@ import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.Route
 import app.congressnavi.core.model.RouteStep
+import app.congressnavi.feature.map.icon
 
 /** The visitor on the map. */
 internal data class Me(
@@ -62,11 +62,7 @@ internal fun PlanOverlay(
     modifier: Modifier = Modifier,
 ) {
     val colors = CongressTheme.colors
-    val changes = mapOf(
-        LinkKind.Stairs to painterResource(CongressIcons.Stairs),
-        LinkKind.Escalator to painterResource(CongressIcons.Escalator),
-        LinkKind.Elevator to painterResource(CongressIcons.Elevator),
-    )
+    val changes = LinkKind.entries.associateWith { painterResource(it.icon) }
     val line = remember { Path() }
     Canvas(modifier) {
         val me = overlay.me?.takeIf { it.point.level == overlay.level }
@@ -74,6 +70,8 @@ internal fun PlanOverlay(
         if (me != null && here != null) {
             val radius = (me.accuracy * state.camera.scale).toFloat()
             drawCircle(colors.me, radius, here, alpha = 0.2f)
+            // The dark line below makes it visible on a light floor.
+            drawCircle(colors.onMe, radius, here, style = Stroke(3.5.dp.toPx()), alpha = 0.6f)
             drawCircle(colors.me, radius, here, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))))
         }
         val changeBoxes = mutableListOf<Pair<LinkKind, Rect>>()

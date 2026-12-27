@@ -44,7 +44,7 @@ internal fun AppNavigation(container: AppContainer, link: String?, onLinkTaken: 
                     viewModel.openLink(link)
                     onLinkTaken()
                 }
-                MapScreen(viewModel, onSettings = openSettings, onEditQuick = openSettings)
+                MapScreen(viewModel, onSettings = openSettings)
             }
             entry<SettingsKey> {
                 SettingsScreen(

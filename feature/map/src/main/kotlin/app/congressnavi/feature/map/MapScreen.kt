@@ -4,50 +4,45 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.provider.Settings
-import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowColumn
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -55,16 +50,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -77,32 +69,24 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.congressnavi.core.designsystem.Barbara
-import app.congressnavi.core.designsystem.CongressIcons
 import app.congressnavi.core.designsystem.CongressTheme
-import app.congressnavi.core.designsystem.FramedIconButton
-import app.congressnavi.core.designsystem.TouchSize
-import app.congressnavi.core.designsystem.framed
-import app.congressnavi.core.model.Level
+import app.congressnavi.core.designsystem.FrameDivider
+import app.congressnavi.core.designsystem.isMotionReduced
 import app.congressnavi.core.model.turnDegrees
 import app.congressnavi.core.model.webLink
 import app.congressnavi.feature.map.plan.FloorPlan
@@ -118,20 +102,17 @@ import app.congressnavi.feature.map.plan.planGestures
 import app.congressnavi.feature.map.plan.planWheel
 import app.congressnavi.feature.map.plan.rememberLabelPainter
 import app.congressnavi.feature.map.plan.rememberMapCameraState
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.roundToInt
 
-/** The map with everything on it. [onSettings] and [onEditQuick] lead to the settings. */
+/** The map with everything on it. */
 @Composable
 fun MapScreen(
     viewModel: MapViewModel,
     onSettings: () -> Unit,
-    onEditQuick: () -> Unit,
     modifier: Modifier = Modifier,
     drawing: CoroutineDispatcher = rememberDrawingDispatcher(),
 ) {
@@ -145,7 +126,7 @@ fun MapScreen(
         MapUiState.Loading -> Box(modifier.fillMaxSize().background(CongressTheme.colors.map.outside), Alignment.Center) {
             Barbara(Modifier.size(96.dp))
         }
-        is MapUiState.Content -> Content(content, heading, viewModel, onSettings, onEditQuick, drawing, modifier)
+        is MapUiState.Content -> Content(content, heading, viewModel, onSettings, drawing, modifier)
     }
 }
 
@@ -153,8 +134,7 @@ fun MapScreen(
 @Composable
 private fun rememberDrawingDispatcher(): CoroutineDispatcher = remember { Dispatchers.Default.limitedParallelism(1) }
 
-/** Whether the visitor turned off animations in the system. */
-private fun Context.isMotionReduced() = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+private const val ARRIVAL_MILLIS = 20_000L
 
 /** Parts of the screen that cover the map. */
 private enum class Part { Top, Side, Sheet }
@@ -165,7 +145,6 @@ private fun Content(
     heading: State<Double?>,
     viewModel: MapViewModel,
     onSettings: () -> Unit,
-    onEditQuick: () -> Unit,
     drawing: CoroutineDispatcher,
     modifier: Modifier = Modifier,
 ) {
@@ -175,7 +154,7 @@ private fun Content(
     var map by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var isMoved by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
-    var turnsAlong by rememberSaveable { mutableStateOf(!context.isMotionReduced()) }
+    val turnsAlong = content.settings.turnsAlong ?: !context.isMotionReduced
     // Without a compass nobody knows how to turn the map.
     // Derived, because the heading changes many times per second and nothing else here depends on it.
     val hasCompass by remember { derivedStateOf { heading.value != null } }
@@ -193,8 +172,10 @@ private fun Content(
         }
     }
     val message = rememberMessage(content.event)
-    // The search covers everything, also for a screen reader.
-    val below = if (content.search != null) Modifier.clearAndSetSemantics {} else Modifier
+    // The search covers everything, also for a screen reader and a keyboard.
+    val below = if (content.search == null) Modifier else {
+        Modifier.clearAndSetSemantics {}.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+    }
 
     CameraMoves(content, camera, heading, isFollowing = navigation != null && !isMoved, turns = turns, onFocus = { isMoved = false })
     var touches by remember { mutableIntStateOf(0) }
@@ -212,6 +193,10 @@ private fun Content(
     val onZoom = { factor: Double ->
         isMoved = true
         camera.zoomBy(factor)
+    }
+    val onPan = { x: Int, y: Int ->
+        isMoved = true
+        camera.panBy(x, y)
     }
     BoxWithConstraints(modifier.fillMaxSize().then(countTouches).onKeyEvent { event -> event.zoomFactor()?.let(onZoom) != null }) {
         val isWide = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxHeight < 520.dp)
@@ -236,6 +221,7 @@ private fun Content(
             shown = shown,
             drawing = drawing,
             onZoom = onZoom,
+            onPan = onPan,
             modifier = Modifier
                 .fillMaxSize()
                 .then(below)
@@ -267,8 +253,10 @@ private fun Content(
             content = content,
             camera = camera,
             heading = heading,
+            hasCompass = hasCompass,
             viewModel = viewModel,
-            message = message.takeIf { content.search == null },
+            message = message,
+            maxHeight = maxHeight * 0.5f,
             modifier = below
                 .align(Alignment.TopEnd)
                 .then(if (isWide) Modifier.width(maxWidth - sheetWidth) else Modifier.fillMaxWidth())
@@ -293,7 +281,7 @@ private fun Content(
             },
             onNames = viewModel::toggleNames,
             onZoom = onZoom,
-            onTurn = { if (navigation != null) turnsAlong = !turnsAlong else camera.animateTo(camera.camera.copy(up = 0.0)) },
+            onTurn = { if (navigation != null) viewModel.setTurnsAlong(!turnsAlong) else camera.animateTo(camera.camera.copy(up = 0.0)) },
             onCenter = {
                 isMoved = false
                 content.position?.let { position ->
@@ -311,7 +299,7 @@ private fun Content(
         SheetArea(
             content = content,
             viewModel = viewModel,
-            onEditQuick = onEditQuick,
+            onSettings = onSettings,
             modifier = if (isWide) {
                 below.align(Alignment.TopStart).width(sheetWidth).fillMaxHeight().covers(Part.Sheet)
             } else {
@@ -356,24 +344,35 @@ private fun PlanLayers(
     shown: ShownLabels,
     drawing: CoroutineDispatcher,
     onZoom: (Double) -> Unit,
+    onPan: (x: Int, y: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sheet = content.sheet
     val navigation = sheet as? Sheet.Navigation
     val destination = navigation?.destination ?: sheet as? Sheet.Destination
     val description = stringResource(R.string.map_description, content.level.label())
-    val zoomIn = stringResource(R.string.map_zoom_in)
-    val zoomOut = stringResource(R.string.map_zoom_out)
+    // What two fingers do, for people who use a screen reader, a switch or a keyboard.
+    val actions = listOf(
+        stringResource(R.string.map_zoom_in) to { onZoom(ZOOM_STEP) },
+        stringResource(R.string.map_zoom_out) to { onZoom(1 / ZOOM_STEP) },
+        stringResource(R.string.map_left) to { onPan(-1, 0) },
+        stringResource(R.string.map_right) to { onPan(1, 0) },
+        stringResource(R.string.map_up) to { onPan(0, -1) },
+        stringResource(R.string.map_down) to { onPan(0, 1) },
+    )
     Box(
-        modifier.semantics {
-            contentDescription = description
-            customActions = listOf(ZOOM_STEP to zoomIn, 1 / ZOOM_STEP to zoomOut).map { (factor, label) ->
-                CustomAccessibilityAction(label) {
-                    onZoom(factor)
-                    true
+        modifier
+            .onKeyEvent { event -> event.panDirection()?.let { (x, y) -> onPan(x, y) } != null }
+            .focusable()
+            .semantics {
+                contentDescription = description
+                customActions = actions.map { (label, action) ->
+                    CustomAccessibilityAction(label) {
+                        action()
+                        true
+                    }
                 }
-            }
-        },
+            },
     ) {
         FloorPlan(camera, content.floors[content.level], drawing, Modifier.fillMaxSize())
         PlanOverlay(
@@ -395,14 +394,27 @@ private fun PlanLayers(
             ),
             heading = { heading.value },
             covered = covered,
-            labels = rememberLabelPainter(appLanguage()),
+            labels = rememberLabelPainter(appLanguage(), content.settings.simpleFont),
             shown = shown,
             modifier = Modifier.fillMaxSize(),
         )
     }
 }
 
-private const val ZOOM_STEP = 1.6
+internal const val ZOOM_STEP = 1.6
+
+/** The arrow keys while the map has the focus. */
+private fun KeyEvent.panDirection(): Pair<Int, Int>? = if (type != KeyEventType.KeyDown) {
+    null
+} else {
+    when (key) {
+        Key.DirectionLeft -> -1 to 0
+        Key.DirectionRight -> 1 to 0
+        Key.DirectionUp -> 0 to -1
+        Key.DirectionDown -> 0 to 1
+        else -> null
+    }
+}
 
 /** Plus and minus on a keyboard. */
 private fun KeyEvent.zoomFactor(): Double? = if (type != KeyEventType.KeyDown) {
@@ -415,97 +427,25 @@ private fun KeyEvent.zoomFactor(): Double? = if (type != KeyEventType.KeyDown) {
     }
 }
 
-/** Moves the camera to what is new, or along with the visitor. */
-@Composable
-private fun CameraMoves(
-    content: MapUiState.Content,
-    camera: MapCameraState,
-    heading: State<Double?>,
-    isFollowing: Boolean,
-    turns: Boolean,
-    onFocus: () -> Unit,
-) {
-    var lastFocus by rememberSaveable { mutableIntStateOf(0) }
-    val focus = content.focus
-    LaunchedEffect(focus?.id) {
-        if (focus == null || focus.points.isEmpty() || focus.id <= lastFocus) return@LaunchedEffect
-        // The sheet has to get its new size first, because the map uses the rest.
-        repeat(2) { withFrameNanos {} }
-        lastFocus = focus.id
-        onFocus()
-        camera.animateTo(if (focus.points.size == 1) camera.at(focus.points.first(), PLACE_ZOOM) else camera.fitting(focus.points))
-    }
-    val current by rememberUpdatedState(content)
-    LaunchedEffect(isFollowing, turns) {
-        if (!isFollowing) return@LaunchedEffect
-        camera.stop()
-        var up = camera.camera.up
-        snapshotFlow {
-            val shown = (current.sheet as? Sheet.Navigation)?.on?.shown
-            val wanted = if (turns) heading.value ?: up else 0.0
-            if (abs(turnDegrees(up, wanted)) > QUIET_DEGREES || !turns) up = wanted
-            shown?.let { camera.at(it, NAVIGATION_ZOOM).copy(up = up) }
-        }.collectLatest { target ->
-            if (target == null) return@collectLatest
-            var last = withFrameNanos { it }
-            while (true) {
-                val now = withFrameNanos { it }
-                val part = 1 - exp((last - now) / 1e9 * FOLLOW_SPEED)
-                last = now
-                val next = camera.camera.towards(target, part)
-                val isThere = abs(turnDegrees(next.up, target.up)) < 0.1 && maxOf(abs(next.x - target.x), abs(next.y - target.y)) * target.scale < 0.5 &&
-                    abs(next.scale / target.scale - 1) < 0.002
-                camera.jumpTo(if (isThere) target else next)
-                if (isThere) break
-            }
-        }
-    }
-}
-
-private const val PLACE_ZOOM = 6.0
-private const val NAVIGATION_ZOOM = 8.0
-private const val FOLLOW_SPEED = 5.0
-private const val QUIET_DEGREES = 3.0
-
-/** Vibrations, and a screen that stays on during the navigation. */
-@Composable
-private fun ScreenEvents(event: Event?, isNavigating: Boolean, signOfLife: Any?) {
-    val view = LocalView.current
-    // A phone that lies forgotten on a table would be empty soon.
-    LaunchedEffect(view, isNavigating, signOfLife) {
-        view.keepScreenOn = isNavigating
-        delay(FORGOTTEN_MILLIS)
-        view.keepScreenOn = false
-    }
-    DisposableEffect(view) { onDispose { view.keepScreenOn = false } }
-    var felt by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(event?.id) {
-        if (event == null || event.id <= felt) return@LaunchedEffect
-        felt = event.id
-        when (event.kind) {
-            Event.Kind.Aligned -> view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            Event.Kind.Rerouted -> view.performHapticFeedback(HapticFeedbackConstants.REJECT)
-            Event.Kind.Arrived -> view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            else -> Unit
-        }
-    }
-}
-
 /** The position or the instruction, and below it short messages. */
 @Composable
 private fun TopBoxes(
     content: MapUiState.Content,
     camera: MapCameraState,
     heading: State<Double?>,
+    hasCompass: Boolean,
     viewModel: MapViewModel,
-    message: Int?,
+    message: MutableState<Event?>,
+    maxHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // With a large font the instruction and a message may need more than there is.
+    Column(modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (val sheet = content.sheet) {
             Sheet.Home -> PositionBox(content, viewModel::correctPosition)
             is Sheet.Navigation -> NavigationBox(
                 navigation = sheet,
+                hasCompass = hasCompass,
                 arrow = {
                     val bearing = sheet.on.bearing
                     // Without a compass the arrow fits the map on the screen, else the phone in the hand.
@@ -517,220 +457,7 @@ private fun TopBoxes(
             )
             else -> Unit
         }
-        if (message != null) Message(message)
-    }
-}
-
-@Composable
-private fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
-    val position = content.position
-    val isLarge = LocalDensity.current.fontScale > 1.3f
-    val wrong = @Composable {
-        Text(
-            text = stringResource(R.string.position_wrong),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            textDecoration = TextDecoration.Underline,
-        )
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .framed()
-            .clickable(role = Role.Button, onClick = onClick)
-            .defaultMinSize(minHeight = 54.dp)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Barbara(Modifier.size(36.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = if (position == null) stringResource(R.string.position_ask) else content.nearby?.name?.text() ?: stringResource(R.string.position_known),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = if (isLarge) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = if (position == null) {
-                    stringResource(R.string.position_ask_hint)
-                } else {
-                    listOfNotNull(
-                        content.nearby?.hall?.text(),
-                        position.point.level.label(),
-                        stringResource(R.string.position_accuracy, position.accuracy.roundToInt()),
-                    ).joinToString(", ")
-                },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = if (isLarge) 3 else 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (position != null && isLarge) wrong()
-        }
-        if (position != null && !isLarge) wrong()
-    }
-}
-
-/** The text of the last [event] as long as it is new. */
-@Composable
-private fun rememberMessage(event: Event?): Int? {
-    var seen by rememberSaveable { mutableIntStateOf(0) }
-    // An event without a text leaves the current message alone.
-    var shown by remember { mutableStateOf<Event?>(null) }
-    LaunchedEffect(event?.id) {
-        if (event == null || event.id <= seen) return@LaunchedEffect
-        seen = event.id
-        if (event.kind.message != null) shown = event
-    }
-    LaunchedEffect(shown) {
-        delay(MESSAGE_MILLIS)
-        shown = null
-    }
-    return shown?.kind?.message
-}
-
-@Composable
-internal fun Message(text: Int, modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(text),
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.inverseSurface)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.inverseOnSurface,
-        style = MaterialTheme.typography.labelLarge,
-    )
-}
-
-private val Event.Kind.message: Int?
-    get() = when (this) {
-        Event.Kind.PositionSet -> R.string.message_position_set
-        Event.Kind.Rerouted -> R.string.message_rerouted
-        Event.Kind.ClosedNextOne -> R.string.message_closed_next
-        Event.Kind.ClosedAfterAll -> R.string.message_closed_after_all
-        Event.Kind.NotChecked -> R.string.message_not_checked
-        Event.Kind.UnknownPlace -> R.string.message_unknown_place
-        Event.Kind.StepsDenied -> R.string.message_steps_denied
-        Event.Kind.Aligned, Event.Kind.Arrived -> null
-    }
-
-private const val MESSAGE_MILLIS = 4_000L
-private const val FORGOTTEN_MILLIS = 300_000L
-private const val ARRIVAL_MILLIS = 20_000L
-
-/** Names, floors, direction and the way back to the visitor. */
-@Composable
-private fun SideButtons(
-    content: MapUiState.Content,
-    isMoved: Boolean,
-    isTurned: Boolean,
-    turnsAlong: Boolean,
-    camera: MapCameraState,
-    picksLevel: Boolean,
-    onPickLevel: (Boolean) -> Unit,
-    /** The height that no box covers. */
-    spaceAbove: Dp,
-    maxHeight: Dp,
-    onLevel: (Level) -> Unit,
-    onNames: () -> Unit,
-    onZoom: (Double) -> Unit,
-    onTurn: () -> Unit,
-    onCenter: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isNavigating = content.sheet is Sheet.Navigation
-    if (picksLevel) {
-        // All floors need the whole height of a small phone.
-        LevelPicker(
-            content = content,
-            onLevel = {
-                onPickLevel(false)
-                onLevel(it)
-            },
-            modifier = modifier.heightIn(max = maxHeight),
-        )
-        return
-    }
-    // In a short window the buttons stand in several columns, so that they never cover the instruction.
-    FlowColumn(
-        modifier = modifier.heightIn(max = maxOf(spaceAbove, TouchSize)),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        FramedIconButton(
-            icon = if (content.settings.allNames) CongressIcons.LabelFilled else CongressIcons.Label,
-            description = stringResource(if (content.settings.allNames) R.string.map_hide_names else R.string.map_show_names),
-            onClick = onNames,
-        )
-        LevelButton(content.level) { onPickLevel(true) }
-        if (content.settings.zoomButtons) {
-            FramedIconButton(CongressIcons.Add, stringResource(R.string.map_zoom_in), { onZoom(ZOOM_STEP) })
-            FramedIconButton(CongressIcons.Remove, stringResource(R.string.map_zoom_out), { onZoom(1 / ZOOM_STEP) })
-        }
-        if (isNavigating || isTurned) {
-            FramedIconButton(
-                icon = CongressIcons.Navigation,
-                description = stringResource(if (!isNavigating) R.string.map_straighten else if (turnsAlong) R.string.map_fix else R.string.map_turn_along),
-                onClick = onTurn,
-                active = isNavigating && turnsAlong,
-                iconModifier = Modifier.graphicsLayer { rotationZ = -camera.camera.up.toFloat() },
-            )
-        }
-        if (isMoved && content.position != null) {
-            FramedIconButton(CongressIcons.MyLocation, stringResource(R.string.map_center), onCenter)
-        }
-    }
-}
-
-@Composable
-private fun LevelButton(level: Level, onClick: () -> Unit) {
-    val pickLabel = stringResource(R.string.map_pick_level, level.label())
-    Box(
-        modifier = Modifier
-            .size(TouchSize)
-            .framed()
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = pickLabel },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(level.shortLabel(), style = MaterialTheme.typography.headlineSmall)
-    }
-}
-
-/** All floors, with marks for the way and the visitor. */
-@Composable
-private fun LevelPicker(content: MapUiState.Content, onLevel: (Level) -> Unit, modifier: Modifier = Modifier) {
-    val colors = CongressTheme.colors
-    val onRoute = content.route?.points?.mapTo(HashSet()) { it.level }.orEmpty()
-    val here = content.position?.point?.level
-    // The list may be too tall for a small phone. Then it begins at the end where the current floor is.
-    val scroll = rememberScrollState(if (content.level < Level.Second) Int.MAX_VALUE else 0)
-    Column(modifier.width(190.dp).framed().verticalScroll(scroll)) {
-        for (level in Level.entries.reversed()) {
-            val isShown = level == content.level
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(if (isShown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background.copy(alpha = 0f))
-                    .clickable(role = Role.Button) { onLevel(level) }
-                    .semantics { selected = isShown }
-                    .defaultMinSize(minHeight = TouchSize)
-                    .padding(end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(7.dp).height(TouchSize).background(if (level in onRoute) colors.me else colors.me.copy(alpha = 0f)))
-                Text(
-                    text = level.label(),
-                    modifier = Modifier.weight(1f),
-                    color = if (isShown) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (level == here) Barbara(Modifier.size(24.dp))
-            }
-        }
+        if (content.search == null) Message(message)
     }
 }
 
@@ -738,7 +465,7 @@ private fun LevelPicker(content: MapUiState.Content, onLevel: (Level) -> Unit, m
 private fun SheetArea(
     content: MapUiState.Content,
     viewModel: MapViewModel,
-    onEditQuick: () -> Unit,
+    onSettings: () -> Unit,
     insets: WindowInsets,
     modifier: Modifier = Modifier,
 ) {
@@ -747,6 +474,13 @@ private fun SheetArea(
     val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         viewModel.start()
         viewModel.onPermissionChanged(isGranted)
+    }
+    val title = when (val sheet = content.sheet) {
+        Sheet.Home -> stringResource(R.string.search_hint)
+        is Sheet.Destination -> sheet.place.title()
+        is Sheet.PickPosition -> stringResource(R.string.position_title)
+        is Sheet.Navigation -> stringResource(R.string.towards_target, sheet.destination.place.title())
+        is Sheet.Arrived -> stringResource(R.string.arrived_title)
     }
     var explainsSteps by rememberSaveable { mutableStateOf(false) }
     if (explainsSteps) {
@@ -765,12 +499,15 @@ private fun SheetArea(
             .background(MaterialTheme.colorScheme.background)
             // Taps between the buttons must not reach the map below.
             .pointerInput(Unit) {}
-            .semantics { isTraversalGroup = true },
+            .semantics {
+                isTraversalGroup = true
+                paneTitle = title
+            },
     ) {
-        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
+        FrameDivider()
         Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(insets)) {
             when (val sheet = content.sheet) {
-                Sheet.Home -> HomeSheet(content.settings.quickCategories, viewModel::openSearch, viewModel::openCategory, onEditQuick)
+                Sheet.Home -> HomeSheet(content.settings.quickCategories, viewModel::openSearch, viewModel::openCategory, onSettings)
                 is Sheet.Destination -> DestinationSheet(
                     destination = sheet,
                     isFavorite = sheet.place.id in content.settings.favorites,

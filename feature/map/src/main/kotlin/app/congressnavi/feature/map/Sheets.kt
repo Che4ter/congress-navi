@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,22 +25,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.Barbara
+import app.congressnavi.core.designsystem.CategoryTile
+import app.congressnavi.core.designsystem.CheckRow
 import app.congressnavi.core.designsystem.CongressIcons
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.designsystem.FrameWidth
 import app.congressnavi.core.designsystem.FramedButton
 import app.congressnavi.core.designsystem.MainButton
 import app.congressnavi.core.designsystem.PlainIconButton
+import app.congressnavi.core.designsystem.R as DesignR
 import app.congressnavi.core.designsystem.TitleBar
 import app.congressnavi.core.designsystem.TouchSize
 import app.congressnavi.core.designsystem.framed
@@ -57,7 +57,7 @@ private val SheetPadding = 14.dp
 
 /** «Wohin?» and the four buttons. */
 @Composable
-internal fun HomeSheet(quick: List<PlaceCategory>, onSearch: () -> Unit, onCategory: (PlaceCategory) -> Unit, onEditQuick: () -> Unit) {
+internal fun HomeSheet(quick: List<PlaceCategory>, onSearch: () -> Unit, onCategory: (PlaceCategory) -> Unit, onSettings: () -> Unit) {
     Column(Modifier.padding(SheetPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier
@@ -73,7 +73,7 @@ internal fun HomeSheet(quick: List<PlaceCategory>, onSearch: () -> Unit, onCateg
             Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.headlineSmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (category in quick) CategoryButton(category, { onCategory(category) }, onEditQuick, Modifier.weight(1f))
+            for (category in quick) CategoryButton(category, { onCategory(category) }, onSettings, Modifier.weight(1f))
         }
     }
 }
@@ -82,23 +82,15 @@ internal fun HomeSheet(quick: List<PlaceCategory>, onSearch: () -> Unit, onCateg
 @Composable
 private fun CategoryButton(category: PlaceCategory, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = CongressTheme.colors
-    Column(
-        modifier = modifier
-            .framed(category.style.color, colors.onMe)
-            .combinedClickable(
-                role = Role.Button,
-                onLongClickLabel = stringResource(R.string.home_edit_buttons),
-                onLongClick = onLongClick,
-                onClick = onClick,
-            )
-            .defaultMinSize(minHeight = 84.dp)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-    ) {
-        Icon(painterResource(category.style.icon), null, Modifier.size(32.dp), tint = colors.onMe)
-        Text(category.label(), color = colors.onMe, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-    }
+    CategoryTile(
+        category,
+        modifier.framed(category.style.color, colors.onMe).combinedClickable(
+            role = Role.Button,
+            onLongClickLabel = stringResource(R.string.home_edit_buttons),
+            onLongClick = onLongClick,
+            onClick = onClick,
+        ),
+    )
 }
 
 /** A place, how long it takes and the one button to go there. */
@@ -123,7 +115,6 @@ internal fun DestinationSheet(
             title = category?.label() ?: place.title(),
             color = style.color,
             onColor = CongressTheme.colors.onMe,
-            titleModifier = Modifier.semantics { heading() },
         ) {
             if (!place.isSpot) {
                 PlainIconButton(
@@ -140,7 +131,8 @@ internal fun DestinationSheet(
                 if (way is Way.Found) Text(minutesText(way.seconds), style = MaterialTheme.typography.displayMedium)
                 Column {
                     if (way is Way.Found) {
-                        Text(stringResource(R.string.place_arrival, way.arrival.clockText()), style = MaterialTheme.typography.labelLarge)
+                        val metres = stringResource(R.string.metres, metres(way.summary.route.metres))
+                        Text("$metres, ${stringResource(R.string.place_arrival, way.arrival.clockText())}", style = MaterialTheme.typography.labelLarge)
                         destination.startsAt?.let { Text(startText(way.arrival, it), style = MaterialTheme.typography.labelLarge) }
                     }
                     if (category != null) Text(place.title(), style = MaterialTheme.typography.bodyMedium)
@@ -161,7 +153,7 @@ internal fun DestinationSheet(
                 is Way.Found -> {
                     WayLine(way.summary)
                     MainButton(
-                        text = stringResource(if (way.isChecking) R.string.place_checking else R.string.place_go),
+                        text = stringResource(if (way.isChecking) R.string.place_checking else DesignR.string.common_go),
                         onClick = onStart,
                         icon = CongressIcons.Navigation,
                         enabled = !way.isChecking,
@@ -176,24 +168,15 @@ internal fun DestinationSheet(
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier
-                        .toggleable(destination.stepFree, role = Role.Checkbox) { onStepFree() }
-                        .defaultMinSize(minHeight = TouchSize),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(painterResource(if (destination.stepFree) CongressIcons.CheckBox else CongressIcons.CheckBoxBlank), null)
-                    Text(stringResource(R.string.place_step_free), style = MaterialTheme.typography.labelLarge)
-                }
-                if (category != null) {
-                    Box(
-                        modifier = Modifier.clickable(role = Role.Button, onClick = onOthers).defaultMinSize(minHeight = TouchSize),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.place_show_others), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
+                CheckRow(stringResource(R.string.place_step_free), destination.stepFree, { onStepFree() })
+                if (category != null) FramedButton(stringResource(R.string.place_show_others), onOthers)
+            }
+            if (destination.stepFree) {
+                Text(
+                    stringResource(R.string.place_step_free_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }
@@ -202,7 +185,11 @@ internal fun DestinationSheet(
 @Composable
 private fun Notice(text: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().border(FrameWidth, CongressTheme.colors.line).padding(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(FrameWidth, CongressTheme.colors.line)
+            .padding(14.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -215,7 +202,9 @@ private fun Notice(text: String) {
 @Composable
 private fun WayLine(summary: RouteSummary) {
     val changes = summary.route.steps.filterIsInstance<RouteStep.Change>()
-    val texts = changes.map { it.text() }
+    val steps = stringResource(R.string.step_with_stairs)
+    val hasSteps = summary.route.steps.any { it is RouteStep.Walk && it.hasSteps }
+    val texts = changes.map { it.text() } + listOfNotNull(steps.takeIf { hasSteps })
     val description = if (texts.isEmpty()) stringResource(R.string.place_same_floor) else texts.joinToString(", ")
     val color = CongressTheme.colors.line
     Row(
@@ -262,7 +251,7 @@ internal fun PickPositionSheet(
     onClose: () -> Unit,
 ) {
     Column {
-        TitleBar(stringResource(R.string.position_title), titleModifier = Modifier.semantics { heading() }) {
+        TitleBar(stringResource(R.string.position_title)) {
             PlainIconButton(CongressIcons.Close, stringResource(R.string.close), onClose)
         }
         Column(Modifier.padding(SheetPadding), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -310,7 +299,7 @@ internal fun ArrivedSheet(place: Place, onDone: () -> Unit) {
                     },
                     style = MaterialTheme.typography.displaySmall,
                 )
-                Text(place.title(), color = LocalContentColor.current)
+                Text(place.title())
             }
         }
         MainButton(stringResource(R.string.arrived_done), onDone)

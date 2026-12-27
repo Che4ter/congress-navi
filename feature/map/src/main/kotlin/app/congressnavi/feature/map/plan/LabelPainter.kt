@@ -1,5 +1,6 @@
 package app.congressnavi.feature.map.plan
 
+import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.runtime.Composable
@@ -14,21 +15,24 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import app.congressnavi.core.designsystem.CongressColors
 import app.congressnavi.core.designsystem.CongressTheme
+import app.congressnavi.core.designsystem.R as DesignR
 import app.congressnavi.core.designsystem.style
 import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceKind
-import app.congressnavi.core.designsystem.R as DesignR
 
 /** Measures and draws the names on the map. Every text is measured only once. */
 internal class LabelPainter(
     typeface: Typeface,
     private val density: Float,
     fontScale: Float,
+    /** Bold texts are a setting of the system. */
+    isBold: Boolean,
     private val colors: CongressColors,
     private val icons: Map<PlaceKind, Painter>,
     /** Painters of their own, because one keeps only a single size and draws it late. */
@@ -38,10 +42,12 @@ internal class LabelPainter(
     private class TextBlock(val lines: List<String>, val size: Size)
 
     private val textScale = density * fontScale.coerceAtMost(LARGEST_FONT_SCALE)
+    private val iconScale = density * fontScale.coerceIn(1f, LARGEST_ICON_SCALE)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.typeface = typeface
         textAlign = Paint.Align.CENTER
         letterSpacing = 0.02f
+        isFakeBoldText = isBold
     }
     private val halo = Paint(fill).apply {
         style = Paint.Style.STROKE
@@ -56,7 +62,7 @@ internal class LabelPainter(
         get() = when (this) {
             LabelStyle.Text -> 0f
             LabelStyle.Selected -> SELECTED_ICON * density
-            LabelStyle.Icon, LabelStyle.IconAndText -> ICON * density
+            LabelStyle.Icon, LabelStyle.IconAndText -> ICON * iconScale
         }
 
     private val LabelStyle.hasText get() = this == LabelStyle.Text || this == LabelStyle.IconAndText
@@ -77,34 +83,34 @@ internal class LabelPainter(
     private operator fun Size.plus(padding: Float) = Size(width + padding, height + padding)
 
     fun DrawScope.draw(label: PlacedLabel) {
-        val alpha = if (label.isFaint) FAINT else 1f
         var top = label.box.top + PADDING * density / 2
         val middle = label.box.center.x
         val side = label.style.iconSide
         if (side > 0) {
-            drawIcon(label.place.kind, Offset(middle - side / 2, top), side, label.style == LabelStyle.Selected, alpha)
+            drawIcon(label.place.kind, Offset(middle - side / 2, top), side, label.style == LabelStyle.Selected)
             top += side + GAP * density
         }
         if (!label.style.hasText) return
         val block = block(label.place, label.style)
         val size = textSize(label.place, label.style)
         fill.textSize = size
-        fill.color = (if (label.place.kind == PlaceKind.Building) colors.map.labelMuted else colors.map.label).copy(alpha = alpha).toArgb()
+        // Faint names have another colour instead of being transparent, so that everybody can still read them.
+        fill.color = (if (label.isFaint || label.place.kind == PlaceKind.Building) colors.map.labelMuted else colors.map.label).toArgb()
         halo.textSize = size
         halo.strokeWidth = HALO * density
-        halo.color = colors.map.halo.copy(alpha = alpha * 0.9f).toArgb()
+        halo.color = colors.map.halo.copy(alpha = 0.9f).toArgb()
         val canvas = drawContext.canvas.nativeCanvas
         for (paint in listOf(halo, fill)) {
             block.lines.forEachIndexed { i, line -> canvas.drawText(line, middle, top + size * (i * LINE_HEIGHT + BASELINE), paint) }
         }
     }
 
-    private fun DrawScope.drawIcon(kind: PlaceKind, at: Offset, side: Float, isSelected: Boolean, alpha: Float) {
+    private fun DrawScope.drawIcon(kind: PlaceKind, at: Offset, side: Float, isSelected: Boolean) {
         if (isSelected) {
             val ring = 3 * density
             drawRect(colors.me, at - Offset(ring, ring), Size(side + 2 * ring, side + 2 * ring))
         }
-        drawIconBox((if (isSelected) selectedIcons else icons).getValue(kind), at, side, kind.style.color, colors.onMe, alpha)
+        drawIconBox((if (isSelected) selectedIcons else icons).getValue(kind), at, side, kind.style.color, colors.onMe)
     }
 
     companion object {
@@ -116,19 +122,19 @@ internal class LabelPainter(
         private const val LINE_WIDTH = 112f
         private const val LINE_HEIGHT = 0.95f
         private const val BASELINE = 0.74f
-        private const val FAINT = 0.6f
-        private const val LARGEST_FONT_SCALE = 1.5f
+        private const val LARGEST_FONT_SCALE = 2f
+        private const val LARGEST_ICON_SCALE = 1.5f
     }
 }
 
 /** A filled square with a dark frame and an icon in it. */
-internal fun DrawScope.drawIconBox(icon: Painter, at: Offset, side: Float, color: Color, ink: Color, alpha: Float = 1f) {
+internal fun DrawScope.drawIconBox(icon: Painter, at: Offset, side: Float, color: Color, ink: Color) {
     val frame = side / 14
-    drawRect(color, at, Size(side, side), alpha)
-    drawRect(ink, at + Offset(frame / 2, frame / 2), Size(side - frame, side - frame), alpha, Stroke(frame))
+    drawRect(color, at, Size(side, side))
+    drawRect(ink, at + Offset(frame / 2, frame / 2), Size(side - frame, side - frame), style = Stroke(frame))
     val inner = side * 0.64f
     translate(at.x + (side - inner) / 2, at.y + (side - inner) / 2) {
-        with(icon) { draw(Size(inner, inner), alpha, ColorFilter.tint(ink)) }
+        with(icon) { draw(Size(inner, inner), colorFilter = ColorFilter.tint(ink)) }
     }
 }
 
@@ -151,14 +157,15 @@ internal fun wrap(text: String, width: Float, measure: (String) -> Float): List<
 private const val MOST_LINES = 3
 
 @Composable
-internal fun rememberLabelPainter(language: String): LabelPainter {
+internal fun rememberLabelPainter(language: String, simpleFont: Boolean): LabelPainter {
     val resources = LocalResources.current
     val density = LocalDensity.current
     val colors = CongressTheme.colors
-    val typeface = remember(resources) { resources.getFont(DesignR.font.jersey_10) }
+    val typeface = remember(resources, simpleFont) { if (simpleFont) Typeface.DEFAULT else resources.getFont(DesignR.font.jersey_10) }
+    val isBold = LocalConfiguration.current.fontWeightAdjustment.let { it > 0 && it != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED }
     val icons = PlaceKind.entries.associateWith { painterResource(it.style.icon) }
     val selectedIcons = PlaceKind.entries.associateWith { painterResource(it.style.icon) }
-    return remember(density, colors, language, typeface) {
-        LabelPainter(typeface, density.density, density.fontScale, colors, icons, selectedIcons, language)
+    return remember(density, colors, language, typeface, isBold) {
+        LabelPainter(typeface, density.density, density.fontScale, isBold, colors, icons, selectedIcons, language)
     }
 }

@@ -79,6 +79,9 @@ internal class MapCameraState(initial: MapCamera, private val density: Float, pr
         }
     }
 
+    /** Moves by a third of the screen, to the right for a positive [x] and down for a positive [y]. */
+    fun panBy(x: Int, y: Int) = animateTo(camera.panned(Offset(-x * size.width / 3, -y * size.height / 3)))
+
     /** Zooms by [factor], while the spot at [at] stays where it is. */
     fun zoomBy(factor: Double, at: Offset = anchor) = animateTo(camera.changed(limited(camera.scale * factor), camera.up, at - anchor))
 

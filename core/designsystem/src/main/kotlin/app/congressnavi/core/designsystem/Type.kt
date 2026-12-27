@@ -21,7 +21,10 @@ internal val latinTypography = typographyOf(Jersey)
 
 internal val cyrillicTypography = typographyOf(Handjet)
 
-private fun typographyOf(titles: FontFamily) = Typography(
+/** People who read badly choose the font of their system for that. */
+internal val simpleTypography = typographyOf(FontFamily.Default, FontFamily.Default)
+
+private fun typographyOf(titles: FontFamily, texts: FontFamily = Hack) = Typography(
     displayLarge = title(titles, 60, 56),
     displayMedium = title(titles, 46, 44),
     displaySmall = title(titles, 40, 38),
@@ -31,16 +34,16 @@ private fun typographyOf(titles: FontFamily) = Typography(
     titleLarge = title(titles, 26, 26),
     titleMedium = title(titles, 22, 22),
     titleSmall = title(titles, 20, 20),
-    bodyLarge = text(16, 23),
-    bodyMedium = text(14, 20),
-    bodySmall = text(13, 18),
-    labelLarge = text(14, 20, FontWeight.Bold),
-    labelMedium = text(13, 18, FontWeight.Bold),
-    labelSmall = text(13, 17),
+    bodyLarge = text(texts, 16, 23),
+    bodyMedium = text(texts, 14, 20),
+    bodySmall = text(texts, 13, 18),
+    labelLarge = text(texts, 14, 20, FontWeight.Bold),
+    labelMedium = text(texts, 13, 18, FontWeight.Bold),
+    labelSmall = text(texts, 13, 17),
 )
 
 private fun title(family: FontFamily, size: Int, line: Int) =
     TextStyle(fontFamily = family, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.025.em)
 
-private fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = Hack, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight)
+private fun text(family: FontFamily, size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(fontFamily = family, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight)

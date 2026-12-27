@@ -23,6 +23,12 @@ public data class Settings(
     val allNames: Boolean = false,
     /** Buttons for people who cannot zoom with two fingers. */
     val zoomButtons: Boolean = false,
+    /** Whether the map turns with the visitor on the way. Null until they choose, then the system decides. */
+    val turnsAlong: Boolean? = null,
+    /** The visitor rolls or shuffles, so nobody can count steps. */
+    val onWheels: Boolean = false,
+    /** The font of the system instead of the pixel font. */
+    val simpleFont: Boolean = false,
     /** Metres per second. Starts with a leisurely pace and learns on the way. */
     val walkingSpeed: Double = 1.0,
     /** Ids of places, the newest first. */
@@ -59,6 +65,9 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
                 preferences[STEP_FREE] = settings.stepFree
                 preferences[ALL_NAMES] = settings.allNames
                 preferences[ZOOM_BUTTONS] = settings.zoomButtons
+                settings.turnsAlong?.let { preferences[TURNS_ALONG] = it }
+                preferences[ON_WHEELS] = settings.onWheels
+                preferences[SIMPLE_FONT] = settings.simpleFont
                 preferences[SPEED] = settings.walkingSpeed
                 preferences[FAVORITES] = settings.favorites.joinToString(",")
                 preferences[RECENT] = settings.recent.joinToString(",")
@@ -73,6 +82,9 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         stepFree = this[STEP_FREE] ?: false,
         allNames = this[ALL_NAMES] ?: false,
         zoomButtons = this[ZOOM_BUTTONS] ?: false,
+        turnsAlong = this[TURNS_ALONG],
+        onWheels = this[ON_WHEELS] ?: false,
+        simpleFont = this[SIMPLE_FONT] ?: false,
         walkingSpeed = this[SPEED] ?: Settings().walkingSpeed,
         favorites = this[FAVORITES].ids(),
         recent = this[RECENT].ids(),
@@ -85,6 +97,9 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         val STEP_FREE = booleanPreferencesKey("step_free")
         val ALL_NAMES = booleanPreferencesKey("all_names")
         val ZOOM_BUTTONS = booleanPreferencesKey("zoom_buttons")
+        val TURNS_ALONG = booleanPreferencesKey("turns_along")
+        val ON_WHEELS = booleanPreferencesKey("on_wheels")
+        val SIMPLE_FONT = booleanPreferencesKey("simple_font")
         val SPEED = doublePreferencesKey("walking_speed")
         val FAVORITES = stringPreferencesKey("favorites")
         val RECENT = stringPreferencesKey("recent")

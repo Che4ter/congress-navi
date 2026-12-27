@@ -21,18 +21,19 @@ import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker.CheckLeve
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.checkRoboAccessibility
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
+import java.util.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.TimeZone
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 /** Every state of the screen with the real map. */
 @RunWith(RobolectricTestRunner::class)
@@ -93,6 +94,20 @@ class MapScreenshotTest {
     fun destination_fontScale200() = capture {
         standAt(HACKERSPACE)
         it.choose(hall)
+    }
+
+    @Test
+    fun home_simpleFont() = capture(simpleFont = true) { viewModel ->
+        runBlocking { settings.update { it.copy(simpleFont = true, zoomButtons = true) } }
+        viewModel.standAt(hackerspace)
+    }
+
+    @Test
+    fun navigation_withoutCompass() = capture {
+        standAt(HACKERSPACE)
+        it.choose(hall)
+        composeRule.waitForIdle()
+        it.start()
     }
 
     @Test
@@ -205,10 +220,10 @@ class MapScreenshotTest {
     }
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
-    private fun capture(before: (MapViewModel) -> Unit) {
+    private fun capture(simpleFont: Boolean = false, before: (MapViewModel) -> Unit) {
         val viewModel = MapViewModel(RealMap.container(settings), positioning, clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
-            CongressTheme { MapScreen(viewModel, onSettings = {}, onEditQuick = {}, drawing = Dispatchers.Unconfined) }
+            CongressTheme(simpleFont) { MapScreen(viewModel, onSettings = {}, drawing = Dispatchers.Unconfined) }
         }
         composeRule.waitForIdle()
         before(viewModel)

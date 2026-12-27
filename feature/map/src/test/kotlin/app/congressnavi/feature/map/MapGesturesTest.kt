@@ -3,23 +3,33 @@ package app.congressnavi.feature.map
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipe
 import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.designsystem.CongressTheme
+import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.testing.FakePositioning
 import app.congressnavi.core.testing.FakeSettingsRepository
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,7 +39,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.time.Clock
 
 /** Fingers on the real map. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,7 +57,7 @@ class MapGesturesTest {
         viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            CongressTheme { MapScreen(viewModel, onSettings = {}, onEditQuick = {}, drawing = Dispatchers.Unconfined) }
+            CongressTheme { MapScreen(viewModel, onSettings = {}, drawing = Dispatchers.Unconfined) }
         }
         composeRule.waitForIdle()
         positioning.position.value = Position(RealMap.place("inspect").point, 4.0)
@@ -126,10 +135,44 @@ class MapGesturesTest {
     fun map_forScreenReaders_zooms() {
         assertTrue(isCentered())
         val actions = composeRule.onNode(hasContentDescription("Hallenplan", substring = true)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
-        assertEquals(listOf("Vergrössern", "Verkleinern"), actions.map { it.label })
-        composeRule.runOnUiThread { actions.last().action() }
+        assertEquals(listOf("Vergrössern", "Verkleinern", "Karte nach links", "Karte nach rechts", "Karte nach oben", "Karte nach unten"), actions.map { it.label })
+        composeRule.runOnUiThread { actions[1].action() }
         composeRule.waitForIdle()
         assertTrue(!isCentered())
+    }
+
+    @Test
+    fun map_withArrowKeys_moves() {
+        assertTrue(isCentered())
+        composeRule.onNode(hasContentDescription("Hallenplan", substring = true)).requestFocus().performKeyInput { pressKey(Key.DirectionLeft) }
+        composeRule.waitForIdle()
+        assertTrue(!isCentered())
+    }
+
+    /** A wrong first result must not become the position. */
+    @Test
+    fun searchKey_withSeveralResults_choosesNone() {
+        composeRule.runOnUiThread { viewModel.openSearch() }
+        composeRule.onNode(hasSetTextAction()).performTextInput("bar")
+        composeRule.waitForIdle()
+        assertTrue(content.search?.results.orEmpty().size > 1)
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+        composeRule.waitForIdle()
+        assertTrue(content.search != null)
+    }
+
+    /** Somebody who reads slowly must still learn that the way is not checked. */
+    @Test
+    fun message_thatMatters_staysUntilClosed() {
+        val place = RealMap.places.first { it.kind == PlaceKind.Bar }
+        composeRule.runOnUiThread { viewModel.choose(place) }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { viewModel.start() }
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(60_000)
+        composeRule.onNode(hasText("nicht geprüft", substring = true)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Schliessen").performClick()
+        composeRule.onNode(hasText("nicht geprüft", substring = true)).assertDoesNotExist()
     }
 
     @Test

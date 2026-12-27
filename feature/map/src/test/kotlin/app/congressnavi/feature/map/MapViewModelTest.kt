@@ -595,6 +595,44 @@ class MapViewModelTest {
         assertEquals(bar, viewModel.destination.place)
     }
 
+    /** A phone hears no steps from a wheelchair, although it has a sensor for them. */
+    @Test
+    fun navigation_onWheels_goesOnByHand() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        positioning.heading.value = 0.0
+        runCurrent()
+        assertFalse(viewModel.navigation.on.byHand)
+        viewModel.close()
+        runCurrent()
+        val data = FakeDataContainer(settings = FakeSettingsRepository(Settings(onWheels = true)))
+        val rolling = viewModel(data)
+        rolling.choose(stage)
+        runCurrent()
+        rolling.start()
+        runCurrent()
+        assertTrue(rolling.navigation.on.byHand)
+    }
+
+    @Test
+    fun navigation_ended_goesBackToTheCard() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.close()
+        runCurrent()
+        assertEquals(stage, viewModel.destination.place)
+        assertTrue(viewModel.destination.way is Way.Found)
+        viewModel.close()
+        assertEquals(Sheet.Home, viewModel.content.sheet)
+    }
+
+    @Test
+    fun category_accessibleToilet_needsNoStairs() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.openCategory(PlaceCategory.AccessibleWc)
+        runCurrent()
+        assertTrue(viewModel.destination.stepFree)
+    }
+
     @Test
     fun category_likelyClosedPlace_isSkippedButCanBeChosen() = runTest(main) {
         standAt(point(139.0, 404.0))
