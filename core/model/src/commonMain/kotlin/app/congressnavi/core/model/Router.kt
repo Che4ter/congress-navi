@@ -144,12 +144,16 @@ public class Reach internal constructor(
         val points = mutableListOf<MapPoint>()
         val steps = mutableListOf<RouteStep>()
         for (part in partsTo(goal)) {
-            part.arrival?.let { edge ->
+            // A few stairs inside a floor are no step of their own. Nobody could tell when they are done.
+            val arrival = part.arrival?.takeIf { grid.pointOf(it.from).level != grid.pointOf(it.to).level }
+            arrival?.let { edge ->
                 val from = points.last()
                 val to = grid.pointOf(edge.to)
                 steps += RouteStep.Change(points.lastIndex, points.size, edge.metres, edge.kind, from.level, to.level)
             }
-            val first = points.size
+            val walked = (steps.lastOrNull() as? RouteStep.Walk)?.takeIf { arrival == null }
+            if (walked != null) steps.removeAt(steps.lastIndex)
+            val first = walked?.first ?: if (arrival == null && points.isNotEmpty()) points.lastIndex else points.size
             straighten(part.cells).mapTo(points, grid::pointOf)
             val metres = (first + 1..points.lastIndex).sumOf { points[it - 1].planDistanceTo(points[it]) }
             if (points.lastIndex > first) steps += RouteStep.Walk(first, points.lastIndex, metres)

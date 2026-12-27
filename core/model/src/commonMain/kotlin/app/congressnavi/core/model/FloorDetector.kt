@@ -8,10 +8,15 @@ import kotlin.math.pow
  * slow changes of the weather, but not the quick ones of an escalator.
  */
 public class FloorDetector {
+    private class Height(val at: Long, val metres: Double)
+
     private var reference: Double? = null
     private var smoothed = 0.0
     private var lastAt = 0L
     private var steadySince = 0L
+
+    /** The smoothed heights of the last seconds, the oldest first. */
+    private val window = ArrayDeque<Height>()
 
     /** True from the first metre up or down until [update] has told about it. */
     public val isClimbing: Boolean get() = reference?.let { abs(smoothed - it) >= SAME_FLOOR } == true
@@ -28,13 +33,15 @@ public class FloorDetector {
             smoothed = height
             lastAt = now
             steadySince = now
+            window.clear()
             return null
         }
         val seconds = (now - lastAt) / 1000.0
         lastAt = now
-        val previous = smoothed
         smoothed += (height - smoothed) * (seconds / (seconds + SMOOTHING_SECONDS))
-        if (seconds > 0 && abs(smoothed - previous) / seconds > MOVING) steadySince = now
+        // Sensors tremble by some decimetres, so only a whole window tells whether somebody still goes up or down.
+        val isSteady = isSteady(now)
+        if (!isSteady) steadySince = now
         val climbed = smoothed - before
         if (abs(climbed) < SAME_FLOOR) {
             reference = before + climbed * (seconds / (seconds + WEATHER_SECONDS))
@@ -45,21 +52,31 @@ public class FloorDetector {
             if (now - steadySince > SETTLED_MILLIS) reference = smoothed
             return null
         }
-        if (now - steadySince < STEADY_MILLIS) return null
+        if (!isSteady) return null
         reference = smoothed
         return climbed
+    }
+
+    private fun isSteady(now: Long): Boolean {
+        if (window.isEmpty() || now - window.last().at >= SAMPLE_MILLIS) window += Height(now, smoothed)
+        while (window.size > 1 && window[1].at <= now - WINDOW_MILLIS) window.removeFirst()
+        val oldest = window.first()
+        return oldest.at <= now - WINDOW_MILLIS && abs(smoothed - oldest.metres) < STEADY_METRES
     }
 
     private companion object {
         const val SEA_LEVEL_METRES = 44330.0
         const val SEA_LEVEL_PRESSURE = 1013.25
         const val GAP_MILLIS = 60_000L
-        const val SMOOTHING_SECONDS = 1.0
+        const val SMOOTHING_SECONDS = 1.5
         const val WEATHER_SECONDS = 60.0
-        const val MOVING = 0.12
         const val SAME_FLOOR = 1.2
         const val ONE_FLOOR = 2.3
-        const val STEADY_MILLIS = 2_000L
-        const val SETTLED_MILLIS = 15_000L
+        const val WINDOW_MILLIS = 3_000L
+        const val SAMPLE_MILLIS = 200L
+
+        /** An escalator makes twice as much in the same time. */
+        const val STEADY_METRES = 0.4
+        const val SETTLED_MILLIS = 10_000L
     }
 }

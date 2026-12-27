@@ -5,7 +5,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
@@ -125,6 +127,7 @@ class RepositoriesTest {
         locations = manyPlaces()
         container().places.refresh()
         version = "newer"
+        now += 16.minutes
         val places = restarted().places
         assertEquals(RefreshResult.Updated, places.refresh())
         assertEquals(2, unchanged)
@@ -167,6 +170,51 @@ class RepositoriesTest {
     }
 
     @Test
+    fun check_overloadedServer_isLeftAloneAfterRestart() = runBlocking {
+        route = MockResponse.Builder().code(429).setHeader("Retry-After", "600").build()
+        container().reachability.check(27, stepFree = false)
+        val before = asked("routing/route/")
+        route = MockResponse(body = """{"result":{}}""")
+        val reachability = restarted().reachability
+        now += 9.minutes
+        reachability.check(27, stepFree = false)
+        assertEquals(before, asked("routing/route/"))
+        now += 2.minutes
+        reachability.check(27, stepFree = false)
+        assertEquals(before + 1, asked("routing/route/"))
+    }
+
+    @Test
+    fun check_notYetRoutable_isNoAnswer() = runBlocking {
+        route = MockResponse(body = """{"error":"Not yet routable, try again shortly."}""")
+        val reachability = container().reachability
+        assertEquals(Reachability.Unknown, reachability.check(27, stepFree = false))
+        route = MockResponse(body = """{"error":"No route found."}""")
+        assertEquals(Reachability.Closed, reachability.check(27, stepFree = false))
+    }
+
+    @Test
+    fun refresh_restartedAfterAMinute_doesNotAskAgain() = runBlocking {
+        container().places.refresh()
+        val before = requests.size
+        now += 1.minutes
+        val places = restarted().places
+        places.refresh()
+        assertEquals(before, requests.size)
+        assertEquals(now - 1.minutes, places.data.value.confirmedAt)
+    }
+
+    @Test
+    fun refresh_uselessList_isLoadedOnlyOnce() = runBlocking {
+        version = "new"
+        val places = container().places
+        assertEquals(RefreshResult.Failed, places.refresh())
+        now += 16.minutes
+        assertEquals(RefreshResult.Failed, places.refresh())
+        assertEquals(2, asked("map/locations/"))
+    }
+
+    @Test
     fun check_slowAnswer_isKeptForLater() = runBlocking {
         val container = container()
         container.places.load()
@@ -193,8 +241,9 @@ class RepositoriesTest {
         List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,300,300]}""" }.toString()
 
     /** A second container on the same files, as after a restart. */
-    private fun restarted(): DataContainer {
-        scope.cancel()
+    private suspend fun restarted(): DataContainer {
+        // The file may only be open once.
+        scope.coroutineContext.job.cancelAndJoin()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         return container()
     }

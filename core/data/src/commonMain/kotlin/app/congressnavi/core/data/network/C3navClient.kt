@@ -10,6 +10,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
@@ -21,7 +23,6 @@ import okhttp3.Response
 import okio.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.time.Clock
 
 /** c3nav could not be reached or gave no usable answer. */
 internal class C3navException(message: String, cause: Throwable? = null) : IOException(message, cause)
@@ -37,9 +38,8 @@ internal class C3navClient(
     private val http: OkHttpClient,
     private val baseUrl: HttpUrl,
     private val userAgent: String,
-    clock: Clock,
+    private val pauses: Pauses,
 ) {
-    private val pauses = Pauses(clock)
     private val keyLock = Mutex()
     private var key: String? = null
 
@@ -63,7 +63,8 @@ internal class C3navClient(
         val route = decode<JsonObject>(answer.body)
         return when {
             "result" in route -> true
-            "error" in route -> false
+            // There are other errors, for example for a place that c3nav cannot route to yet.
+            (route["error"] as? JsonPrimitive)?.contentOrNull in NO_WAY -> false
             else -> throw C3navException("Unknown answer about a route")
         }
     }
@@ -125,6 +126,7 @@ internal class C3navClient(
     private companion object {
         val JSON = "application/json".toMediaType()
         const val NOT_MODIFIED = 304
+        val NO_WAY = setOf("Unreachable location.", "No route found.")
     }
 }
 

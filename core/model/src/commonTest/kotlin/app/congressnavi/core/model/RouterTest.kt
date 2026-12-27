@@ -42,7 +42,10 @@ class RouterTest {
     }
 
     @Test
-    fun routeTo_enclosedTarget_returnsNull() = assertNull(House.route(point(5.0, 5.0), point(33.0, 7.0))?.takeIf { it.points.last().planDistanceTo(point(33.0, 7.0)) < 1 })
+    fun routeTo_enclosedTarget_endsOutsideNextToIt() {
+        val distance = assertNotNull(House.route(point(5.0, 5.0), point(33.0, 7.0))).points.last().planDistanceTo(point(33.0, 7.0))
+        assertTrue(distance in 2.0..5.0, "$distance m")
+    }
 
     @Test
     fun routeTo_sameSpot_isOneEmptyWalk() {

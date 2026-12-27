@@ -1,7 +1,10 @@
 package app.congressnavi.core.data
 
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.emptyPreferences
 import app.congressnavi.core.data.network.C3navClient
+import app.congressnavi.core.data.network.Pauses
 import app.congressnavi.core.model.MapPack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,17 +40,18 @@ internal class RealDataContainer(
     clock: Clock,
 ) : DataContainer {
     private val loader = MapPackLoader()
-    private val store = PreferenceDataStoreFactory.createWithPath(scope = scope) { directory / "settings.preferences_pb" }
+    private val store = PreferenceDataStoreFactory.createWithPath(ReplaceFileCorruptionHandler { emptyPreferences() }, scope = scope) { directory / "settings.preferences_pb" }
     private val client = C3navClient(
         http = OkHttpClient.Builder().callTimeout(CALL_TIMEOUT).build(),
         baseUrl = baseUrl,
         userAgent = "CongressNavi/$appVersion",
-        clock = clock,
+        pauses = Pauses(clock, store),
     )
 
     override val settings: SettingsRepository = DataStoreSettingsRepository(store)
     override val places: PlaceRepository = C3navPlaceRepository(
         client = client,
+        preferences = store,
         files = files,
         file = directory / "places.json",
         packVersion = { loader.pack.version },

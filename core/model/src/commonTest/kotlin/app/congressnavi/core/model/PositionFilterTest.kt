@@ -5,6 +5,7 @@ import kotlin.math.pow
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -61,6 +62,30 @@ class PositionFilterTest {
         val climbed = heights.mapIndexedNotNull { i, metres -> detector.update(pressure(metres), i * 1_000L) }
         assertEquals(1, climbed.size)
         assertEquals(7.0, climbed.single(), 0.8)
+    }
+
+    /** Phone sensors tremble by one or two decimetres. */
+    @Test
+    fun floorDetector_noisySensor_stillReportsOneFloorSoon() {
+        for ((rate, noise) in listOf(1 to 0.1, 5 to 0.05, 5 to 0.1, 5 to 0.2, 25 to 0.1, 25 to 0.2)) {
+            val delays = List(50) { seed ->
+                val random = Random(seed)
+                val detector = FloorDetector()
+                fun trembling() = List(12) { random.nextDouble() }.sum() - 6
+                // 20 seconds on the floor, 28 seconds for 7 metres, then on the next floor.
+                val reports = (0..140 * rate).mapNotNull { i ->
+                    val second = i.toDouble() / rate
+                    val height = ((second - 20) / 4).coerceIn(0.0, 7.0) + trembling() * noise
+                    detector.update(pressure(height), (second * 1000).toLong())?.let { second to it }
+                }
+                val about = "$rate Hz, $noise m, seed $seed: $reports"
+                assertEquals(1, reports.size, about)
+                assertEquals(7.0, reports.single().second, 1.4, about)
+                assertFalse(detector.isClimbing, about)
+                reports.single().first - 48
+            }
+            assertTrue(delays.max() < 12, "$rate Hz, $noise m: ${delays.max()} s")
+        }
     }
 
     @Test
