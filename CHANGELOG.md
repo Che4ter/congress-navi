@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (2026-12-27)
 
 - The map has the new rooms above Hall B3 with the quiet room and toilets. The elevator leads there.
 - The app asks for new places when c3nav has a new map, at most every half an hour. Before it waited six hours.
