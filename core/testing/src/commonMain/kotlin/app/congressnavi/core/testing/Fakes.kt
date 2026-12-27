@@ -22,7 +22,10 @@ import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.Zone
+import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
+import app.congressnavi.core.positioning.KnownPosition
 import app.congressnavi.core.positioning.Positioning
+import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -169,6 +172,12 @@ public class FakePositioning : Positioning {
     /** Whether somebody listens right now. */
     public var running: Boolean = false
         private set
+
+    /** How old the position is for somebody who asks for the last one. */
+    public var age: Duration = Duration.ZERO
+
+    override fun lastKnown(followsSteps: Boolean): KnownPosition? =
+        position.value?.takeIf { age <= FORGET_POSITION_AFTER }?.let { KnownPosition(it, age, bySteps = followsSteps && countsSteps.value) }
 
     override fun setPosition(position: Position) {
         this.position.value = position

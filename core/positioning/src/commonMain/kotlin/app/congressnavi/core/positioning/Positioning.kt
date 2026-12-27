@@ -3,9 +3,10 @@ package app.congressnavi.core.positioning
 import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.WalkGrid
-import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The position after a time in which nobody watched. Somebody who stood still most likely looked at something else for
@@ -17,12 +18,18 @@ public fun Position.afterPause(pause: Duration, wasWalking: Boolean = false): Po
     return copy(accuracy = maxOf(accuracy, minOf(accuracy + strolled, MOST_VAGUE)))
 }
 
+/** After this time nobody should trust an old position any more. */
+public val FORGET_POSITION_AFTER: Duration = 15.minutes
+
+/** A [position] that was right [age] ago. With [bySteps] the visitor walked since they said where they are. */
+public data class KnownPosition(val position: Position, val age: Duration, val bySteps: Boolean)
+
 internal const val MOST_VAGUE: Double = 60.0
 private const val STROLL_SPEED = 0.5
 private const val WALKING_SPEED = 1.3
 private val FREE_PAUSE = 30.seconds
 
-/** Knows where the visitor is and where they look. Lives in memory only and never leaves the device. */
+/** Knows where the visitor is and where they look. Lives in memory only and never leaves the device. All calls come from the main thread. */
 public interface Positioning {
     /** Null until the visitor said once where they are. It knows nothing of any route. */
     public val position: StateFlow<Position?>
@@ -32,6 +39,12 @@ public interface Positioning {
 
     /** False without a step sensor or without the permission for it. Then the position only changes by hand. */
     public val countsSteps: StateFlow<Boolean>
+
+    /**
+     * The last position for somebody who does not follow it, or null after [FORGET_POSITION_AFTER]. Without
+     * [followsSteps] only what the visitor said counts, for example because they roll.
+     */
+    public fun lastKnown(followsSteps: Boolean): KnownPosition?
 
     /** Starts again at a known position. */
     public fun setPosition(position: Position)

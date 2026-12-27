@@ -127,6 +127,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, appVersion: String, onBack: () 
                 Hint(stringResource(R.string.settings_steps_denied, stringResource(DesignR.string.common_next)))
                 FramedButton(stringResource(R.string.settings_steps_allow), { askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) })
             }
+            Hint(stringResource(R.string.settings_position_shared))
 
             Section(R.string.settings_links)
             Hint(stringResource(R.string.settings_links_explain))

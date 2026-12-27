@@ -30,4 +30,5 @@
     <string name="settings_on_wheels_hint">The app then counts no steps. On the way you tap “%1$s”.</string>
     <string name="settings_simple_font">Simple font</string>
     <string name="settings_turns_along">Turn the map with me on the way</string>
+    <string name="settings_position_shared">The app Taktfahrplan may read your last position and your walking speed. No other app can.</string>
 </resources>

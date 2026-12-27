@@ -267,6 +267,10 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 
 ## Verbindung mit Taktfahrplan
 
+- **Position:** Taktfahrplan darf die letzte Position und das Gehtempo lesen, damit es keine eigene Ortung braucht. So entschieden am 27.12., ohne Schalter und mit einem Satz in den Einstellungen.
+- Es ist ein `ContentProvider` mit höchstens einer Zeile unter `content://app.congressnavi.position/current`. Spalten sind `level` (Kurzname wie im Link), `x`, `y`, `accuracy_m`, `measured_at` (Epoch-Millisekunden), `source` (`hand` oder `steps`) und `speed_mps`.
+- Lesen darf nur, wer die Permission `app.congressnavi.permission.READ_POSITION` hat. Sie ist `signature|knownSigner` und kennt nur das Zertifikat von Taktfahrplan.
+- Keine Zeile gibt es ohne Position oder wenn sie älter als 15 Minuten ist. Ohne Schritte zählt das Alter ab dem letzten Tipp. Lesen startet keine Sensoren, und nach einem Neustart des Prozesses ist die Position weg, weil sie nie auf der Disk liegt.
 - Taktfahrplan springt von einem Event direkt zum Ziel, über das eigene Schema aus «Ziele aus anderen Apps».
 - Die Änderung dort ist ein eigener Schritt in jenem Repo.
 
@@ -286,7 +290,7 @@ BRouter passt nicht, weil es Strassen- und Wegdaten aus OSM im Format rd5 brauch
 - **Bildschirm:** Während der Navigation bleibt er an. Es gibt keinen Service im Hintergrund, die App zählt also nur, solange sie offen ist. Das steht in den Einstellungen und in der Frage nach den Schritten. Kommt die App nach mehr als 30 s Pause zurück, fragt sie «Bist du noch hier?».
 - **Aufzeichnung von Läufen** für die Abstimmung ist nicht gebaut. Sie käme nur in den Debug-Build.
 
-c3nav sieht Anfragen für die Ortsliste und die Prüfung von Zielen, bei eingeschalteter Ortung auch die sichtbaren Access Points. Die App erklärt das in den Einstellungen, für die WLAN-Ortung vor dem ersten Mal. Der Standort geht nie an c3nav, ausser als Liste der Access Points bei eingeschalteter WLAN-Ortung. Kein Tracking, kein Verlauf der Position, keine Logs mit Orten.
+c3nav sieht Anfragen für die Ortsliste und die Prüfung von Zielen, bei eingeschalteter Ortung auch die sichtbaren Access Points. Die App erklärt das in den Einstellungen, für die WLAN-Ortung vor dem ersten Mal. Auf dem Handy darf nur Taktfahrplan die letzte Position lesen. Der Standort geht nie an c3nav, ausser als Liste der Access Points bei eingeschalteter WLAN-Ortung. Kein Tracking, kein Verlauf der Position, keine Logs mit Orten.
 
 ## Accessibility
 

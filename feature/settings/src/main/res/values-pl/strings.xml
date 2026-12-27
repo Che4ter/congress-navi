@@ -30,4 +30,5 @@
     <string name="settings_on_wheels_hint">Aplikacja nie liczy wtedy kroków. Po drodze dotykaj „%1$s”.</string>
     <string name="settings_simple_font">Prosta czcionka</string>
     <string name="settings_turns_along">Obracaj plan ze mną po drodze</string>
+    <string name="settings_position_shared">Aplikacja Taktfahrplan może odczytać twoją ostatnią pozycję i tempo chodzenia. Żadna inna aplikacja nie może.</string>
 </resources>
