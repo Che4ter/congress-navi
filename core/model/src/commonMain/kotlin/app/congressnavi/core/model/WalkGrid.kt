@@ -13,10 +13,12 @@ public class WalkGrid(
     /** The side of a cell in metres. */
     public val cellSize: Double,
     walkable: Map<Level, BooleanArray>,
+    /** The drawn steps of each floor, also of stairs that never leave it. */
+    steps: Map<Level, Rings> = emptyMap(),
 ) {
     internal val floorCells: Int = width * height
 
-    /** Cost factor per cell of all floors in tenths. 0 is blocked, cells next to a wall cost more than free ones. */
+    /** Cost factor per cell of all floors in tenths. 0 is blocked, cells next to a wall and [STEPS] cost more than free ones. */
     internal val cost: ByteArray = ByteArray(floorCells * Level.entries.size)
 
     init {
@@ -30,6 +32,14 @@ public class WalkGrid(
                     val free = cells[i - 1] && cells[i + 1] && cells[i - width] && cells[i + width]
                     cost[offset + i] = if (free) FREE else NEAR_WALL
                 }
+            }
+        }
+        for ((level, lines) in steps) for (line in lines) for (i in 0 until line.size - 3 step 2) {
+            val from = cellOf(MapPoint(line[i].toDouble(), line[i + 1].toDouble(), level))
+            val to = cellOf(MapPoint(line[i + 2].toDouble(), line[i + 3].toDouble(), level))
+            line(from, to) { cell ->
+                if (cost[cell] > 0) cost[cell] = STEPS
+                true
             }
         }
     }
@@ -125,6 +135,9 @@ public class WalkGrid(
     internal companion object {
         const val FREE: Byte = 10
         const val NEAR_WALL: Byte = 17
+
+        /** Nobody walks across a flight of stairs without a reason. */
+        const val STEPS: Byte = 40
         const val STAIRS_METRES = 5.0
     }
 }

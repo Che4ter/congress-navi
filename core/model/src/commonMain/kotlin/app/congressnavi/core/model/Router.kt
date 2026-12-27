@@ -81,7 +81,7 @@ public class Router(private val grid: WalkGrid, links: List<FloorLink>) {
             for (direction in offsets.indices) {
                 val next = cell + offsets[direction]
                 val cost = grid.cost[next].toInt()
-                if (cost == 0 || direction >= 4 && grid.isGap(cell, next)) continue
+                if (cost == 0 || stepFree && cost == WalkGrid.STEPS.toInt() || direction >= 4 && grid.isGap(cell, next)) continue
                 val total = here + (if (direction < 4) STRAIGHT else DIAGONAL) * cost / 10
                 if (total < distance[next]) {
                     distance[next] = total
@@ -143,7 +143,8 @@ public class Reach internal constructor(
         if (goal < 0) return null
         val points = mutableListOf<MapPoint>()
         val steps = mutableListOf<RouteStep>()
-        for (part in partsTo(goal)) {
+        val parts = partsTo(goal)
+        for ((i, part) in parts.withIndex()) {
             // A few stairs inside a floor are no step of their own. Nobody could tell when they are done.
             val arrival = part.arrival?.takeIf { grid.pointOf(it.from).level != grid.pointOf(it.to).level }
             arrival?.let { edge ->
@@ -156,7 +157,9 @@ public class Reach internal constructor(
             val first = walked?.first ?: if (arrival == null && points.isNotEmpty()) points.lastIndex else points.size
             straighten(part.cells).mapTo(points, grid::pointOf)
             val metres = (first + 1..points.lastIndex).sumOf { points[it - 1].planDistanceTo(points[it]) }
-            if (points.lastIndex > first) steps += RouteStep.Walk(first, points.lastIndex, metres)
+            val hasSteps = walked?.hasSteps == true || part.hasSteps(parts.getOrNull(i + 1)) ||
+                arrival == null && part.arrival.let { it != null && it.kind != LinkKind.Elevator }
+            if (points.lastIndex > first) steps += RouteStep.Walk(first, points.lastIndex, metres, hasSteps)
         }
         if (steps.isEmpty()) steps += RouteStep.Walk(0, points.lastIndex, 0.0)
         return Route(points, steps)
@@ -166,6 +169,13 @@ public class Reach internal constructor(
         grid.nearestCell(grid.cellOf(target), Router.SNAP_CELLS) { distance[it] != Router.UNREACHED }
 
     private class Part(val arrival: Router.Edge?, val cells: IntArray)
+
+    /** Steps next to stairs that lead to another floor belong to those. */
+    private fun Part.hasSteps(next: Part?): Boolean {
+        val from = if (arrival == null) 0 else STAIRS_CELLS
+        val to = if (next == null) cells.size else cells.size - STAIRS_CELLS
+        return (from until to).count { grid.cost[cells[it]] == WalkGrid.STEPS } >= FEWEST_STEPS
+    }
 
     /** Splits the cells from the start to [goal] at every change of floor. */
     private fun partsTo(goal: Int): List<Part> {
@@ -205,6 +215,10 @@ public class Reach internal constructor(
 
     private companion object {
         const val LOOKAHEAD_CELLS = 160
+        const val STAIRS_CELLS = 16
+
+        /** Fewer than that only touch the edge of a flight. */
+        const val FEWEST_STEPS = 2
     }
 }
 

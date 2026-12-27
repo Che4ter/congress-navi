@@ -21,10 +21,11 @@ internal class MapPackLoader {
     val levels: Map<Int, Level> by lazy { dto.levels.mapNotNull { level -> Level.ofId(level.base)?.let { level.id to it } }.toMap() }
 
     val pack: MapPack by lazy {
+        val floors = dto.floors.entries.mapNotNull { (id, floor) -> Level.ofId(id)?.let { it to floor.toModel() } }.toMap()
         MapPack(
             version = dto.version,
-            floors = dto.floors.entries.mapNotNull { (id, floor) -> Level.ofId(id)?.let { it to floor.toModel() } }.toMap(),
-            grid = dto.grid.toModel(),
+            floors = floors,
+            grid = dto.grid.toModel(steps = floors.mapValues { (_, floor) -> floor.zones[Zone.Stairs].orEmpty() }),
             links = dto.links.map { FloorLink(LinkKind.entries.first { kind -> kind.name.equals(it.kind, true) }, it.from.toPoint(), it.to.toPoint(), it.metres) },
             closedPlaces = dto.closed.toSet(),
         )
@@ -32,7 +33,7 @@ internal class MapPackLoader {
 
     private fun List<Double>.toPoint() = MapPoint(this[0], this[1], checkNotNull(Level.ofId(this[2].toInt())) { "Unknown level in $this" })
 
-    private fun GridDto.toModel() = WalkGrid(
+    private fun GridDto.toModel(steps: Map<Level, Rings>) = WalkGrid(
         width = width,
         height = height,
         left = left,
@@ -42,6 +43,7 @@ internal class MapPackLoader {
             val bits = inflate(Base64.decode(packed))
             Level.ofId(id)?.let { it to BooleanArray(width * height) { i -> bits[i shr 3].toInt() shr (7 - (i and 7)) and 1 == 1 } }
         }.toMap(),
+        steps = steps,
     )
 
     private fun FloorDto.toModel() = FloorMap(
