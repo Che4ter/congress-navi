@@ -41,6 +41,7 @@
     <string name="search_hint">Waarheen?</string>
     <string name="search_clear">Wissen</string>
     <string name="search_favorites">Favorieten</string>
+    <string name="search_favorites_hint">Tik op een naam op de kaart of houd een willekeurig punt ingedrukt. Met de ster komt het hier.</string>
     <string name="search_recent">Recent</string>
     <string name="search_more">Meer</string>
     <string name="search_nothing">Niets gevonden</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Kaart naar rechts</string>
     <string name="map_up">Kaart omhoog</string>
     <string name="map_down">Kaart omlaag</string>
+    <string name="map_pick_middle">Punt in het midden kiezen</string>
     <string name="wifi_ask_title">Je vinden via wifi?</string>
     <string name="wifi_ask_text">De app stuurt c3nav de accesspoints van het congres die je telefoon hoort. c3nav berekent waar je bent en weet het dus ook. Privénetwerken worden niet verstuurd. Je kunt dit uitzetten in de instellingen.</string>
     <string name="wifi_ask_yes">Vind mij</string>

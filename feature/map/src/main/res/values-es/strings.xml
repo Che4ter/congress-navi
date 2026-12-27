@@ -41,6 +41,7 @@
     <string name="search_hint">¿Adónde?</string>
     <string name="search_clear">Borrar</string>
     <string name="search_favorites">Favoritos</string>
+    <string name="search_favorites_hint">Toca un nombre en el plano o mantén pulsado cualquier punto. La estrella lo añade aquí.</string>
     <string name="search_recent">Recientes</string>
     <string name="search_more">Más</string>
     <string name="search_nothing">Sin resultados</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Plano a la derecha</string>
     <string name="map_up">Plano hacia arriba</string>
     <string name="map_down">Plano hacia abajo</string>
+    <string name="map_pick_middle">Elegir el punto del centro</string>
     <string name="wifi_ask_title">¿Ubicarte por wifi?</string>
     <string name="wifi_ask_text">La app envía a c3nav los puntos de acceso del congreso que capta tu teléfono. c3nav calcula dónde estás, así que también lo sabe. No se envían redes privadas. Puedes desactivarlo en los ajustes.</string>
     <string name="wifi_ask_yes">Ubícame</string>

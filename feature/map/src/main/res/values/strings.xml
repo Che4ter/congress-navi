@@ -41,6 +41,7 @@
     <string name="search_hint">Where to?</string>
     <string name="search_clear">Clear</string>
     <string name="search_favorites">Favorites</string>
+    <string name="search_favorites_hint">Tap a name on the map, or hold any spot. The star in its card puts it here.</string>
     <string name="search_recent">Recent</string>
     <string name="search_more">More</string>
     <string name="search_nothing">Nothing found</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Move map right</string>
     <string name="map_up">Move map up</string>
     <string name="map_down">Move map down</string>
+    <string name="map_pick_middle">Choose the spot in the middle</string>
     <string name="wifi_ask_title">Find you by Wi-Fi?</string>
     <string name="wifi_ask_text">The app sends c3nav the access points of the congress that your phone hears. c3nav works out where you are, so it knows too. Private hotspots are not sent. You can turn this off in the settings.</string>
     <string name="wifi_ask_yes">Find me</string>

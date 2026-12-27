@@ -16,7 +16,6 @@ import app.congressnavi.core.model.GuidanceSession
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.LinkKind
 import app.congressnavi.core.model.LinkTarget
-import app.congressnavi.core.model.LocalizedText
 import app.congressnavi.core.model.MapLink
 import app.congressnavi.core.model.MapPack
 import app.congressnavi.core.model.MapPoint
@@ -37,6 +36,7 @@ import app.congressnavi.core.model.nearestOf
 import app.congressnavi.core.model.ownLink
 import app.congressnavi.core.model.parseMapLink
 import app.congressnavi.core.model.slug
+import app.congressnavi.core.model.spotOf
 import app.congressnavi.core.positioning.FORGET_POSITION_AFTER
 import app.congressnavi.core.positioning.Positioning
 import app.congressnavi.core.positioning.Venue
@@ -136,7 +136,7 @@ class MapViewModel(
 
     private class Heard(val accessPoints: List<AccessPoint>, val at: Instant)
 
-    private data class TimesFor(val point: MapPoint, val stepFree: Boolean, val speed: Double, val closed: Set<Int>, val places: List<Place>)
+    private data class TimesFor(val point: MapPoint, val stepFree: Boolean, val speed: Double, val closed: Set<Int>, val places: List<Place>, val spots: List<Place>)
 
     /** Done once the last place and position are back. */
     private val restored = Job()
@@ -260,6 +260,13 @@ class MapViewModel(
         }
     }
 
+    /** Any spot of the map, whether there is a place or not. */
+    fun chooseSpot(point: MapPoint) {
+        val now = content ?: return
+        // As c3nav writes it, so that a saved spot is the same one.
+        spotOf(point.slug)?.let { choose(now.spot(it)) }
+    }
+
     private fun open(place: Place) {
         val now = content ?: return
         if (now.sheet is Sheet.Navigation) return
@@ -346,7 +353,7 @@ class MapViewModel(
     }
 
     fun toggleFavorite(place: Place) {
-        viewModelScope.launch { data.settings.toggleFavorite(place.id) }
+        viewModelScope.launch { if (place.isSpot) data.settings.toggleFavorite(place.point) else data.settings.toggleFavorite(place.id) }
     }
 
     /** With or without stairs, for this way and the next ones. */
@@ -632,7 +639,7 @@ class MapViewModel(
         if (session != null) return
         val point = knownPosition()?.point
         val last = timedFor
-        val next = point?.let { TimesFor(it, now.settings.stepFree, speed.value, closed.refused(now.settings.stepFree), now.places) }
+        val next = point?.let { TimesFor(it, now.settings.stepFree, speed.value, closed.refused(now.settings.stepFree), now.places, now.favoriteSpots) }
         if (next == last || next != null && last != null && last.point.isNear(next.point) && last == next.copy(point = last.point)) return
         timedFor = next
         timing?.cancel()
@@ -641,7 +648,7 @@ class MapViewModel(
             val reach = reachFrom(next.point, next.stepFree) ?: return@launch
             val seconds = withContext(compute) {
                 buildMap {
-                    for (place in next.places) {
+                    for (place in next.places + next.spots) {
                         if (place.id in next.closed) continue
                         reach.metresTo(place.point)?.let { put(place.id, it / next.speed) }
                     }
@@ -901,13 +908,6 @@ class MapViewModel(
         is LinkTarget.Spot -> spot(target.point)
     }
 
-    /** A bare point of the plan with the name and hall of what is next to it, see [isSpot]. */
-    private fun MapUiState.Content.spot(point: MapPoint): Place {
-        val nothing = LocalizedText("", "")
-        val next = recognisable(point.level).minByOrNull { it.point.planDistanceTo(point) }
-        return Place(SPOT, point.slug, next?.name ?: nothing, next?.area ?: nothing, PlaceKind.Other, point, next?.gridSquare)
-    }
-
     // Helpers
 
     /** After the system ended the process, the open place and the position come back, but no navigation. */
@@ -936,9 +936,6 @@ class MapViewModel(
     private fun focusOn(points: List<MapPoint>) = Focus(nextId(), points)
 
     private fun MapUiState.Content.lookAt(point: MapPoint) = copy(level = point.level, focus = focusOn(listOf(point)))
-
-    /** Places of a floor that somebody next to them recognises. */
-    private fun MapUiState.Content.recognisable(level: Level) = places.filter { it.point.level == level && it.kind !in withoutSign }
 
     private fun event(kind: Event.Kind) = Event(nextId(), kind)
 
@@ -974,8 +971,5 @@ class MapViewModel(
         val LONGEST_WIFI_PAUSE = 5.minutes
         val SHORT_PAUSE = 10.seconds
         val WALKING = 4.seconds
-
-        /** Kinds that nobody recognises as «this is next to me». */
-        val withoutSign = setOf(PlaceKind.Building, PlaceKind.Gate, PlaceKind.Room, PlaceKind.Other)
     }
 }

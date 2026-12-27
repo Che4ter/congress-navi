@@ -517,11 +517,17 @@ class RepositoriesTest {
         assertEquals(Settings(), settings.settings.first())
         settings.update { it.copy(quickCategories = listOf(PlaceCategory.Shop) + it.quickCategories.take(3), stepFree = true, allNames = true, zoomButtons = true, turnsAlong = false, onWheels = true, simpleFont = true, walkingSpeed = 1.3) }
         settings.toggleFavorite(5)
+        val spots = listOf(MapPoint(147.25, 430.0, Level.Mezzanine), MapPoint(300.0, 250.5, Level.Ground))
+        spots.forEach { settings.toggleFavorite(it) }
         repeat(10) { settings.addRecent(it) }
         settings.addRecent(4)
-        val stored = restarted().settings.settings.first()
+        val restarted = restarted().settings
+        val stored = restarted.settings.first()
         assertEquals(PlaceCategory.Shop, stored.quickCategories.first())
         assertEquals(listOf(5), stored.favorites)
+        assertEquals(spots.reversed(), stored.favoriteSpots)
+        restarted.toggleFavorite(spots[0])
+        assertEquals(listOf(spots[1]), restarted.settings.first().favoriteSpots)
         assertEquals(listOf(4, 9, 8, 7, 6, 5, 3, 2), stored.recent)
         assertEquals(1.3, stored.walkingSpeed)
     }

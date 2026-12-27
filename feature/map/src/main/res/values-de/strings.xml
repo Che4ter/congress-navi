@@ -42,6 +42,7 @@
     <string name="search_hint">Wohin?</string>
     <string name="search_clear">Eingabe löschen</string>
     <string name="search_favorites">Favoriten</string>
+    <string name="search_favorites_hint">Tippe auf einen Namen in der Karte oder halte irgendeinen Punkt gedrückt. Mit dem Stern landet er hier.</string>
     <string name="search_recent">Zuletzt</string>
     <string name="search_more">Mehr</string>
     <string name="search_nothing">Nichts gefunden</string>
@@ -128,6 +129,7 @@
     <string name="map_right">Karte nach rechts</string>
     <string name="map_up">Karte nach oben</string>
     <string name="map_down">Karte nach unten</string>
+    <string name="map_pick_middle">Punkt in der Mitte wählen</string>
     <string name="wifi_ask_title">Per WLAN orten?</string>
     <string name="wifi_ask_text">Die App schickt c3nav die Access Points des Kongresses, die dein Handy hört. c3nav rechnet daraus, wo du bist, und weiss es damit auch. Private Hotspots schickt sie nicht mit. Ausschalten kannst du das in den Einstellungen.</string>
     <string name="wifi_ask_yes">Orte mich</string>

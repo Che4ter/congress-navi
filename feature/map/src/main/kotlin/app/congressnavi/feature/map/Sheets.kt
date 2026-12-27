@@ -118,13 +118,11 @@ internal fun DestinationSheet(
             color = style.color,
             onColor = CongressTheme.colors.onMe,
         ) {
-            if (!place.isSpot) {
-                PlainIconButton(
-                    icon = if (isFavorite) CongressIcons.StarFilled else CongressIcons.Star,
-                    description = stringResource(if (isFavorite) R.string.place_unstar else R.string.place_star),
-                    onClick = onFavorite,
-                )
-            }
+            PlainIconButton(
+                icon = if (isFavorite) CongressIcons.StarFilled else CongressIcons.Star,
+                description = stringResource(if (isFavorite) R.string.place_unstar else R.string.place_star),
+                onClick = onFavorite,
+            )
             PlainIconButton(CongressIcons.Share, stringResource(R.string.place_share), onShare)
             PlainIconButton(CongressIcons.Close, stringResource(R.string.close), onClose)
         }

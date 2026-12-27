@@ -138,6 +138,16 @@ internal fun SearchScreen(
                 return@LazyColumn
             }
             placeSection(R.string.search_favorites, content.favorites, content.seconds, onChoose)
+            if (content.favorites.isEmpty()) {
+                item {
+                    SectionTitle(stringResource(R.string.search_favorites))
+                    Text(
+                        stringResource(R.string.search_favorites_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
             placeSection(R.string.search_recent, content.recent, content.seconds, onChoose)
             item { SectionTitle(stringResource(R.string.search_more)) }
             item {

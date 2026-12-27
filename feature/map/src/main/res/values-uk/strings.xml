@@ -41,6 +41,7 @@
     <string name="search_hint">Куди?</string>
     <string name="search_clear">Очистити</string>
     <string name="search_favorites">Вибране</string>
+    <string name="search_favorites_hint">Торкнися назви на карті або утримуй будь-яку точку. Зірочка додасть її сюди.</string>
     <string name="search_recent">Нещодавні</string>
     <string name="search_more">Більше</string>
     <string name="search_nothing">Нічого не знайдено</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Карта праворуч</string>
     <string name="map_up">Карта вгору</string>
     <string name="map_down">Карта вниз</string>
+    <string name="map_pick_middle">Вибрати точку посередині</string>
     <string name="wifi_ask_title">Знайти тебе через Wi-Fi?</string>
     <string name="wifi_ask_text">Застосунок надсилає c3nav точки доступу конгресу, які чує твій телефон. c3nav обчислює, де ти, тож теж це знає. Приватні мережі не надсилаються. Це можна вимкнути в налаштуваннях.</string>
     <string name="wifi_ask_yes">Знайди мене</string>

@@ -41,6 +41,7 @@
     <string name="search_hint">Dokąd?</string>
     <string name="search_clear">Wyczyść</string>
     <string name="search_favorites">Ulubione</string>
+    <string name="search_favorites_hint">Dotknij nazwy na planie albo przytrzymaj dowolny punkt. Gwiazdka doda go tutaj.</string>
     <string name="search_recent">Ostatnie</string>
     <string name="search_more">Więcej</string>
     <string name="search_nothing">Nic nie znaleziono</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Plan w prawo</string>
     <string name="map_up">Plan w górę</string>
     <string name="map_down">Plan w dół</string>
+    <string name="map_pick_middle">Wybierz punkt na środku</string>
     <string name="wifi_ask_title">Znaleźć cię przez Wi-Fi?</string>
     <string name="wifi_ask_text">Aplikacja wysyła do c3nav punkty dostępowe kongresu, które odbiera twój telefon. c3nav oblicza, gdzie jesteś, więc też to wie. Sieci prywatne nie są wysyłane. Możesz to wyłączyć w ustawieniach.</string>
     <string name="wifi_ask_yes">Znajdź mnie</string>

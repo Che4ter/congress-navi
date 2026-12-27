@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -305,6 +306,29 @@ class MapGesturesTest {
         composeRule.waitForIdle()
         composeRule.onNode(mezzanine).assertDoesNotExist()
         assertEquals(before, content.sheet)
+    }
+
+    @Test
+    fun longPressOnTheMap_opensTheSpotUnderTheFinger() {
+        composeRule.runOnUiThread { viewModel.close() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().performTouchInput { longClick(Offset(60f, 900f)) }
+        composeRule.waitForIdle()
+        val place = (content.sheet as Sheet.Destination).place
+        assertTrue(place.isSpot)
+
+        composeRule.onNodeWithContentDescription("Als Favorit merken").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(place), content.favorites)
+        composeRule.onNodeWithContentDescription("Favorit entfernen").assertIsDisplayed()
+    }
+
+    @Test
+    fun longPressOnTheMap_onTheWay_changesNothing() {
+        startWalking()
+        composeRule.onRoot().performTouchInput { longClick(Offset(60f, 900f)) }
+        composeRule.waitForIdle()
+        assertTrue(content.sheet is Sheet.Navigation)
     }
 
     /** Half of a small phone, for example next to a chat. */

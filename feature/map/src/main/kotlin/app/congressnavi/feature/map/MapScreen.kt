@@ -55,8 +55,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -69,6 +71,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -205,6 +208,7 @@ private fun Content(
             touches++
         }
     }
+    val haptics = LocalHapticFeedback.current
     val onZoom = { factor: Double ->
         isMoved = true
         camera.zoomBy(factor)
@@ -237,13 +241,25 @@ private fun Content(
             drawing = drawing,
             onZoom = onZoom,
             onPan = onPan,
+            onPickMiddle = { viewModel.chooseSpot(camera.unproject(camera.anchor, content.level)) },
             modifier = Modifier
                 .fillMaxSize()
                 .then(below)
                 .onGloballyPositioned { map = it }
                 .pointerInput(camera) { planWheel(camera, onMove = { isMoved = true }) }
                 .pointerInput(camera) {
-                    planGestures(camera, onMove = { isMoved = true }) { tap ->
+                    val onLongPress = { at: Offset ->
+                        val now = viewModel.uiState.value as? MapUiState.Content
+                        val isFree = !picksLevel && (now?.sheet == Sheet.Home || now?.sheet is Sheet.Destination)
+                        if (now != null && isFree) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            // Only a visible name counts here, because next to a place somebody means the spot itself.
+                            val place = placeAt(at, shown.labels, emptyList(), now.level, 0f) { camera.project(it.point) }
+                            if (place != null) viewModel.choose(place) else viewModel.chooseSpot(camera.unproject(at, now.level))
+                        }
+                        isFree
+                    }
+                    planGestures(camera, onMove = { isMoved = true }, onLongPress) { tap ->
                         if (picksLevel) {
                             picksLevel = false
                             return@planGestures
@@ -383,13 +399,14 @@ private fun PlanLayers(
     drawing: CoroutineDispatcher,
     onZoom: (Double) -> Unit,
     onPan: (x: Int, y: Int) -> Unit,
+    onPickMiddle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sheet = content.sheet
     val navigation = sheet as? Sheet.Navigation
     val destination = navigation?.destination ?: sheet as? Sheet.Destination
     val description = stringResource(R.string.map_description, content.level.label())
-    // What two fingers do, for people who use a screen reader, a switch or a keyboard.
+    // What the gestures do, for people who use a screen reader, a switch or a keyboard.
     val actions = listOf(
         stringResource(R.string.map_zoom_in) to { onZoom(ZOOM_STEP) },
         stringResource(R.string.map_zoom_out) to { onZoom(1 / ZOOM_STEP) },
@@ -397,7 +414,7 @@ private fun PlanLayers(
         stringResource(R.string.map_right) to { onPan(1, 0) },
         stringResource(R.string.map_up) to { onPan(0, -1) },
         stringResource(R.string.map_down) to { onPan(0, 1) },
-    )
+    ) + if (sheet == Sheet.Home || sheet is Sheet.Destination) listOf(stringResource(R.string.map_pick_middle) to onPickMiddle) else emptyList()
     Box(
         modifier
             .onKeyEvent { event -> event.panDirection()?.let { (x, y) -> onPan(x, y) } != null }
@@ -558,7 +575,7 @@ private fun SheetArea(
                 }
                 is Sheet.Destination -> DestinationSheet(
                     destination = sheet,
-                    isFavorite = sheet.place.id in content.settings.favorites,
+                    isFavorite = content.isFavorite(sheet.place),
                     onStart = {
                         when {
                             context.checkSelfPermission(STEP_PERMISSION) == PackageManager.PERMISSION_GRANTED -> viewModel.start()

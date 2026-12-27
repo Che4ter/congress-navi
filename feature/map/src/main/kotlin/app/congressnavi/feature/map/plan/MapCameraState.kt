@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
+import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.MapPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -59,6 +60,9 @@ internal class MapCameraState(initial: MapCamera, private val density: Float, pr
     val zoom: Double get() = camera.scale / density
 
     fun project(point: MapPoint): Offset = camera.project(point) + anchor
+
+    /** The spot of the plan under [at], which is on the floor that the map shows. */
+    fun unproject(at: Offset, level: Level): MapPoint = camera.unproject(at - anchor).copy(level = level)
 
     fun stop() {
         animation?.cancel()

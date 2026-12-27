@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.SavedStateHandle
 import app.congressnavi.core.data.Settings
+import app.congressnavi.core.data.toggleFavorite
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.Position
@@ -207,6 +208,20 @@ class MapScreenshotTest {
     @Test
     fun search_empty() = capture {
         standAt(HACKERSPACE)
+        it.openSearch()
+    }
+
+    @Test
+    fun search_withoutFavorites() = capture {
+        runBlocking { settings.update { Settings() } }
+        it.openSearch()
+    }
+
+    @Test
+    fun search_favoriteSpots() = capture {
+        standAt(HACKERSPACE)
+        val at = hackerspace.point
+        runBlocking { for (metres in listOf(8.0, 30.0)) settings.toggleFavorite(at.copy(x = at.x + metres)) }
         it.openSearch()
     }
 

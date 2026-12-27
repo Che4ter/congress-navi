@@ -11,6 +11,7 @@ import app.congressnavi.core.model.PlaceKind
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.Route
 import app.congressnavi.core.model.TurnHint
+import app.congressnavi.core.model.slug
 import kotlin.time.Instant
 
 /** The whole screen. */
@@ -39,7 +40,9 @@ sealed interface MapUiState {
         val focus: Focus? = null,
         val event: Event? = null,
     ) : MapUiState {
-        val favorites: List<Place> get() = settings.favorites.mapNotNull(::place)
+        /** The starred spots of the plan as places, see [isSpot]. */
+        val favoriteSpots: List<Place> by lazy(LazyThreadSafetyMode.PUBLICATION) { settings.favoriteSpots.map(::spot) }
+        val favorites: List<Place> get() = settings.favorites.mapNotNull(::place) + favoriteSpots
         val recent: List<Place> get() = (settings.recent - settings.favorites.toSet()).mapNotNull(::place)
 
         /** Places that many know, for somebody who does not see what is around. */
@@ -52,14 +55,29 @@ sealed interface MapUiState {
             else -> null
         }
 
+        fun isFavorite(place: Place): Boolean = if (place.isSpot) favoriteSpots.any { it.id == place.id } else place.id in settings.favorites
+
+        /** Places of a floor that somebody next to them recognises. */
+        internal fun recognisable(level: Level): List<Place> = places.filter { it.point.level == level && it.kind !in withoutSign }
+
+        /** A bare point of the plan with the name and hall of what is next to it, see [isSpot]. */
+        internal fun spot(point: MapPoint): Place {
+            val nothing = LocalizedText("", "")
+            val next = recognisable(point.level).minByOrNull { it.point.planDistanceTo(point) }
+            // Every spot needs its own number, and those of c3nav are positive.
+            val id = point.slug.hashCode() or Int.MIN_VALUE
+            return Place(id, point.slug, next?.name ?: nothing, next?.area ?: nothing, PlaceKind.Other, point, next?.gridSquare)
+        }
+
         private fun place(id: Int) = places.firstOrNull { it.id == id }
     }
 }
 
-internal const val SPOT = -1
+/** Kinds that nobody recognises as «this is next to me». */
+private val withoutSign = setOf(PlaceKind.Building, PlaceKind.Gate, PlaceKind.Room, PlaceKind.Other)
 
-/** A bare point from a link. Its name and hall belong to the place next to it, and c3nav does not know it. */
-internal val Place.isSpot: Boolean get() = id == SPOT
+/** A bare point from a link or the map. Its name and hall belong to the place next to it, and c3nav does not know it. */
+internal val Place.isSpot: Boolean get() = id < 0
 
 /** What the lower part of the screen shows. */
 sealed interface Sheet {

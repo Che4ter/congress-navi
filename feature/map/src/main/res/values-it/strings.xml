@@ -41,6 +41,7 @@
     <string name="search_hint">Dove vuoi andare?</string>
     <string name="search_clear">Cancella</string>
     <string name="search_favorites">Preferiti</string>
+    <string name="search_favorites_hint">Tocca un nome sulla mappa o tieni premuto un punto qualsiasi. La stella lo aggiunge qui.</string>
     <string name="search_recent">Recenti</string>
     <string name="search_more">Altro</string>
     <string name="search_nothing">Nessun risultato</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Mappa a destra</string>
     <string name="map_up">Mappa in alto</string>
     <string name="map_down">Mappa in basso</string>
+    <string name="map_pick_middle">Scegli il punto al centro</string>
     <string name="wifi_ask_title">Trovarti tramite Wi-Fi?</string>
     <string name="wifi_ask_text">L’app invia a c3nav gli access point del congresso che il tuo telefono riceve. c3nav calcola dove sei, quindi lo sa anche lui. Le reti private non vengono inviate. Puoi disattivarlo nelle impostazioni.</string>
     <string name="wifi_ask_yes">Trovami</string>

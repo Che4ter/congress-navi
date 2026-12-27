@@ -41,6 +41,7 @@
     <string name="search_hint">Куда?</string>
     <string name="search_clear">Очистить</string>
     <string name="search_favorites">Избранное</string>
+    <string name="search_favorites_hint">Нажми на название на карте или удерживай любую точку. Звёздочка добавит её сюда.</string>
     <string name="search_recent">Недавние</string>
     <string name="search_more">Ещё</string>
     <string name="search_nothing">Ничего не найдено</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Карта вправо</string>
     <string name="map_up">Карта вверх</string>
     <string name="map_down">Карта вниз</string>
+    <string name="map_pick_middle">Выбрать точку в центре</string>
     <string name="wifi_ask_title">Найти тебя по Wi-Fi?</string>
     <string name="wifi_ask_text">Приложение отправляет c3nav точки доступа конгресса, которые слышит твой телефон. c3nav вычисляет, где ты, и поэтому тоже это знает. Частные сети не отправляются. Это можно отключить в настройках.</string>
     <string name="wifi_ask_yes">Найди меня</string>

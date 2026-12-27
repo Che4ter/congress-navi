@@ -7,7 +7,10 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.PlaceCategory
+import app.congressnavi.core.model.slug
+import app.congressnavi.core.model.spotOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -37,6 +40,8 @@ public data class Settings(
     val walkingSpeed: Double = 1.0,
     /** Ids of places, the newest first. */
     val favorites: List<Int> = emptyList(),
+    /** Starred spots of the plan without a place, the newest first. */
+    val favoriteSpots: List<MapPoint> = emptyList(),
     val recent: List<Int> = emptyList(),
 )
 
@@ -54,6 +59,12 @@ public suspend fun SettingsRepository.addRecent(id: Int): Unit = update { it.cop
 /** Stars a place or takes the star away. */
 public suspend fun SettingsRepository.toggleFavorite(id: Int): Unit =
     update { it.copy(favorites = if (id in it.favorites) it.favorites - id else listOf(id) + it.favorites) }
+
+/** Stars a spot of the plan or takes the star away. */
+public suspend fun SettingsRepository.toggleFavorite(spot: MapPoint): Unit = update { settings ->
+    val others = settings.favoriteSpots.filter { it.slug != spot.slug }
+    settings.copy(favoriteSpots = if (others.size < settings.favoriteSpots.size) others else listOf(spot) + others)
+}
 
 private const val MAX_RECENT = 8
 
@@ -76,6 +87,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
                 preferences[SIMPLE_FONT] = settings.simpleFont
                 preferences[SPEED] = settings.walkingSpeed
                 preferences[FAVORITES] = settings.favorites.joinToString(",")
+                preferences[FAVORITE_SPOTS] = settings.favoriteSpots.joinToString(",") { it.slug }
                 preferences[RECENT] = settings.recent.joinToString(",")
             }
         } catch (_: IOException) {
@@ -95,6 +107,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         simpleFont = this[SIMPLE_FONT] ?: false,
         walkingSpeed = this[SPEED] ?: Settings().walkingSpeed,
         favorites = this[FAVORITES].ids(),
+        favoriteSpots = this[FAVORITE_SPOTS].orEmpty().split(',').mapNotNull(::spotOf),
         recent = this[RECENT].ids(),
     )
 
@@ -112,6 +125,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         val SIMPLE_FONT = booleanPreferencesKey("simple_font")
         val SPEED = doublePreferencesKey("walking_speed")
         val FAVORITES = stringPreferencesKey("favorites")
+        val FAVORITE_SPOTS = stringPreferencesKey("favorite_spots")
         val RECENT = stringPreferencesKey("recent")
     }
 }

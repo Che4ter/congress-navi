@@ -57,6 +57,9 @@ public fun MapPoint.webLink(): String = "https://$WEB_HOST/l/$slug/"
 /** How c3nav names a spot without a place. */
 public val MapPoint.slug: String get() = "c:${level.shortName.lowercase()}:${x.toPlan()}:${y.toPlan()}"
 
+/** Reads a [slug] of a spot, or null for everything else. The result lies on the plan. */
+public fun spotOf(slug: String): MapPoint? = (parseTarget(slug) as? LinkTarget.Spot)?.point
+
 /** The address of this place in this app, as [parseMapLink] reads it. */
 public fun Place.ownLink(stepFree: Boolean, startsAt: Long?): String =
     "$LINK_SCHEME://to/$slug?free=${if (stepFree) 1 else 0}" + startsAt?.let { "&start=$it" }.orEmpty()

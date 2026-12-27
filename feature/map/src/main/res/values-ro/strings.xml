@@ -41,6 +41,7 @@
     <string name="search_hint">Încotro?</string>
     <string name="search_clear">Șterge</string>
     <string name="search_favorites">Favorite</string>
+    <string name="search_favorites_hint">Atinge un nume de pe hartă sau ține apăsat pe orice punct. Steaua îl adaugă aici.</string>
     <string name="search_recent">Recente</string>
     <string name="search_more">Mai mult</string>
     <string name="search_nothing">Nimic găsit</string>
@@ -127,6 +128,7 @@
     <string name="map_right">Harta spre dreapta</string>
     <string name="map_up">Harta în sus</string>
     <string name="map_down">Harta în jos</string>
+    <string name="map_pick_middle">Alege punctul din mijloc</string>
     <string name="wifi_ask_title">Te localizăm prin Wi-Fi?</string>
     <string name="wifi_ask_text">Aplicația trimite către c3nav punctele de acces ale congresului pe care le aude telefonul tău. c3nav calculează unde ești, deci știe și el. Rețelele private nu sunt trimise. Poți dezactiva asta în setări.</string>
     <string name="wifi_ask_yes">Găsește-mă</string>

@@ -1260,4 +1260,35 @@ class MapViewModelTest {
         runCurrent()
         assertEquals(listOf(bar), viewModel.content.favorites)
     }
+
+    @Test
+    fun favorites_spotOfTheMap_isKeptWithItsWalkingTime() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val data = FakeDataContainer()
+        val viewModel = viewModel(data)
+        viewModel.chooseSpot(point(147.00312, 430.0))
+        runCurrent()
+        val spot = viewModel.destination.place
+        assertTrue(spot.isSpot)
+        assertFalse(viewModel.content.isFavorite(spot))
+
+        viewModel.toggleFavorite(spot)
+        runCurrent()
+        assertTrue(viewModel.content.isFavorite(spot))
+        assertEquals(listOf(spot), viewModel.content.favorites)
+        assertTrue(spot.id in viewModel.content.seconds)
+        assertTrue(data.settings.current.recent.isEmpty())
+
+        viewModel.toggleFavorite(spot)
+        runCurrent()
+        assertTrue(viewModel.content.favorites.isEmpty())
+    }
+
+    @Test
+    fun favorites_twoSpots_haveDifferentNumbers() = runTest(main) {
+        val spots = listOf(point(147.0, 430.0), point(148.0, 430.0))
+        val viewModel = viewModel(FakeDataContainer(settings = FakeSettingsRepository(Settings(favoriteSpots = spots))))
+        assertEquals(spots, viewModel.content.favorites.map { it.point })
+        assertEquals(2, viewModel.content.favorites.distinctBy { it.id }.size)
+    }
 }
