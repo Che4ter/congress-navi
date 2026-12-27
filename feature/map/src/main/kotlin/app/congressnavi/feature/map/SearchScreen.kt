@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -76,7 +75,6 @@ import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceCategory
 
 /** Search over the whole screen, with favourites and categories as long as nothing is typed. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchScreen(
     content: MapUiState.Content,

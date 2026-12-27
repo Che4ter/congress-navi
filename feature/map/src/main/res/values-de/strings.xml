@@ -97,7 +97,7 @@
     <string name="message_unknown_place">Diesen Ort kennt die App nicht.</string>
     <string name="message_steps_denied">Ohne Schritte tippst du dich unterwegs mit «%1$s» durch.</string>
     <string name="steps_title">Schritte zählen?</string>
-    <string name="steps_text">Dann weiss die App, wie weit du bist, und sagt dir von selbst, was als Nächstes kommt. Die Schritte bleiben auf deinem Handy.</string>
+    <string name="steps_text">Dann weiss die App, wie weit du bist, und sagt dir von selbst, was als Nächstes kommt. Die Schritte bleiben auf deinem Handy. Lass die App unterwegs offen.</string>
     <string name="steps_yes">Erlauben</string>
     <string name="steps_no">Ohne weitergehen</string>
     <string name="other_target_title">Ziel wechseln?</string>

@@ -89,15 +89,17 @@ internal suspend fun PointerInputScope.planGestures(state: MapCameraState, onMov
 }
 
 /** Zooms with the wheel of a mouse or two fingers on a touchpad. */
-internal suspend fun PointerInputScope.planWheel(state: MapCameraState, onMove: () -> Unit) = awaitPointerEventScope {
-    while (true) {
-        val event = awaitPointerEvent()
-        if (event.type != PointerEventType.Scroll) continue
-        val change = event.changes.first()
-        state.stop()
-        state.gesture(at = change.position, pan = Offset.Zero, zoom = exp(-change.scrollDelta.y * WHEEL_ZOOM), turn = 0f)
-        change.consume()
-        onMove()
+internal suspend fun PointerInputScope.planWheel(state: MapCameraState, onMove: () -> Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.type != PointerEventType.Scroll) continue
+            val change = event.changes.first()
+            state.stop()
+            state.gesture(at = change.position, pan = Offset.Zero, zoom = exp(-change.scrollDelta.y * WHEEL_ZOOM), turn = 0f)
+            change.consume()
+            onMove()
+        }
     }
 }
 

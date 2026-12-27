@@ -96,7 +96,7 @@
     <string name="message_unknown_place">L’app ne connaît pas ce lieu.</string>
     <string name="message_steps_denied">Sans tes pas, appuie sur « %1$s » en chemin.</string>
     <string name="steps_title">Compter tes pas ?</string>
-    <string name="steps_text">L’app sait alors où tu en es et t’indique la suite toute seule. Tes pas restent sur ton téléphone.</string>
+    <string name="steps_text">L’app sait alors où tu en es et t’indique la suite toute seule. Tes pas restent sur ton téléphone. Garde l’app ouverte en chemin.</string>
     <string name="steps_yes">Autoriser</string>
     <string name="steps_no">Continuer sans</string>
     <string name="other_target_title">Changer de destination ?</string>

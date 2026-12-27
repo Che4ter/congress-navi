@@ -212,6 +212,7 @@ class WalkTest {
         val summary = "real: " + walks.joinToString { "${it.reroutes} new ways, ${it.questions} questions, ${it.metresLeft.toInt()} m left" }
         println(summary)
         assertTrue(summary, walks.all { it.level == upstairs.point.level })
+        assertTrue(summary, walks.sumOf { it.reroutes + it.questions } <= WALKS / 4)
     }
 
     private companion object {

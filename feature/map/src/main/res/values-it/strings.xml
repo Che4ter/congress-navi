@@ -96,7 +96,7 @@
     <string name="message_unknown_place">L’app non conosce questo luogo.</string>
     <string name="message_steps_denied">Senza i tuoi passi, tocca “%1$s” lungo il percorso.</string>
     <string name="steps_title">Contare i tuoi passi?</string>
-    <string name="steps_text">Così l’app sa a che punto sei e ti dice da sola cosa viene dopo. I passi restano sul tuo telefono.</string>
+    <string name="steps_text">Così l’app sa a che punto sei e ti dice da sola cosa viene dopo. I passi restano sul tuo telefono. Tieni l’app aperta lungo il percorso.</string>
     <string name="steps_yes">Consenti</string>
     <string name="steps_no">Continua senza</string>
     <string name="other_target_title">Cambiare destinazione?</string>

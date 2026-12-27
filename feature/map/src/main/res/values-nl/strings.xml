@@ -96,7 +96,7 @@
     <string name="message_unknown_place">De app kent deze plek niet.</string>
     <string name="message_steps_denied">Zonder je stappen tik je onderweg op ‘%1$s’.</string>
     <string name="steps_title">Je stappen tellen?</string>
-    <string name="steps_text">Dan weet de app hoe ver je bent en zegt hij vanzelf wat er daarna komt. De stappen blijven op je telefoon.</string>
+    <string name="steps_text">Dan weet de app hoe ver je bent en zegt hij vanzelf wat er daarna komt. De stappen blijven op je telefoon. Houd de app onderweg open.</string>
     <string name="steps_yes">Toestaan</string>
     <string name="steps_no">Zonder verdergaan</string>
     <string name="other_target_title">Bestemming wijzigen?</string>

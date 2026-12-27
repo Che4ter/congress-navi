@@ -1,6 +1,6 @@
 # Congress Navi
 
-Inoffizielle Android-App, die am 40C3 den Weg zeigt. Suchen, «Los», dem Pfeil nach. Karte, Suche und Routing laufen ohne Netz auf dem Handy. Die Daten kommen von [c3nav](https://40c3.c3nav.de).
+Inoffizielle Android-App, die am 40C3 den Weg zeigt. Suchen, «Los», dem Pfeil nach. Karte, Suche und Routing laufen ohne Netz auf dem Handy, in zehn Sprachen und auch mit TalkBack. Die Daten kommen von [c3nav](https://40c3.c3nav.de).
 
 Die App gehört nicht zum CCC und nicht zu c3nav. Die Lizenz der Kartendaten ist ungeklärt, deshalb bleibt sie privat.
 

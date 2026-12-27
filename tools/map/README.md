@@ -30,6 +30,10 @@ venv/bin/python tools/map/build_pack.py ARBEITSORDNER
 
 Die Tests gehen danach alle Orte ab und vergleichen Wege mit 39 Antworten von c3nav.
 
+## Was von Hand im Script steht
+
+`DOORS` öffnet Durchgänge, die auf den Bildern wie Wände aussehen. Sie stammen aus Routen von c3nav.
+
 ## Was das Script nicht anfasst
 
 Diese Teile von `map-pack.json` bleiben, wie sie sind, und lassen sich von Hand ändern.

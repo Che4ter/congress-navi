@@ -107,8 +107,8 @@ internal class MapCameraState(initial: MapCamera, private val density: Float, pr
     /** Looks at one spot with at least [zoom] dp per metre. */
     fun at(point: MapPoint, zoom: Double): MapCamera = MapCamera(point.x, point.y, limited(zoom * density))
 
-    /** Shows all [points] at once, but never closer than [closest] dp per metre. */
-    fun fitting(points: List<MapPoint>, closest: Double = 7.0): MapCamera {
+    /** Shows all [points] at once, but never closer than [CLOSEST_FIT] dp per metre. */
+    fun fitting(points: List<MapPoint>): MapCamera {
         val left = points.minOf { it.x }
         val right = points.maxOf { it.x }
         val bottom = points.minOf { it.y }
@@ -117,7 +117,7 @@ internal class MapCameraState(initial: MapCamera, private val density: Float, pr
         val scale = minOf(
             maxOf(free.width - 2 * margin, margin) / maxOf(right - left, SMALLEST_VIEW),
             maxOf(free.height - 2 * margin, margin) / maxOf(top - bottom, SMALLEST_VIEW),
-            closest * density,
+            CLOSEST_FIT * density,
         )
         return MapCamera((left + right) / 2, (bottom + top) / 2, limited(scale))
     }
@@ -126,6 +126,7 @@ internal class MapCameraState(initial: MapCamera, private val density: Float, pr
 
     companion object {
         const val MIN_ZOOM = 0.55
+        private const val CLOSEST_FIT = 7.0
         const val MAX_ZOOM = 26.0
         private const val AHEAD = 0.68f
         private const val FLIGHT_MILLIS = 450

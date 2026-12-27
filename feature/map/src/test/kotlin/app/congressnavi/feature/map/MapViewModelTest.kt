@@ -446,6 +446,25 @@ class MapViewModelTest {
     }
 
     @Test
+    fun link_refusedOnTheWay_keepsNavigating() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.openLink("congressnavi://to/${bar.slug}")
+        runCurrent()
+        viewModel.changeTarget(accept = false)
+        runCurrent()
+        assertNull(viewModel.content.otherTarget)
+        assertEquals(stage, viewModel.navigation.destination.place)
+    }
+
+    @Test
+    fun steps_denied_saysHowToGoOn() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        viewModel.onPermissionChanged(isGranted = false)
+        assertEquals(Event.Kind.StepsDenied, viewModel.content.event?.kind)
+        assertEquals(stage, viewModel.navigation.destination.place)
+    }
+
+    @Test
     fun category_thenPlaceAtOnce_keepsThePlace() = runTest(main) {
         standAt(point(105.0, 414.0))
         val viewModel = viewModel()
