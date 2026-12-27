@@ -1306,6 +1306,34 @@ class MapViewModelTest {
     }
 
     @Test
+    fun favorites_spotNamedWhileItsWayIsCalculated_keepsTheName() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.chooseSpot(point(147.0, 430.0))
+        viewModel.saveSpot(viewModel.destination.place, "Our tent")
+        runCurrent()
+        assertTrue(viewModel.destination.way is Way.Found)
+        assertEquals("Our tent", viewModel.destination.place.name.en)
+
+        viewModel.start()
+        viewModel.saveSpot(viewModel.destination.place, "Our bed")
+        runCurrent()
+        assertEquals("Our bed", viewModel.navigation.destination.place.name.en)
+    }
+
+    /** Somebody who types the name of a hall wants the hall, and not all that they have saved in it. */
+    @Test
+    fun search_forWhatIsAroundASavedSpot_doesNotFindTheSpot() = runTest(main) {
+        val spot = FavoriteSpot(point(147.0, 430.0), "Our tent")
+        val viewModel = viewModel(FakeDataContainer(settings = FakeSettingsRepository(Settings(favoriteSpots = listOf(spot)))))
+        viewModel.openSearch()
+        for (query in listOf(bar.area.en, "147")) {
+            viewModel.search(query)
+            assertTrue(query, viewModel.content.search?.results.orEmpty().none { it.isSpot })
+        }
+    }
+
+    @Test
     fun favorites_twoSpots_haveDifferentNumbers() = runTest(main) {
         val spots = listOf(point(147.0, 430.0), point(148.0, 430.0))
         val viewModel = viewModel(FakeDataContainer(settings = FakeSettingsRepository(Settings(favoriteSpots = spots.map(::FavoriteSpot)))))

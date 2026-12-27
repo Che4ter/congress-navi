@@ -72,7 +72,7 @@ public enum class UpdateSearch {
     /** There is nothing newer for this device. */
     UpToDate,
 
-    /** GitHub did not answer. */
+    /** GitHub did not answer, or without a version that the app understands. */
     Failed,
 }
 

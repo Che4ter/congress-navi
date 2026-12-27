@@ -79,11 +79,14 @@ sealed interface MapUiState {
             )
         }
 
-        /** The open card shows the name that its spot has now. */
-        internal fun withCurrentName(): Content {
-            val card = sheet as? Sheet.Destination ?: return this
-            return if (card.place.isSpot) copy(sheet = card.copy(place = spot(card.place.point))) else this
+        /** The open card shows the name that its spot has now, also if somebody changed it while the app looked for the way. */
+        internal fun withCurrentName(): Content = when (sheet) {
+            is Sheet.Destination -> copy(sheet = sheet.withCurrentName())
+            is Sheet.Navigation -> copy(sheet = sheet.copy(destination = sheet.destination.withCurrentName()))
+            else -> this
         }
+
+        private fun Sheet.Destination.withCurrentName() = if (place.isSpot) copy(place = spot(place.point)) else this
 
         private fun place(id: Int) = places.firstOrNull { it.id == id }
     }

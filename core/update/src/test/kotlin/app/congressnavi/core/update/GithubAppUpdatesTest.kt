@@ -213,6 +213,15 @@ class GithubAppUpdatesTest {
     }
 
     @Test
+    fun checkNow_noUsableAnswer_saysSo() {
+        for (answer in listOf(MockResponse(404), MockResponse(body = "{}"), MockResponse(503))) {
+            server.enqueue(answer)
+            checkNow()
+            assertEquals(UpdateSearch.Failed, stateWhen { true }.search)
+        }
+    }
+
+    @Test
     fun checkNow_noAnswer_saysSoUntilTheAppOpensAgain() {
         server.enqueue(MockResponse(503))
         checkNow()

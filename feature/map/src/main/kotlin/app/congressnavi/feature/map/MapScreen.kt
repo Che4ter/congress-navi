@@ -250,7 +250,7 @@ private fun Content(
                 .pointerInput(camera) {
                     val onLongPress = { at: Offset ->
                         val now = viewModel.uiState.value as? MapUiState.Content
-                        val isFree = !picksLevel && (now?.sheet == Sheet.Home || now?.sheet is Sheet.Destination)
+                        val isFree = !picksLevel && now?.sheet?.takesPlaces == true
                         if (now != null && isFree) {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             // Only a visible name counts here, because next to a place somebody means the spot itself.
@@ -417,7 +417,7 @@ private fun PlanLayers(
         stringResource(R.string.map_right) to { onPan(1, 0) },
         stringResource(R.string.map_up) to { onPan(0, -1) },
         stringResource(R.string.map_down) to { onPan(0, 1) },
-    ) + if (sheet == Sheet.Home || sheet is Sheet.Destination) listOf(stringResource(R.string.map_pick_middle) to onPickMiddle) else emptyList()
+    ) + if (sheet.takesPlaces) listOf(stringResource(R.string.map_pick_middle) to onPickMiddle) else emptyList()
     Box(
         modifier
             .onKeyEvent { event -> event.panDirection()?.let { (x, y) -> onPan(x, y) } != null }
@@ -460,6 +460,9 @@ private fun PlanLayers(
 }
 
 internal const val ZOOM_STEP = 1.6
+
+/** Whether any spot of the map can be opened now, which would only be in the way during the navigation. */
+private val Sheet.takesPlaces: Boolean get() = this == Sheet.Home || this is Sheet.Destination
 
 /** The arrow keys while the map has the focus. */
 private fun KeyEvent.panDirection(): Pair<Int, Int>? = if (type != KeyEventType.KeyDown) {

@@ -32,5 +32,5 @@
     <string name="update_search_now">Nu zoeken</string>
     <string name="update_searching">Nieuwe versie zoeken …</string>
     <string name="update_up_to_date">Je hebt de nieuwste versie.</string>
-    <string name="update_search_failed">GitHub antwoordt nu niet.</string>
+    <string name="update_search_failed">Het zoeken is niet gelukt. Probeer het later opnieuw.</string>
 </resources>

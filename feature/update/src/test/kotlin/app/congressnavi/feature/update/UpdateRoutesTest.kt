@@ -186,7 +186,7 @@ class UpdateRoutesTest {
 
         assertEquals(listOf("check now"), callsAfter { click("Search now") })
         updates.state.value = UpdateState(enabled = true, offer = null, search = UpdateSearch.Failed)
-        composeRule.onNodeWithText("GitHub does not answer right now.").assertIsDisplayed()
+        composeRule.onNodeWithText("The search did not work. Try again later.").assertIsDisplayed()
     }
 
     @Test

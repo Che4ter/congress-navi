@@ -97,17 +97,17 @@ internal class GithubAppUpdates(
         ask()
     }
 
-    /** Whether GitHub answered. */
+    /** Whether GitHub named its newest version. Without that nobody can say that this one is up to date. */
     private suspend fun ask(): Boolean {
         when (val result = releases.latest()) {
-            is LatestResult.Found -> store.setChecked(clock.now(), result.manifest)
-            LatestResult.Nothing -> store.setChecked(clock.now(), manifest = null)
-            LatestResult.Unreachable -> {
-                store.setFailed(clock.now())
-                return false
+            is LatestResult.Found -> {
+                store.setChecked(clock.now(), result.manifest)
+                return true
             }
+            LatestResult.Nothing -> store.setChecked(clock.now(), manifest = null)
+            LatestResult.Unreachable -> store.setFailed(clock.now())
         }
-        return true
+        return false
     }
 
     /** An age below zero means that the clock was set back, and then [time] says nothing. */

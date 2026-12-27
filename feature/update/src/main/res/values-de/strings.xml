@@ -42,5 +42,5 @@
     <string name="update_search_now">Jetzt suchen</string>
     <string name="update_searching">Suche nach einer neuen Version …</string>
     <string name="update_up_to_date">Du hast die neuste Version.</string>
-    <string name="update_search_failed">GitHub antwortet gerade nicht.</string>
+    <string name="update_search_failed">Die Suche hat nicht geklappt. Versuch es später nochmals.</string>
 </resources>

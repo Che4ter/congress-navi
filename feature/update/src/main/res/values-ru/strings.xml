@@ -32,5 +32,5 @@
     <string name="update_search_now">Искать сейчас</string>
     <string name="update_searching">Поиск новой версии …</string>
     <string name="update_up_to_date">У тебя последняя версия.</string>
-    <string name="update_search_failed">GitHub сейчас не отвечает.</string>
+    <string name="update_search_failed">Поиск не удался. Попробуй позже.</string>
 </resources>

@@ -18,6 +18,7 @@ import app.congressnavi.core.model.GuidanceSession
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.LinkKind
 import app.congressnavi.core.model.LinkTarget
+import app.congressnavi.core.model.LocalizedText
 import app.congressnavi.core.model.MapLink
 import app.congressnavi.core.model.MapPack
 import app.congressnavi.core.model.MapPoint
@@ -245,13 +246,22 @@ class MapViewModel(
     fun search(query: String) {
         val now = content ?: return
         val search = now.search ?: return
-        // The names of the visitor come first, because nobody else knows them.
-        val own = PlaceIndex(now.favoriteSpots.filterNot { it.isUnnamed })
-        val found = (own.search(query) { now.seconds[it.id] } + index.search(query) { now.seconds[it.id] })
+        val places = index.search(query) { now.seconds[it.id] }
+        val halls = places.takeWhile { it.kind == PlaceKind.Building }
+        // The names of the visitor come right after the halls, because nobody else knows them.
+        val found = (halls + now.namedSpots(query) + places.drop(halls.size))
             // Nobody is «next to» a hall, it is far too large for a position.
             .filter { !search.forPosition || it.kind != PlaceKind.Building }
             .take(MOST_RESULTS)
         change { copy(search = search.copy(query = query, results = found, category = null)) }
+    }
+
+    /** The saved spots with a name that fits. What is around them does not count, else a hall would bring up all spots in it. */
+    private fun MapUiState.Content.namedSpots(query: String): List<Place> {
+        val nothing = LocalizedText("", "")
+        val named = favoriteSpots.filterNot { it.isUnnamed }
+        val ids = PlaceIndex(named.map { it.copy(slug = "", area = nothing, gridSquare = null) }).search(query) { seconds[it.id] }.map { it.id }
+        return ids.mapNotNull { id -> named.firstOrNull { it.id == id } }
     }
 
     /** A place from the search, the map or a list. */
@@ -353,7 +363,7 @@ class MapViewModel(
     }
 
     private fun updateWay(destination: Sheet.Destination, way: Way) = change {
-        if ((sheet as? Sheet.Destination)?.place?.id == destination.place.id) copy(sheet = destination.copy(way = way)) else this
+        if ((sheet as? Sheet.Destination)?.place?.id == destination.place.id) copy(sheet = destination.copy(way = way)).withCurrentName() else this
     }
 
     /** Stars a spot or renames it. An empty [name] calls it after what is next to it. */
@@ -722,7 +732,7 @@ class MapViewModel(
         lastReach = null
         session = GuidanceSession(summary.route, places, speed, clock.now())
         val start = OnTheWay(summary.route.points.first(), position.accuracy, summary.route.metres, clock.now())
-        change { copy(level = start.shown.level, sheet = Sheet.Navigation(destination.copy(from = null), summary, start)) }
+        change { copy(level = start.shown.level, sheet = Sheet.Navigation(destination.copy(from = null), summary, start)).withCurrentName() }
         guide(position)
         followByWifi()
     }
