@@ -79,7 +79,7 @@
 
 **Files:** `core/model/.../{RouteTracker,Guidance,PositionFilter,WalkingSpeed}.kt`
 
-**Interfaces:** Produces `RouteTracker(route).update(raw, accuracy, atMillis): Progress`, `Progress(along, offRoute, step, metresToChange, metresLeft, bearing, shown, decision)`, `TurnHint.of(heading, bearing)`, `landmarkAhead(route, progress, places, current): Place?`, `PositionFilter.reset/step/fix/changeLevel`, `estimate`
+**Interfaces:** Produces `RouteTracker(route).update(raw, accuracy, atMillis): Progress`, `Progress(along, offRoute, step, metresToChange, metresLeft, bearing, shown, decision)`, `TurnHint.of(heading, bearing)`, `landmarkAhead(route, progress, places, current): Place?`, `PositionFilter.reset/step/changeLevel`, `estimate`
 
 - [x] Tests: `turnHint_*` für 34, 36 und 140 Grad, `tracker_leavesRoute_reroutesAfterFourSeconds`, `tracker_noisyPosition_keepsRoute`, `tracker_walksBack_keepsRoute`, `tracker_poorAccuracy_asksInsteadOfRerouting`, `tracker_secondReroute_waitsTenSeconds`, `filter_stepsAlongAisle_movesAndStaysOffWalls`, `filter_withoutFix_growsAccuracy`, `landmark_barAhead_beatsAssembly`
 
@@ -92,7 +92,16 @@
 - [x] Tests: `heading_disturbedField_becomesUnknownAfterMinute`, `heading_declinationAndPlan_areApplied`, ViewModel `start_facingAway_saysTurnAround`, `change_confirmed_movesToNextFloor`, `noStepSensor_showsNext`, `arrival_isClockTime`
 - [x] Karte dreht mit, Kompassknopf, Zentrieren, Vibration, Bildschirm bleibt an
 
-## Meilenstein 3: Mehr Quellen (APK 0.3)
+## Meilenstein 3: Review, Accessibility, Sprachen (APK 0.3)
+
+- [x] Review aus vier Blickwinkeln, danach auf Inkonsistenzen und Accessibility. Befunde mit Tests behoben.
+- [x] Zoomen ohne zwei Finger, Knöpfe, Tastatur
+- [x] Ohne Treppen auch ohne gezeichnete Stufen, `RouteStep.Walk.hasSteps`
+- [x] «Leichter bedienen» mit `onWheels`, `zoomButtons`, `simpleFont`
+- [x] Zehn Sprachen
+- [ ] TalkBack, Tastatur und Rollstuhl auf echten Geräten vor Ort
+
+## Meilenstein 4: Mehr Quellen
 
 ### Task 7: Luftdruck, WLAN und RTT
 

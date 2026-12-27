@@ -27,10 +27,10 @@ internal data class MapCamera(val x: Double, val y: Double, val scale: Double, v
     fun project(point: MapPoint): Offset = project(point.x, point.y)
 
     /** The spot of the plan at [offset] from the anchor. */
-    fun unproject(offset: Offset, level: Level = Level.Ground): MapPoint = MapPoint(
+    fun unproject(offset: Offset): MapPoint = MapPoint(
         x = x + (offset.x * cos - offset.y * sin) / scale,
         y = y - (offset.y * cos + offset.x * sin) / scale,
-        level = level,
+        level = Level.Ground,
     )
 
     /** The content follows a finger that moves by [pan]. */

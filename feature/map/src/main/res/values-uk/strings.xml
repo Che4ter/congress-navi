@@ -96,7 +96,7 @@
     <string name="message_unknown_place">Застосунок не знає цього місця.</string>
     <string name="message_steps_denied">Без кроків натискай дорогою «%1$s».</string>
     <string name="steps_title">Рахувати твої кроки?</string>
-    <string name="steps_text">Тоді застосунок знає, де ти, і сам підказує, що далі. Кроки залишаються в телефоні.</string>
+    <string name="steps_text">Тоді застосунок знає, де ти, і сам підказує, що далі. Кроки залишаються в телефоні. Не закривай застосунок дорогою.</string>
     <string name="steps_yes">Дозволити</string>
     <string name="steps_no">Далі без кроків</string>
     <string name="other_target_title">Змінити ціль?</string>

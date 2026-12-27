@@ -96,7 +96,7 @@
     <string name="message_unknown_place">Aplicația nu cunoaște acest loc.</string>
     <string name="message_steps_denied">Fără pașii tăi, atinge „%1$s” pe drum.</string>
     <string name="steps_title">Să numere pașii tăi?</string>
-    <string name="steps_text">Atunci aplicația știe unde ai ajuns și îți spune singură ce urmează. Pașii rămân pe telefon.</string>
+    <string name="steps_text">Atunci aplicația știe unde ai ajuns și îți spune singură ce urmează. Pașii rămân pe telefon. Lasă aplicația deschisă pe drum.</string>
     <string name="steps_yes">Permite</string>
     <string name="steps_no">Continuă fără</string>
     <string name="other_target_title">Schimbi destinația?</string>

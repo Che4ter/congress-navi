@@ -96,7 +96,7 @@
     <string name="message_unknown_place">The app does not know this place.</string>
     <string name="message_steps_denied">Without your steps, tap “%1$s” on the way.</string>
     <string name="steps_title">Count your steps?</string>
-    <string name="steps_text">Then the app knows how far you are and tells you by itself what comes next. The steps stay on your phone.</string>
+    <string name="steps_text">Then the app knows how far you are and tells you by itself what comes next. The steps stay on your phone. Keep the app open on the way.</string>
     <string name="steps_yes">Allow</string>
     <string name="steps_no">Go on without</string>
     <string name="other_target_title">Change destination?</string>
@@ -117,7 +117,7 @@
     <string name="search_count">Results: %1$d</string>
     <string name="search_known">Your places</string>
     <string name="search_landmarks">Well-known places</string>
-    <string name="position_accuracy_spoken">to within %1$d metres</string>
+    <string name="position_accuracy_spoken">to within %1$d m</string>
     <string name="place_step_free_hint">Without escalators too. The app does not know ramps, door sills and broken elevators.</string>
     <string name="map_left">Move map left</string>
     <string name="map_right">Move map right</string>

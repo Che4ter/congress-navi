@@ -1,6 +1,5 @@
 package app.congressnavi.feature.map
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,7 +77,6 @@ internal fun HomeSheet(quick: List<PlaceCategory>, onSearch: () -> Unit, onCateg
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CategoryButton(category: PlaceCategory, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = CongressTheme.colors

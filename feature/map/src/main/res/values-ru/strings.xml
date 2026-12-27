@@ -96,7 +96,7 @@
     <string name="message_unknown_place">Приложение не знает этого места.</string>
     <string name="message_steps_denied">Без шагов нажимай по пути «%1$s».</string>
     <string name="steps_title">Считать твои шаги?</string>
-    <string name="steps_text">Тогда приложение знает, где ты, и само подсказывает, что дальше. Шаги остаются в телефоне.</string>
+    <string name="steps_text">Тогда приложение знает, где ты, и само подсказывает, что дальше. Шаги остаются в телефоне. Не закрывай приложение по пути.</string>
     <string name="steps_yes">Разрешить</string>
     <string name="steps_no">Дальше без шагов</string>
     <string name="other_target_title">Сменить цель?</string>

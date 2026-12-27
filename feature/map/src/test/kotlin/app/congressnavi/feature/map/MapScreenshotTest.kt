@@ -160,6 +160,14 @@ class MapScreenshotTest {
     @Config(qualifiers = "de-w891dp-h411dp-420dpi")
     fun navigation_landscape() = capture { walkTo(it) }
 
+    /** A tablet in portrait or an open foldable. */
+    @Test
+    @Config(qualifiers = "de-w700dp-h840dp-320dpi")
+    fun destination_foldable() = capture {
+        it.standAt(hackerspace)
+        it.choose(hall)
+    }
+
     @Test
     fun navigation_steps() = capture {
         walkTo(it)

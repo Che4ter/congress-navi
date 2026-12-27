@@ -256,7 +256,7 @@ private fun Content(
             hasCompass = hasCompass,
             viewModel = viewModel,
             message = message,
-            maxHeight = maxHeight * 0.5f,
+            maxHeight = maxHeight * 0.62f,
             modifier = below
                 .align(Alignment.TopEnd)
                 .then(if (isWide) Modifier.width(maxWidth - sheetWidth) else Modifier.fillMaxWidth())

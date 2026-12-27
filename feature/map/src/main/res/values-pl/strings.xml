@@ -96,7 +96,7 @@
     <string name="message_unknown_place">Aplikacja nie zna tego miejsca.</string>
     <string name="message_steps_denied">Bez kroków dotykaj po drodze „%1$s”.</string>
     <string name="steps_title">Liczyć twoje kroki?</string>
-    <string name="steps_text">Wtedy aplikacja wie, jak daleko jesteś, i sama mówi, co dalej. Kroki zostają w telefonie.</string>
+    <string name="steps_text">Wtedy aplikacja wie, jak daleko jesteś, i sama mówi, co dalej. Kroki zostają w telefonie. Nie zamykaj aplikacji po drodze.</string>
     <string name="steps_yes">Zezwól</string>
     <string name="steps_no">Dalej bez kroków</string>
     <string name="other_target_title">Zmienić cel?</string>
