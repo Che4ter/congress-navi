@@ -104,6 +104,9 @@ class MapViewModel(
 
     private data class TimesFor(val point: MapPoint, val stepFree: Boolean, val speed: Double, val closed: Set<Int>, val places: List<Place>)
 
+    /** Done once the last place and position are back. */
+    private val restored = Job()
+
     private val content: MapUiState.Content? get() = state.value as? MapUiState.Content
 
     init {
@@ -120,6 +123,7 @@ class MapViewModel(
             index = withContext(compute) { PlaceIndex(places) }
             state.value = MapUiState.Content(pack.floors, places, settings, focus = focusOn(overviewOf(places)))
             restore()
+            restored.complete()
             observe()
             if (isVisible) onVisible()
         }
@@ -627,7 +631,9 @@ class MapViewModel(
     /** Opens a c3nav link, a link of this app or a text with one in it. Nothing starts by itself. */
     fun openLink(text: String) {
         viewModelScope.launch {
-            val now = state.first { it is MapUiState.Content } as MapUiState.Content
+            // What was open before must not come back over the new target.
+            restored.join()
+            val now = content ?: return@launch
             val link = parseMapLink(text) ?: findMapLink(text)
             val place = link?.target?.let { now.resolve(it) }
             when {
