@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -63,6 +65,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -71,10 +79,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -105,6 +115,7 @@ import app.congressnavi.feature.map.plan.ShownLabels
 import app.congressnavi.feature.map.plan.asMe
 import app.congressnavi.feature.map.plan.placeAt
 import app.congressnavi.feature.map.plan.planGestures
+import app.congressnavi.feature.map.plan.planWheel
 import app.congressnavi.feature.map.plan.rememberLabelPainter
 import app.congressnavi.feature.map.plan.rememberMapCameraState
 import kotlinx.coroutines.CoroutineDispatcher
@@ -170,6 +181,7 @@ private fun Content(
     val hasCompass by remember { derivedStateOf { heading.value != null } }
     val turns = turnsAlong && hasCompass
     val shown = remember { ShownLabels() }
+    var picksLevel by rememberSaveable { mutableStateOf(false) }
 
     // Whatever the visitor looked at before, the way begins with them in the middle.
     LaunchedEffect(navigation != null) { if (navigation != null) isMoved = false }
@@ -189,6 +201,7 @@ private fun Content(
     ScreenEvents(content.event, isNavigating = navigation != null, signOfLife = content.position to touches)
     // On the way the back button leaves the app, so that nobody ends the navigation by accident.
     BackHandler(content.sheet != Sheet.Home && navigation == null) { viewModel.close() }
+    BackHandler(picksLevel) { picksLevel = false }
 
     val countTouches = Modifier.pointerInput(Unit) {
         awaitEachGesture {
@@ -196,7 +209,11 @@ private fun Content(
             touches++
         }
     }
-    BoxWithConstraints(modifier.fillMaxSize().then(countTouches)) {
+    val onZoom = { factor: Double ->
+        isMoved = true
+        camera.zoomBy(factor)
+    }
+    BoxWithConstraints(modifier.fillMaxSize().then(countTouches).onKeyEvent { event -> event.zoomFactor()?.let(onZoom) != null }) {
         val isWide = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxHeight < 520.dp)
         val density = LocalDensity.current
         val sizePx = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
@@ -218,12 +235,18 @@ private fun Content(
             covered = { parts.values.toList() },
             shown = shown,
             drawing = drawing,
+            onZoom = onZoom,
             modifier = Modifier
                 .fillMaxSize()
                 .then(below)
                 .onGloballyPositioned { map = it }
+                .pointerInput(camera) { planWheel(camera, onMove = { isMoved = true }) }
                 .pointerInput(camera) {
                     planGestures(camera, onMove = { isMoved = true }) { tap ->
+                        if (picksLevel) {
+                            picksLevel = false
+                            return@planGestures
+                        }
                         val now = viewModel.uiState.value as? MapUiState.Content ?: return@planGestures
                         val place = placeAt(tap, shown.labels, now.places, now.level, 24.dp.toPx()) { camera.project(it.point) }
                         when (now.sheet) {
@@ -260,12 +283,16 @@ private fun Content(
             isTurned = isTurned,
             turnsAlong = turns,
             camera = camera,
+            picksLevel = picksLevel,
+            onPickLevel = { picksLevel = it },
+            spaceAbove = with(density) { ((if (isWide) sizePx.height else sheet?.top ?: sizePx.height) - top).toDp() } - 24.dp,
             maxHeight = (if (isWide || sheet == null) maxHeight else with(density) { sheet.top.toDp() }) - bars.asPaddingValues().calculateTopPadding() - 24.dp,
             onLevel = {
                 viewModel.showLevel(it)
                 isMoved = true
             },
             onNames = viewModel::toggleNames,
+            onZoom = onZoom,
             onTurn = { if (navigation != null) turnsAlong = !turnsAlong else camera.animateTo(camera.camera.copy(up = 0.0)) },
             onCenter = {
                 isMoved = false
@@ -309,7 +336,15 @@ private fun Content(
             )
         }
     }
-    content.otherTarget?.let { OtherTargetDialog(it, viewModel::changeTarget) }
+    content.otherTarget?.let { target ->
+        QuestionDialog(
+            title = stringResource(R.string.other_target_title),
+            text = stringResource(R.string.other_target_text, target.place.name.text()),
+            yes = stringResource(R.string.other_target_yes),
+            no = stringResource(R.string.other_target_no),
+            onAnswer = viewModel::changeTarget,
+        )
+    }
 }
 
 @Composable
@@ -320,13 +355,26 @@ private fun PlanLayers(
     covered: () -> List<Rect>,
     shown: ShownLabels,
     drawing: CoroutineDispatcher,
+    onZoom: (Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sheet = content.sheet
     val navigation = sheet as? Sheet.Navigation
     val destination = navigation?.destination ?: sheet as? Sheet.Destination
     val description = stringResource(R.string.map_description, content.level.label())
-    Box(modifier.semantics { contentDescription = description }) {
+    val zoomIn = stringResource(R.string.map_zoom_in)
+    val zoomOut = stringResource(R.string.map_zoom_out)
+    Box(
+        modifier.semantics {
+            contentDescription = description
+            customActions = listOf(ZOOM_STEP to zoomIn, 1 / ZOOM_STEP to zoomOut).map { (factor, label) ->
+                CustomAccessibilityAction(label) {
+                    onZoom(factor)
+                    true
+                }
+            }
+        },
+    ) {
         FloorPlan(camera, content.floors[content.level], drawing, Modifier.fillMaxSize())
         PlanOverlay(
             state = camera,
@@ -351,6 +399,19 @@ private fun PlanLayers(
             shown = shown,
             modifier = Modifier.fillMaxSize(),
         )
+    }
+}
+
+private const val ZOOM_STEP = 1.6
+
+/** Plus and minus on a keyboard. */
+private fun KeyEvent.zoomFactor(): Double? = if (type != KeyEventType.KeyDown) {
+    null
+} else {
+    when (key) {
+        Key.Plus, Key.Equals, Key.NumPadAdd, Key.ZoomIn -> ZOOM_STEP
+        Key.Minus, Key.NumPadSubtract, Key.ZoomOut -> 1 / ZOOM_STEP
+        else -> null
     }
 }
 
@@ -551,6 +612,7 @@ private val Event.Kind.message: Int?
         Event.Kind.ClosedAfterAll -> R.string.message_closed_after_all
         Event.Kind.NotChecked -> R.string.message_not_checked
         Event.Kind.UnknownPlace -> R.string.message_unknown_place
+        Event.Kind.StepsDenied -> R.string.message_steps_denied
         Event.Kind.Aligned, Event.Kind.Arrived -> null
     }
 
@@ -566,34 +628,47 @@ private fun SideButtons(
     isTurned: Boolean,
     turnsAlong: Boolean,
     camera: MapCameraState,
+    picksLevel: Boolean,
+    onPickLevel: (Boolean) -> Unit,
+    /** The height that no box covers. */
+    spaceAbove: Dp,
     maxHeight: Dp,
     onLevel: (Level) -> Unit,
     onNames: () -> Unit,
+    onZoom: (Double) -> Unit,
     onTurn: () -> Unit,
     onCenter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isNavigating = content.sheet is Sheet.Navigation
-    var picksLevel by rememberSaveable { mutableStateOf(false) }
     if (picksLevel) {
         // All floors need the whole height of a small phone.
         LevelPicker(
             content = content,
             onLevel = {
-                picksLevel = false
+                onPickLevel(false)
                 onLevel(it)
             },
             modifier = modifier.heightIn(max = maxHeight),
         )
         return
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
+    // In a short window the buttons stand in several columns, so that they never cover the instruction.
+    FlowColumn(
+        modifier = modifier.heightIn(max = maxOf(spaceAbove, TouchSize)),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         FramedIconButton(
             icon = if (content.settings.allNames) CongressIcons.LabelFilled else CongressIcons.Label,
             description = stringResource(if (content.settings.allNames) R.string.map_hide_names else R.string.map_show_names),
             onClick = onNames,
         )
-        LevelButton(content.level) { picksLevel = true }
+        LevelButton(content.level) { onPickLevel(true) }
+        if (content.settings.zoomButtons) {
+            FramedIconButton(CongressIcons.Add, stringResource(R.string.map_zoom_in), { onZoom(ZOOM_STEP) })
+            FramedIconButton(CongressIcons.Remove, stringResource(R.string.map_zoom_out), { onZoom(1 / ZOOM_STEP) })
+        }
         if (isNavigating || isTurned) {
             FramedIconButton(
                 icon = CongressIcons.Navigation,
@@ -670,9 +745,22 @@ private fun SheetArea(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.onPermissionChanged()
+    val activity = LocalActivity.current
+    val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         viewModel.start()
+        viewModel.onPermissionChanged(isGranted)
+    }
+    var explainsSteps by rememberSaveable { mutableStateOf(false) }
+    if (explainsSteps) {
+        QuestionDialog(
+            title = stringResource(R.string.steps_title),
+            text = stringResource(R.string.steps_text),
+            yes = stringResource(R.string.steps_yes),
+            no = stringResource(R.string.steps_no),
+        ) { isAllowed ->
+            explainsSteps = false
+            if (isAllowed) askSteps.launch(STEP_PERMISSION) else viewModel.start()
+        }
     }
     Column(
         modifier
@@ -689,8 +777,12 @@ private fun SheetArea(
                     destination = sheet,
                     isFavorite = sheet.place.id in content.settings.favorites,
                     onStart = {
-                        val permission = Manifest.permission.ACTIVITY_RECOGNITION
-                        if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) viewModel.start() else askSteps.launch(permission)
+                        when {
+                            context.checkSelfPermission(STEP_PERMISSION) == PackageManager.PERMISSION_GRANTED -> viewModel.start()
+                            // Somebody who said no once should know what it is for.
+                            activity?.shouldShowRequestPermissionRationale(STEP_PERMISSION) == true -> explainsSteps = true
+                            else -> askSteps.launch(STEP_PERMISSION)
+                        }
                     },
                     onSetPosition = viewModel::correctPosition,
                     onFavorite = { viewModel.toggleFavorite(sheet.place) },
@@ -713,6 +805,8 @@ private fun SheetArea(
     }
 }
 
+private const val STEP_PERMISSION = Manifest.permission.ACTIVITY_RECOGNITION
+
 /** A link to c3nav, because everybody can open it. */
 private fun Context.share(link: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
@@ -720,12 +814,12 @@ private fun Context.share(link: String) {
 }
 
 @Composable
-private fun OtherTargetDialog(target: OtherTarget, onAnswer: (Boolean) -> Unit) {
+private fun QuestionDialog(title: String, text: String, yes: String, no: String, onAnswer: (Boolean) -> Unit) {
     AlertDialog(
         onDismissRequest = { onAnswer(false) },
-        title = { Text(stringResource(R.string.other_target_title)) },
-        text = { Text(stringResource(R.string.other_target_text, target.place.name.text())) },
-        confirmButton = { TextButton({ onAnswer(true) }) { Text(stringResource(R.string.other_target_yes)) } },
-        dismissButton = { TextButton({ onAnswer(false) }) { Text(stringResource(R.string.other_target_no)) } },
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton({ onAnswer(true) }) { Text(yes) } },
+        dismissButton = { TextButton({ onAnswer(false) }) { Text(no) } },
     )
 }

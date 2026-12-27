@@ -47,6 +47,8 @@ class SettingsViewModel(private val data: DataContainer) : ViewModel() {
 
     fun setAllNames(on: Boolean) = update { it.copy(allNames = on) }
 
+    fun setZoomButtons(on: Boolean) = update { it.copy(zoomButtons = on) }
+
     /** Forgets the speed that the app learned. */
     fun resetSpeed() = update { it.copy(walkingSpeed = Settings().walkingSpeed) }
 

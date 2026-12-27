@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 /** The icons of the app, for `painterResource`. Material Symbols Sharp, weight 500, Apache License 2.0. */
 public object CongressIcons {
     @DrawableRes public val Accessible: Int = R.drawable.ic_accessible
+    @DrawableRes public val Add: Int = R.drawable.ic_add
     @DrawableRes public val ArrowBack: Int = R.drawable.ic_arrow_back
     @DrawableRes public val Block: Int = R.drawable.ic_block
     @DrawableRes public val Category: Int = R.drawable.ic_category
@@ -30,6 +31,7 @@ public object CongressIcons {
     @DrawableRes public val MyLocation: Int = R.drawable.ic_my_location
     @DrawableRes public val Navigation: Int = R.drawable.ic_navigation
     @DrawableRes public val Place: Int = R.drawable.ic_place
+    @DrawableRes public val Remove: Int = R.drawable.ic_remove
     @DrawableRes public val Restaurant: Int = R.drawable.ic_restaurant
     @DrawableRes public val Search: Int = R.drawable.ic_search
     @DrawableRes public val Sessions: Int = R.drawable.ic_sessions

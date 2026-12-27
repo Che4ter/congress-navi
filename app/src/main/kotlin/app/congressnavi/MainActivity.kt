@@ -1,7 +1,10 @@
 package app.congressnavi
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.window.OnBackInvokedDispatcher
+import android.window.SystemOnBackInvokedCallbacks
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
@@ -22,10 +25,22 @@ class MainActivity : ComponentActivity() {
         // After a rotation, or from the list of recent apps, the same intent comes again.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) link = intent.link()
         // Android would end an activity that another app started, and with it the navigation.
-        if (intent.action != Intent.ACTION_MAIN) onBackPressedDispatcher.addCallback(this) { val _ = moveTaskToBack(true) }
+        if (intent.action != Intent.ACTION_MAIN) keepOnBack()
         val container = (application as AppContainerOwner).container
         setContent {
             CongressTheme { AppNavigation(container, link, onLinkTaken = { link = null }) }
+        }
+    }
+
+    private fun keepOnBack() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            // Android knows this callback and shows the home screen while the finger still moves.
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                SystemOnBackInvokedCallbacks.moveTaskToBackCallback(this),
+            )
+        } else {
+            onBackPressedDispatcher.addCallback(this) { val _ = moveTaskToBack(true) }
         }
     }
 

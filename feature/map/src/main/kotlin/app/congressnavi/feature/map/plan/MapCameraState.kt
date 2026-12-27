@@ -79,7 +79,8 @@ internal class MapCameraState(initial: MapCamera, private val density: Float, pr
         }
     }
 
-    fun zoomIn(at: Offset) = animateTo(camera.changed(limited(camera.scale * 2), camera.up, at - anchor))
+    /** Zooms by [factor], while the spot at [at] stays where it is. */
+    fun zoomBy(factor: Double, at: Offset = anchor) = animateTo(camera.changed(limited(camera.scale * factor), camera.up, at - anchor))
 
     fun animateTo(target: MapCamera) {
         val start = camera

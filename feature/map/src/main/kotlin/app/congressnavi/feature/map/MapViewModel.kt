@@ -191,8 +191,9 @@ class MapViewModel(
         if (session != null) saveSpeed()
     }
 
-    /** Starts the sensors again, now that they are allowed. */
-    fun onPermissionChanged() {
+    /** Starts the sensors again if the app may count steps now. Otherwise it says how to go on. */
+    fun onPermissionChanged(isGranted: Boolean) {
+        if (!isGranted) return change { copy(event = event(Event.Kind.StepsDenied)) }
         if (isVisible && content != null) positioning.start(stepGrid, pack.links)
     }
 

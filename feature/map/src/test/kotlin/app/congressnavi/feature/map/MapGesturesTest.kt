@@ -1,12 +1,18 @@
 package app.congressnavi.feature.map
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.lifecycle.SavedStateHandle
@@ -34,12 +40,14 @@ class MapGesturesTest {
 
     private val positioning = FakePositioning()
     private lateinit var viewModel: MapViewModel
+    private var back: OnBackPressedDispatcher? = null
     private val content get() = viewModel.uiState.value as MapUiState.Content
 
     @Before
     fun showCard() {
         viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             CongressTheme { MapScreen(viewModel, onSettings = {}, onEditQuick = {}, drawing = Dispatchers.Unconfined) }
         }
         composeRule.waitForIdle()
@@ -86,6 +94,77 @@ class MapGesturesTest {
             composeRule.waitForIdle()
         }
         assertEquals(before, content.sheet)
+    }
+
+    private val level = hasContentDescription("Etage wechseln", substring = true)
+    private val mezzanine = hasText("Zwischengeschoss") and hasClickAction()
+
+    /** Whoever has only one hand free taps twice and pulls. The card stays, because that is no tap on the map. */
+    @Test
+    fun doubleTapAndPull_zoomsWithoutLosingTheCard() {
+        viewModel.toggleNames()
+        composeRule.waitForIdle()
+        val before = content.sheet
+        composeRule.onRoot().performTouchInput {
+            down(Offset(500f, 900f))
+            up()
+            advanceEventTime(80)
+            down(Offset(500f, 900f))
+            for (y in 1..10) {
+                advanceEventTime(16)
+                moveTo(Offset(500f, 900f - y * 30))
+            }
+            up()
+        }
+        composeRule.mainClock.advanceTimeBy(400)
+        composeRule.waitForIdle()
+        assertTrue(!isCentered())
+        assertEquals(before::class, content.sheet::class)
+    }
+
+    @Test
+    fun map_forScreenReaders_zooms() {
+        assertTrue(isCentered())
+        val actions = composeRule.onNode(hasContentDescription("Hallenplan", substring = true)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Vergrössern", "Verkleinern"), actions.map { it.label })
+        composeRule.runOnUiThread { actions.last().action() }
+        composeRule.waitForIdle()
+        assertTrue(!isCentered())
+    }
+
+    @Test
+    fun back_withOpenFloorList_closesOnlyTheList() {
+        val before = content.sheet
+        composeRule.onNode(level).performClick()
+        composeRule.onNode(mezzanine).assertIsDisplayed()
+        composeRule.runOnUiThread { checkNotNull(back).onBackPressed() }
+        composeRule.waitForIdle()
+        composeRule.onNode(mezzanine).assertDoesNotExist()
+        assertEquals(before, content.sheet)
+    }
+
+    @Test
+    fun tapOnTheMap_withOpenFloorList_closesOnlyTheList() {
+        val before = content.sheet
+        composeRule.onNode(level).performClick()
+        composeRule.onRoot().performTouchInput { click(Offset(60f, 500f)) }
+        composeRule.mainClock.advanceTimeBy(400)
+        composeRule.waitForIdle()
+        composeRule.onNode(mezzanine).assertDoesNotExist()
+        assertEquals(before, content.sheet)
+    }
+
+    /** Half of a small phone, for example next to a chat. */
+    @Test
+    @Config(qualifiers = "de-w411dp-h420dp-420dpi")
+    fun navigation_inAShortWindow_showsTheInstruction() {
+        viewModel.start()
+        composeRule.waitForIdle()
+        val box = composeRule.onNode(hasText("Dann")).fetchSemanticsNode().boundsInRoot
+        for (button in listOf(level, hasContentDescription("Namen der Assemblies", substring = true))) {
+            val bounds = composeRule.onNode(button).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue("$bounds covers $box", bounds.top >= box.bottom)
+        }
     }
 
     @Test

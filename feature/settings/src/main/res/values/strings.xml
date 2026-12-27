@@ -7,6 +7,7 @@
     <string name="settings_ways">Ways and map</string>
     <string name="settings_step_free">Always without stairs</string>
     <string name="settings_all_names">Show names of assemblies</string>
+    <string name="settings_zoom_buttons">Buttons for zooming</string>
     <string name="settings_speed">Your speed is %1$.1f km/h. The app learns it while you walk.</string>
     <string name="settings_speed_reset">Reset speed</string>
     <string name="settings_forget_recent">Forget recent places</string>

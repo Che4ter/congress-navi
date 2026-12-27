@@ -7,22 +7,34 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.exp
 
 /**
  * Moves the map with one finger, zooms and turns it with two. Turning needs a clear twist first, so that nobody turns
- * the map while zooming. A tap goes to [onTap], a double tap zooms in.
+ * the map while zooming. A tap goes to [onTap], a double tap zooms in. Whoever has only one finger free taps twice and
+ * moves it down or up on the second tap.
  */
-internal suspend fun PointerInputScope.planGestures(state: MapCameraState, onMove: () -> Unit, onTap: (Offset) -> Unit) {
+internal suspend fun PointerInputScope.planGestures(state: MapCameraState, onMove: () -> Unit, onTap: (Offset) -> Unit) = coroutineScope {
+    // Waits a moment, because the first half of a double tap is no tap.
+    var tap: Job? = null
     var lastTapAt = 0L
     var lastTap = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown()
         state.stop()
+        val isSecond = down.uptimeMillis - lastTapAt < viewConfiguration.doubleTapTimeoutMillis &&
+            (down.position - lastTap).getDistance() < viewConfiguration.touchSlop * 4
+        if (isSecond) tap?.cancel()
         val velocity = VelocityTracker().apply { addPointerInputChange(down) }
         var moved = Offset.Zero
         var twist = 0f
@@ -43,7 +55,10 @@ internal suspend fun PointerInputScope.planGestures(state: MapCameraState, onMov
                 isMoving = true
                 onMove()
             }
-            if (isMoving) {
+            if (isMoving && isSecond && fingers == 1) {
+                state.gesture(at = down.position, pan = Offset.Zero, zoom = exp(pan.y / (ONE_FINGER_ZOOM * density)), turn = 0f)
+                event.changes.forEach { if (it.positionChanged()) it.consume() }
+            } else if (isMoving) {
                 state.gesture(
                     at = event.calculateCentroid(),
                     pan = pan,
@@ -56,15 +71,38 @@ internal suspend fun PointerInputScope.planGestures(state: MapCameraState, onMov
         }
         if (isMoving) {
             val speed = velocity.calculateVelocity()
-            if (fingers == 1) state.fling(Offset(speed.x, speed.y))
+            lastTapAt = 0
+            if (fingers == 1 && !isSecond) state.fling(Offset(speed.x, speed.y))
             return@awaitEachGesture
         }
-        val isDouble = down.uptimeMillis - lastTapAt < viewConfiguration.doubleTapTimeoutMillis &&
-            (down.position - lastTap).getDistance() < viewConfiguration.touchSlop * 4
-        lastTapAt = if (isDouble) 0 else down.uptimeMillis
+        lastTapAt = if (isSecond) 0 else down.uptimeMillis
         lastTap = down.position
-        if (isDouble) state.zoomIn(down.position) else onTap(down.position)
+        if (isSecond) {
+            state.zoomBy(2.0, down.position)
+        } else {
+            tap = launch {
+                delay(viewConfiguration.doubleTapTimeoutMillis)
+                onTap(down.position)
+            }
+        }
+    }
+}
+
+/** Zooms with the wheel of a mouse or two fingers on a touchpad. */
+internal suspend fun PointerInputScope.planWheel(state: MapCameraState, onMove: () -> Unit) = awaitPointerEventScope {
+    while (true) {
+        val event = awaitPointerEvent()
+        if (event.type != PointerEventType.Scroll) continue
+        val change = event.changes.first()
+        state.stop()
+        state.gesture(at = change.position, pan = Offset.Zero, zoom = exp(-change.scrollDelta.y * WHEEL_ZOOM), turn = 0f)
+        change.consume()
+        onMove()
     }
 }
 
 private const val TWIST_SLOP = 12f
+
+/** The way of the finger in dp that zooms by a factor of e. */
+private const val ONE_FINGER_ZOOM = 150
+private const val WHEEL_ZOOM = 0.15f
