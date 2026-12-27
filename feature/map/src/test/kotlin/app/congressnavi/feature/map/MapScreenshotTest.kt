@@ -241,6 +241,19 @@ class MapScreenshotTest {
         composeRule.onNode(hasContentDescription("Etage", substring = true) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
+    @Test
+    fun home_locating() = captureLocating()
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-420dpi")
+    fun home_locating_dark() = captureLocating()
+
+    /** The search never ends here. */
+    private fun captureLocating() = capture(wifi = FakeWifi().apply { delayMillis = 600_000 }) {
+        standAt(HACKERSPACE)
+        it.useWifi(true)
+    }
+
     private val hackerspace = RealMap.places.first { it.id == HACKERSPACE }
     private val hall = RealMap.place("inspect")
 
@@ -260,8 +273,8 @@ class MapScreenshotTest {
     }
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
-    private fun capture(simpleFont: Boolean = false, before: (MapViewModel) -> Unit) {
-        val viewModel = MapViewModel(RealMap.container(settings), positioning, FakeVenue(), FakeWifi(), clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
+    private fun capture(simpleFont: Boolean = false, wifi: FakeWifi = FakeWifi(), before: (MapViewModel) -> Unit) {
+        val viewModel = MapViewModel(RealMap.container(settings), positioning, FakeVenue(), wifi, clock, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             CongressTheme(simpleFont) { MapScreen(viewModel, onSettings = {}, drawing = Dispatchers.Unconfined) }
         }

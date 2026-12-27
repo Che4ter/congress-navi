@@ -92,6 +92,9 @@ class MapViewModel(
     private var hiddenAt: Instant? = null
     private var trustedPause = LONG_PAUSE
 
+    /** How many searches by Wi-Fi run right now. */
+    private var searches = 0
+
     /** When c3nav last found the visitor. */
     private var wifiAt = Instant.DISTANT_PAST
 
@@ -412,7 +415,6 @@ class MapViewModel(
         if (locating?.isActive == true) return
         following?.cancel()
         locating = viewModelScope.launch {
-            change { copy(isLocating = true) }
             try {
                 val problem = locateByWifi(isAsked = true)
                 if (problem == null) {
@@ -424,7 +426,6 @@ class MapViewModel(
                     if (content?.isAway != true) change { copy(event = event(problem)) }
                 }
             } finally {
-                change { copy(isLocating = false) }
                 followByWifi(startsNow = false)
             }
         }
@@ -457,8 +458,21 @@ class MapViewModel(
         return content?.isAway != true && (position == null || mustConfirm || !followsSteps || position != locatedAt)
     }
 
-    /** Returns null if it worked, otherwise what to tell the visitor. c3nav only gets something if there is Wi-Fi of the congress. */
+    /** Returns null if it worked, otherwise what to tell the visitor. The button shows how long it takes. */
     private suspend fun locateByWifi(isAsked: Boolean): Event.Kind? {
+        // A tap may begin before the search that it replaces has ended.
+        searches++
+        change { copy(isLocating = true) }
+        try {
+            return searchByWifi(isAsked)
+        } finally {
+            searches--
+            change { copy(isLocating = searches > 0) }
+        }
+    }
+
+    /** c3nav only gets something if there is Wi-Fi of the congress. */
+    private suspend fun searchByWifi(isAsked: Boolean): Event.Kind? {
         val heard = when (val scan = wifi.scan(data.location.suggested)) {
             is WifiScan.Heard -> scan.accessPoints
             WifiScan.NotAllowed -> return Event.Kind.WifiDenied

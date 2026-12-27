@@ -305,6 +305,21 @@ class MapViewModelTest {
     }
 
     @Test
+    fun wifi_openedOrTappedMeanwhile_showsThatItSearches() = runTest(main) {
+        val viewModel = viewModel(wifiData())
+        wifi.delayMillis = 3_000
+        viewModel.onVisible()
+        runCurrent()
+        assertTrue(viewModel.content.isLocating)
+        // The tap replaces the search that already runs.
+        viewModel.locate()
+        runCurrent()
+        assertTrue(viewModel.content.isLocating)
+        advanceTimeBy(3_100)
+        assertFalse(viewModel.content.isLocating)
+    }
+
+    @Test
     fun wifi_whileWalking_asksEveryHalfMinute() = runTest(main) {
         val data = wifiData()
         val viewModel = viewModel(data)

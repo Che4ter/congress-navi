@@ -1,5 +1,10 @@
 package app.congressnavi.feature.map
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +28,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +49,7 @@ import app.congressnavi.core.designsystem.FramedIconButton
 import app.congressnavi.core.designsystem.R as DesignR
 import app.congressnavi.core.designsystem.TouchSize
 import app.congressnavi.core.designsystem.framed
+import app.congressnavi.core.designsystem.isMotionReduced
 import app.congressnavi.core.model.Level
 import app.congressnavi.feature.map.plan.MapCameraState
 
@@ -115,10 +126,37 @@ internal fun SideButtons(
                 ),
                 onClick = onLocate,
                 active = content.isLocating,
+                iconModifier = if (content.isLocating) Modifier.searching() else Modifier,
             )
         }
     }
 }
+
+/** An arc that circles around the icon, or stands still if the visitor wants no motion. */
+@Composable
+private fun Modifier.searching(): Modifier {
+    val color = CongressTheme.colors.onMe
+    val turn = if (LocalContext.current.isMotionReduced) {
+        null
+    } else {
+        rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(SEARCH_MILLIS, easing = LinearEasing)))
+    }
+    // Reads the angle only while drawing, so that nothing else has to be built again.
+    return drawBehind {
+        val diameter = 36.dp.toPx()
+        drawArc(
+            color = color,
+            startAngle = (turn?.value ?: 0f) - 90,
+            sweepAngle = 100f,
+            useCenter = false,
+            topLeft = Offset(center.x - diameter / 2, center.y - diameter / 2),
+            size = Size(diameter, diameter),
+            style = Stroke(3.dp.toPx()),
+        )
+    }
+}
+
+private const val SEARCH_MILLIS = 1_000
 
 @Composable
 private fun LevelButton(level: Level, onClick: () -> Unit) {

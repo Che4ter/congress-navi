@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 (2026-12-27)
+
+- The location button shows an animation while the app looks for you.
+
 ## 0.6.1 (2026-12-27)
 
 - The app tells you on the start screen when there is a new version, and installs it if you want. Android asks you once to allow that.
