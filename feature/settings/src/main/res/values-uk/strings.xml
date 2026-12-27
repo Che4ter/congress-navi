@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">Застосунку не можна рахувати твої кроки. Тому дорогою натискай «%1$s».</string>
     <string name="settings_steps_allow">Дозволити кроки</string>
     <string name="settings_links">Посилання c3nav</string>
-    <string name="settings_links_explain">Посилання на 40c3.c3nav.de можуть відкриватися одразу тут. Додай цю адресу до підтримуваних вебадрес у налаштуваннях Android. Її може мати лише один застосунок.</string>
+    <string name="settings_links_explain">Коли друзі діляться місцеположенням, посилання може відкриватися одразу тут. Android вимагає один раз налаштувати це вручну. Це доступно лише одному застосунку.</string>
+    <string name="settings_links_step1">Натисни нижче «Налаштувати в Android».</string>
+    <string name="settings_links_step2">Увімкни «Відкривати підтримувані посилання».</string>
+    <string name="settings_links_step3">Натисни «Додати посилання», вибери 40c3.c3nav.de і натисни «Додати».</string>
+    <string name="settings_links_other_app">Якщо в тебе є і застосунок c3nav, спершу вимкни «Відкривати підтримувані посилання» у відомостях про нього. На деяких телефонах назви трохи інші.</string>
     <string name="settings_links_open">Налаштувати в Android</string>
     <string name="settings_data">Дані карти</string>
     <string name="settings_data_running">Запитуємо c3nav …</string>

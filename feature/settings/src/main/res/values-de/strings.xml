@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">Die App darf deine Schritte nicht zählen. Unterwegs tippst du dich deshalb mit «%1$s» durch.</string>
     <string name="settings_steps_allow">Schritte erlauben</string>
     <string name="settings_links">Links von c3nav</string>
-    <string name="settings_links_explain">Links auf 40c3.c3nav.de können direkt hier aufgehen. Trag dafür die Adresse in den Einstellungen von Android als unterstützte Webadresse ein. Das geht immer nur für eine App.</string>
+    <string name="settings_links_explain">Teilen Freunde ihren Standort, kann der Link direkt hier aufgehen. Android verlangt, dass du das einmal selber einstellst. Es geht immer nur für eine App.</string>
+    <string name="settings_links_step1">Tippe unten auf «In Android einstellen».</string>
+    <string name="settings_links_step2">Schalte «Unterstützte Links öffnen» ein.</string>
+    <string name="settings_links_step3">Tippe auf «Link hinzufügen», wähle 40c3.c3nav.de und tippe auf «Hinzufügen».</string>
+    <string name="settings_links_other_app">Hast du auch die App von c3nav, schalte zuerst in deren App-Info «Unterstützte Links öffnen» aus. Auf manchen Handys heissen die Einträge etwas anders.</string>
     <string name="settings_links_open">In Android einstellen</string>
     <string name="settings_data">Kartendaten</string>
     <string name="settings_data_running">c3nav wird gefragt …</string>

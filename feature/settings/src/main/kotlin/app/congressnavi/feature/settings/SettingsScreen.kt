@@ -138,6 +138,10 @@ fun SettingsScreen(
 
             Section(R.string.settings_links)
             Hint(stringResource(R.string.settings_links_explain))
+            for ((i, step) in listOf(R.string.settings_links_step1, R.string.settings_links_step2, R.string.settings_links_step3).withIndex()) {
+                Step(i + 1, stringResource(step))
+            }
+            Hint(stringResource(R.string.settings_links_other_app))
             FramedButton(stringResource(R.string.settings_links_open), { context.openAppSettings(ACTION_APP_OPEN_BY_DEFAULT_SETTINGS) })
 
             Section(R.string.settings_data)
@@ -225,6 +229,16 @@ internal fun Section(title: Int) {
 @Composable
 internal fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** One line of an instruction. */
+@Composable
+private fun Step(number: Int, text: String) {
+    // One sentence for a screen reader, not a number and a text.
+    Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("$number.", style = MaterialTheme.typography.bodyMedium)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 /** Not every phone has every page, but all have the one with the details of an app. */

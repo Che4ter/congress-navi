@@ -1,7 +1,12 @@
 package app.congressnavi.feature.settings
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.testing.FakeDataContainer
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -42,11 +47,28 @@ class SettingsScreenshotTest {
     @Config(qualifiers = "de-w411dp-h891dp-420dpi", fontScale = 2f)
     fun settings_fontScale200() = capture()
 
+    /** The instruction for shared links is further down. */
+    @Test
+    @Config(qualifiers = "de-w411dp-h700dp-420dpi")
+    fun links_light() = capture(R.string.settings_links_open)
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h700dp-night-420dpi")
+    fun links_russian_dark() = capture(R.string.settings_links_open)
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h700dp-420dpi", fontScale = 2f)
+    fun links_french_fontScale200() = capture(R.string.settings_links_open)
+
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
-    private fun capture() {
+    private fun capture(@StringRes scrollTo: Int? = null) {
         val viewModel = SettingsViewModel(FakeDataContainer())
         composeRule.setContent { CongressTheme { SettingsScreen(viewModel, "1.2.3", onBack = {}) } }
         composeRule.waitForIdle()
+        scrollTo?.let {
+            composeRule.onNodeWithText(ApplicationProvider.getApplicationContext<Context>().getString(it)).performScrollTo()
+            composeRule.waitForIdle()
+        }
         composeRule.onRoot().captureRoboImage()
         composeRule.onRoot().checkRoboAccessibility(
             RoborazziATFAccessibilityCheckOptions(

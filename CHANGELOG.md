@@ -4,6 +4,7 @@
 
 - The location button shows an animation while the app looks for you.
 - The name of a stage no longer disappears when you stand in the middle of it.
+- The settings explain step by step how shared positions open right in the app.
 
 ## 0.6.1 (2026-12-27)
 

@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">L’app n’a pas le droit de compter tes pas. En chemin, appuie donc sur « %1$s ».</string>
     <string name="settings_steps_allow">Autoriser les pas</string>
     <string name="settings_links">Liens de c3nav</string>
-    <string name="settings_links_explain">Les liens vers 40c3.c3nav.de peuvent s’ouvrir directement ici. Ajoute pour cela l’adresse aux adresses Web acceptées dans les réglages d’Android. Une seule app à la fois peut l’avoir.</string>
+    <string name="settings_links_explain">Quand des amis partagent leur position, le lien peut s’ouvrir directement ici. Android te demande de le régler une fois toi-même. Une seule app à la fois peut l’avoir.</string>
+    <string name="settings_links_step1">Touche « Régler dans Android » ci-dessous.</string>
+    <string name="settings_links_step2">Active « Ouvrir les liens compatibles ».</string>
+    <string name="settings_links_step3">Touche « Ajouter un lien », choisis 40c3.c3nav.de et touche « Ajouter ».</string>
+    <string name="settings_links_other_app">Si tu as aussi l’app de c3nav, désactive d’abord « Ouvrir les liens compatibles » dans ses infos sur l’appli. Sur certains téléphones, les noms sont un peu différents.</string>
     <string name="settings_links_open">Régler dans Android</string>
     <string name="settings_data">Données du plan</string>
     <string name="settings_data_running">Demande à c3nav …</string>

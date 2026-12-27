@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">Aplikacja nie może liczyć twoich kroków. Po drodze dotykaj więc „%1$s”.</string>
     <string name="settings_steps_allow">Zezwól na kroki</string>
     <string name="settings_links">Linki c3nav</string>
-    <string name="settings_links_explain">Linki do 40c3.c3nav.de mogą otwierać się od razu tutaj. Dodaj ten adres do obsługiwanych adresów internetowych w ustawieniach Androida. Może go mieć tylko jedna aplikacja.</string>
+    <string name="settings_links_explain">Gdy znajomi udostępniają swoją pozycję, link może otworzyć się od razu tutaj. Android wymaga, żeby ustawić to raz samodzielnie. Może to mieć tylko jedna aplikacja.</string>
+    <string name="settings_links_step1">Dotknij poniżej „Ustaw w Androidzie”.</string>
+    <string name="settings_links_step2">Włącz „Otwieraj obsługiwane linki”.</string>
+    <string name="settings_links_step3">Dotknij „Dodaj link”, wybierz 40c3.c3nav.de i dotknij „Dodaj”.</string>
+    <string name="settings_links_other_app">Jeśli masz też aplikację c3nav, najpierw wyłącz „Otwieraj obsługiwane linki” w informacjach o niej. Na niektórych telefonach nazwy są trochę inne.</string>
     <string name="settings_links_open">Ustaw w Androidzie</string>
     <string name="settings_data">Dane planu</string>
     <string name="settings_data_running">Pytam c3nav …</string>

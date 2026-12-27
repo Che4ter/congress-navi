@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">The app may not count your steps, so you tap “%1$s” on the way.</string>
     <string name="settings_steps_allow">Allow steps</string>
     <string name="settings_links">Links of c3nav</string>
-    <string name="settings_links_explain">Links to 40c3.c3nav.de can open right here. Add the address as a supported web address in the settings of Android. Only one app can have it.</string>
+    <string name="settings_links_explain">When friends share their position, the link can open right here. Android wants you to set this up once. Only one app can have it.</string>
+    <string name="settings_links_step1">Tap “Set up in Android” below.</string>
+    <string name="settings_links_step2">Turn on “Open supported links”.</string>
+    <string name="settings_links_step3">Tap “Add link”, choose 40c3.c3nav.de and tap “Add”.</string>
+    <string name="settings_links_other_app">If you also have the app of c3nav, first turn off “Open supported links” in its app info. Some phones use slightly different names.</string>
     <string name="settings_links_open">Set up in Android</string>
     <string name="settings_data">Map data</string>
     <string name="settings_data_running">Asking c3nav …</string>

@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">De app mag je stappen niet tellen. Onderweg tik je daarom op ‘%1$s’.</string>
     <string name="settings_steps_allow">Stappen toestaan</string>
     <string name="settings_links">Links van c3nav</string>
-    <string name="settings_links_explain">Links naar 40c3.c3nav.de kunnen direct hier openen. Voeg het adres daarvoor toe aan de ondersteunde webadressen in de instellingen van Android. Dat kan maar voor één app tegelijk.</string>
+    <string name="settings_links_explain">Als vrienden hun locatie delen, kan de link direct hier openen. Android wil dat je dat één keer zelf instelt. Dat kan maar voor één app tegelijk.</string>
+    <string name="settings_links_step1">Tik hieronder op ‘Instellen in Android’.</string>
+    <string name="settings_links_step2">Zet ‘Ondersteunde links openen’ aan.</string>
+    <string name="settings_links_step3">Tik op ‘Link toevoegen’, kies 40c3.c3nav.de en tik op ‘Toevoegen’.</string>
+    <string name="settings_links_other_app">Heb je ook de app van c3nav, zet dan eerst ‘Ondersteunde links openen’ uit in de app-info daarvan. Op sommige telefoons heten ze iets anders.</string>
     <string name="settings_links_open">Instellen in Android</string>
     <string name="settings_data">Kaartgegevens</string>
     <string name="settings_data_running">c3nav wordt gevraagd …</string>

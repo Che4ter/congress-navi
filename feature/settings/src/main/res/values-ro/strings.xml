@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">Aplicația nu are voie să numere pașii tăi. Pe drum atinge deci „%1$s”.</string>
     <string name="settings_steps_allow">Permite pașii</string>
     <string name="settings_links">Linkuri c3nav</string>
-    <string name="settings_links_explain">Linkurile către 40c3.c3nav.de se pot deschide direct aici. Adaugă adresa la adresele web acceptate din setările Android. O poate avea o singură aplicație.</string>
+    <string name="settings_links_explain">Când prietenii își distribuie poziția, linkul se poate deschide direct aici. Android cere să setezi asta o dată. O poate avea o singură aplicație.</string>
+    <string name="settings_links_step1">Atinge „Setează în Android” mai jos.</string>
+    <string name="settings_links_step2">Activează „Deschide linkurile acceptate”.</string>
+    <string name="settings_links_step3">Atinge „Adaugă un link”, alege 40c3.c3nav.de și atinge „Adaugă”.</string>
+    <string name="settings_links_other_app">Dacă ai și aplicația c3nav, dezactivează mai întâi „Deschide linkurile acceptate” în informațiile ei. Pe unele telefoane numele diferă puțin.</string>
     <string name="settings_links_open">Setează în Android</string>
     <string name="settings_data">Datele hărții</string>
     <string name="settings_data_running">Întreb c3nav …</string>

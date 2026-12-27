@@ -13,7 +13,11 @@
     <string name="settings_steps_denied">L’app non può contare i tuoi passi. Lungo il percorso tocca quindi “%1$s”.</string>
     <string name="settings_steps_allow">Consenti i passi</string>
     <string name="settings_links">Link di c3nav</string>
-    <string name="settings_links_explain">I link a 40c3.c3nav.de possono aprirsi direttamente qui. Aggiungi l’indirizzo tra gli indirizzi web supportati nelle impostazioni di Android. Può averlo una sola app alla volta.</string>
+    <string name="settings_links_explain">Quando gli amici condividono la posizione, il link può aprirsi direttamente qui. Android vuole che lo imposti tu una volta. Può averlo una sola app alla volta.</string>
+    <string name="settings_links_step1">Tocca “Imposta in Android” qui sotto.</string>
+    <string name="settings_links_step2">Attiva “Apri link supportati”.</string>
+    <string name="settings_links_step3">Tocca “Aggiungi link”, scegli 40c3.c3nav.de e tocca “Aggiungi”.</string>
+    <string name="settings_links_other_app">Se hai anche l’app di c3nav, disattiva prima “Apri link supportati” nelle sue informazioni app. Su alcuni telefoni i nomi sono un po’ diversi.</string>
     <string name="settings_links_open">Imposta in Android</string>
     <string name="settings_data">Dati della mappa</string>
     <string name="settings_data_running">Chiedo a c3nav …</string>
