@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Zurück</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_buttons">Knöpfe auf dem Start</string>
+    <string name="settings_buttons_explain">Wähle einen Knopf und darunter, was er zeigen soll.</string>
+    <string name="settings_ways">Wege und Karte</string>
+    <string name="settings_step_free">Immer ohne Treppen</string>
+    <string name="settings_all_names">Namen der Assemblies zeigen</string>
+    <string name="settings_speed">Dein Tempo ist %1$.1f km/h. Die App lernt es beim Gehen.</string>
+    <string name="settings_speed_reset">Tempo zurücksetzen</string>
+    <string name="settings_forget_recent">Zuletzt gesuchte Orte vergessen</string>
+    <string name="settings_position">Standort</string>
+    <string name="settings_position_explain">Du sagst einmal, wo du bist. Danach zählt die App deine Schritte und liest den Kompass. Liegst du daneben, tipp oben auf «Stimmt nicht?».</string>
+    <string name="settings_steps_denied">Die App darf deine Schritte nicht zählen. Unterwegs tippst du dich deshalb mit «Weiter» durch.</string>
+    <string name="settings_steps_allow">Schritte erlauben</string>
+    <string name="settings_links">Links von c3nav</string>
+    <string name="settings_links_explain">Links auf 40c3.c3nav.de können direkt hier aufgehen. Trag dafür die Adresse in den Einstellungen von Android als unterstützte Webadresse ein. Das geht immer nur für eine App.</string>
+    <string name="settings_links_open">In Android einstellen</string>
+    <string name="settings_data">Kartendaten</string>
+    <string name="settings_data_running">c3nav wird gefragt …</string>
+    <string name="settings_data_failed">c3nav ist nicht erreichbar. Die Karte funktioniert trotzdem.</string>
+    <string name="settings_data_confirmed">Um %1$s mit c3nav abgeglichen.</string>
+    <string name="settings_data_unknown">Seit dem Start noch nicht mit c3nav abgeglichen.</string>
+    <string name="settings_data_refresh">Jetzt abgleichen</string>
+    <string name="settings_about">Über die App</string>
+    <string name="settings_about_text">Congress Navi %1$s ist inoffiziell und gehört weder zum CCC noch zu c3nav. Karte und Orte kommen von c3nav.</string>
+    <string name="settings_privacy">Dein Standort bleibt auf dem Handy. c3nav erfährt nur, welches Ziel du mit «Los» wählst, und das ohne deinen Standort.</string>
+    <string name="settings_licences">Farben und Figuren stammen aus dem Styleguide des 40C3 (CC0). Die Schriften sind Jersey 10 (SIL Open Font License) und Hack (MIT License), die Symbole Material Symbols (Apache License 2.0).</string>
+</resources>

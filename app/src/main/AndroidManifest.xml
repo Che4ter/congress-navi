@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:name=".CongressNaviApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CongressNavi">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Places and routes of c3nav, but none of its other pages. The domain belongs to c3nav, so nobody can verify it for this app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="40c3.c3nav.de" />
+                <data android:pathPrefix="/l/" />
+                <data android:pathPrefix="/o/" />
+                <data android:pathPrefix="/d/" />
+                <data android:pathPrefix="/r/" />
+                <data android:pathPrefix="/embed/l/" />
+                <data android:pathPrefix="/embed/o/" />
+                <data android:pathPrefix="/embed/d/" />
+                <data android:pathPrefix="/embed/r/" />
+            </intent-filter>
+
+            <!-- For other congress apps, for example congressnavi://to/one -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="congressnavi" />
+                <data android:host="to" />
+            </intent-filter>
+
+            <!-- A text with a c3nav link in it, shared from a chat -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

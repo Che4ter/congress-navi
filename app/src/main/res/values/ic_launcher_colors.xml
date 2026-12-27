@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Palette of the 40C3 style guide (CC0). -->
+<resources>
+    <color name="ic_launcher_background">#FAB93E</color>
+    <color name="ic_launcher_barbara">#031202</color>
+</resources>

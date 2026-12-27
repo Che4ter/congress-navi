@@ -1,0 +1,39 @@
+package app.congressnavi
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.congressnavi.core.designsystem.CongressTheme
+import app.congressnavi.navigation.AppNavigation
+
+class MainActivity : ComponentActivity() {
+    /** What another app wants to open, until the map has taken it. */
+    private var link: String? by mutableStateOf(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        // After a rotation, or from the list of recent apps, the same intent comes again.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) link = intent.link()
+        val container = (application as AppContainerOwner).container
+        setContent {
+            CongressTheme { AppNavigation(container, link, onLinkTaken = { link = null }) }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.link()?.let { link = it }
+    }
+
+    private fun Intent.link(): String? = when (action) {
+        Intent.ACTION_VIEW -> dataString
+        Intent.ACTION_SEND -> getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        else -> null
+    }
+}
