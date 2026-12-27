@@ -249,7 +249,6 @@ internal fun PickPositionSheet(
     nearby: List<Place>,
     onPick: (Place) -> Unit,
     onSearch: () -> Unit,
-    onShare: () -> Unit,
     onForget: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -262,7 +261,6 @@ internal fun PickPositionSheet(
                 for (place in nearby) FramedButton(place.title(), { onPick(place) }, icon = place.kind.style.icon)
                 FramedButton(stringResource(R.string.position_other), onSearch, icon = CongressIcons.Search)
             }
-            FramedButton(stringResource(R.string.position_share), onShare, Modifier.fillMaxWidth(), CongressIcons.Share)
             FramedButton(stringResource(R.string.position_forget), onForget, Modifier.fillMaxWidth(), CongressIcons.Close)
         }
     }

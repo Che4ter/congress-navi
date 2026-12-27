@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -22,26 +21,27 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.Barbara
+import app.congressnavi.core.designsystem.CongressIcons
+import app.congressnavi.core.designsystem.PlainIconButton
 import app.congressnavi.core.designsystem.R as DesignR
 import app.congressnavi.core.designsystem.framed
 import kotlin.math.roundToInt
 
+/** Where the visitor is. A tap corrects it, and the icon next to it sends it to somebody. */
 @Composable
-internal fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
+internal fun PositionBox(content: MapUiState.Content, onClick: () -> Unit, onShare: () -> Unit) {
     val position = content.position
-    val isLarge = LocalDensity.current.fontScale > 1.3f
-    val wrong = @Composable {
-        Text(
-            text = stringResource(DesignR.string.common_wrong_position),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            textDecoration = TextDecoration.Underline,
-        )
+    Row(Modifier.fillMaxWidth().framed(), verticalAlignment = Alignment.CenterVertically) {
+        Where(content, onClick, Modifier.weight(1f))
+        if (position != null) PlainIconButton(CongressIcons.Share, stringResource(R.string.position_share), onShare)
     }
+}
+
+@Composable
+private fun Where(content: MapUiState.Content, onClick: () -> Unit, modifier: Modifier) {
+    val position = content.position
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .framed()
+        modifier = modifier
             .clickable(role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = 54.dp)
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -71,8 +71,14 @@ internal fun PositionBox(content: MapUiState.Content, onClick: () -> Unit) {
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (position != null && isLarge) wrong()
+            if (position != null) {
+                Text(
+                    text = stringResource(DesignR.string.common_wrong_position),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    textDecoration = TextDecoration.Underline,
+                )
+            }
         }
-        if (position != null && !isLarge) wrong()
     }
 }

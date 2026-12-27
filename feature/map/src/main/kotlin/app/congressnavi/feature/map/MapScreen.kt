@@ -473,10 +473,15 @@ private fun TopBoxes(
     maxHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     // With a large font the instruction and a message may need more than there is.
     Column(modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (val sheet = content.sheet) {
-            Sheet.Home -> PositionBox(content, viewModel::correctPosition)
+            Sheet.Home -> PositionBox(
+                content = content,
+                onClick = viewModel::correctPosition,
+                onShare = { content.position?.let { context.share(it.point.webLink()) } },
+            )
             is Sheet.Navigation -> NavigationBox(
                 navigation = sheet,
                 hasCompass = hasCompass,
@@ -568,7 +573,6 @@ private fun SheetArea(
                     nearby = sheet.nearby,
                     onPick = viewModel::standAt,
                     onSearch = viewModel::searchPosition,
-                    onShare = { content.position?.let { context.share(it.point.webLink()) } },
                     onForget = viewModel::forgetPosition,
                     onClose = viewModel::close,
                 )

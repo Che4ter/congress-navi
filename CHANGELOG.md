@@ -10,6 +10,7 @@
 - On the way your position moves on even without a compass, as long as Wi-Fi finds you.
 - Wi-Fi looks for you every 30 seconds on the way, even after a miss. If you turn off “Wi-Fi scan throttling” in the developer options of Android, it is every 10 seconds.
 - If Wi-Fi finds you after a break, the app no longer asks whether you are still here.
+- The box with your position has a button to share it. It was hidden behind “Wrong?”.
 - The map has no more dark spots between rows of chairs and tables.
 - The settings can record a signal log, to help improve the positioning. It stays on your phone until you share it.
 
