@@ -30,6 +30,27 @@ class PlanTest {
         assertEquals(-40f, at.y, 0.01f)
     }
 
+    private val free = Rect(0f, 200f, 1000f, 1600f)
+
+    @Test
+    fun targetMark_visibleTarget_isNotNeeded() {
+        assertNull(targetMark(Offset(900f, 300f), free.center, free, emptyList(), side = 60f))
+    }
+
+    @Test
+    fun targetMark_targetFarToTheRight_isAtTheRightEdge() {
+        val mark = checkNotNull(targetMark(Offset(5000f, 900f), free.center, free, emptyList(), side = 60f))
+        assertTrue("$mark", mark.right in 980f..1000f && mark.center.y == 900f)
+    }
+
+    /** The buttons at the side are more important, so the mark stays next to them. */
+    @Test
+    fun targetMark_buttonInTheWay_staysNextToIt() {
+        val button = Rect(850f, 800f, 1000f, 1000f)
+        val mark = checkNotNull(targetMark(Offset(5000f, 900f), free.center, free, listOf(button), side = 60f))
+        assertTrue("$mark", mark.right in 830f..850f)
+    }
+
     private val drawn = PlanView(camera, Size(1080f, 2400f))
 
     private fun needAfter(change: MapCamera.() -> MapCamera) = needOf(drawn, drawn.copy(camera = camera.change()))

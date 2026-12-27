@@ -11,7 +11,10 @@ public data class Guidance(
     val landmark: Place?,
     val secondsLeft: Double,
     val arrival: Instant,
-    /** The visitor passed stairs or an elevator without pressing a button, so the position has to jump there. */
+    /**
+     * The visitor passed stairs or an elevator without pressing a button, so the position has to jump there. Null if they
+     * took other ones than those on the way.
+     */
     val leftChangeAt: MapPoint? = null,
     /** The visitor just turned to the right direction. */
     val isAligned: Boolean = false,
@@ -54,7 +57,8 @@ public class GuidanceSession(
             landmark = landmark,
             secondsLeft = secondsLeft,
             arrival = steadyArrival(now + secondsLeft.seconds),
-            leftChangeAt = route.steps.subList(stepBefore, maxOf(stepBefore, progress.step)).filterIsInstance<RouteStep.Change>().lastOrNull()?.let(tracker::pointBehind),
+            leftChangeAt = route.steps.subList(stepBefore, maxOf(stepBefore, progress.step)).filterIsInstance<RouteStep.Change>().lastOrNull()
+                ?.takeIf { tracker.isAlong(it, position) }?.let(tracker::pointBehind),
             isAligned = turnBefore != null && facesAhead(progress, heading) && progress.decision == Decision.Keep,
         )
     }

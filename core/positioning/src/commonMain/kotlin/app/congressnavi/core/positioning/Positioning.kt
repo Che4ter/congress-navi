@@ -2,6 +2,7 @@ package app.congressnavi.core.positioning
 
 import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Position
+import app.congressnavi.core.model.Route
 import app.congressnavi.core.model.WalkGrid
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -63,6 +64,12 @@ public interface Positioning {
      * most people follow the way. Null without a way, then such steps only make the position vague.
      */
     public fun expect(direction: Double?)
+
+    /**
+     * Tells which [route] the app shows, null without one. The position does not depend on it, but whoever improves the
+     * positioning wants to compare both in the [SignalLog].
+     */
+    public fun follow(route: Route?): Unit = Unit
 
     /** Nobody knows any more where the visitor is, for example because they left. */
     public fun forget()

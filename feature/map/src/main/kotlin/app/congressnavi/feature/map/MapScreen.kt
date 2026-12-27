@@ -660,7 +660,7 @@ private fun SheetArea(
                     onForget = viewModel::forgetPosition,
                     onClose = viewModel::close,
                 )
-                is Sheet.Navigation -> NavigationSheet(sheet.on, viewModel::close)
+                is Sheet.Navigation -> NavigationSheet(sheet.on, sheet.destination.place, viewModel::close)
                 is Sheet.Arrived -> ArrivedSheet(sheet.place, viewModel::close)
             }
         }

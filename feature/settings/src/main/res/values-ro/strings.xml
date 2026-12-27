@@ -47,7 +47,7 @@
     <string name="settings_wifi_allow">Permite locația exactă</string>
     <string name="settings_privacy_wifi">Cu localizarea prin Wi-Fi, c3nav află aproximativ unde ești. Află și ce destinație alegi cu „%1$s”.</string>
     <string name="settings_signals">Jurnal de semnale</string>
-    <string name="settings_signals_explain">Pentru o localizare mai bună, aplicația poate nota ce puncte de acces ale congresului aude telefonul tău, ce măsoară senzorii lui și unde crede aplicația că ești. Jurnalul arată pe unde ai mers. Rămâne pe acest telefon până îl distribui. Înregistrarea continuă până o oprești, chiar dacă între timp închizi aplicația. Aplicația măsoară doar cât timp harta este deschisă. O înregistrare nouă o înlocuiește pe cea veche.</string>
+    <string name="settings_signals_explain">Pentru o localizare mai bună, aplicația poate nota ce puncte de acces ale congresului aude telefonul tău, ce măsoară senzorii lui, unde crede aplicația că ești și ce traseu îți arată. Jurnalul arată pe unde ai mers. Rămâne pe acest telefon până îl distribui. Înregistrarea continuă până o oprești, chiar dacă între timp închizi aplicația. Aplicația măsoară doar cât timp harta este deschisă. O înregistrare nouă o înlocuiește pe cea veche.</string>
     <string name="settings_signals_record">Înregistrează semnale</string>
     <string name="settings_signals_size">Înregistrat: %1$s</string>
     <string name="settings_signals_share">Distribuie jurnalul</string>

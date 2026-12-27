@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.CongressColors
+import app.congressnavi.core.designsystem.CongressIcons
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.designsystem.drawBarbara
 import app.congressnavi.core.model.Level
@@ -66,6 +67,7 @@ internal fun PlanOverlay(
 ) {
     val colors = CongressTheme.colors
     val changes = LinkKind.entries.associateWith { painterResource(it.icon) }
+    val flag = painterResource(CongressIcons.Flag)
     val line = remember { Path() }
     Canvas(modifier) {
         val me = overlay.me?.takeIf { it.point.level == overlay.level }
@@ -87,13 +89,15 @@ internal fun PlanOverlay(
                 changeBoxes += step.kind to Rect(state.project(end) - Offset(side / 2, side / 2), Size(side, side))
             }
         }
+        val target = overlay.rules.selected?.takeIf { overlay.rules.navigating }?.let { state.project(it.point) }
+        val mark = target?.let { targetMark(it, state.anchor, state.free, covered() + changeBoxes.map { (_, box) -> box }, TargetMarkSide.toPx()) }
         val meBox = here?.let { Rect(it, 26.dp.toPx()) }
         shown.labels = placeLabels(
             places = overlay.places,
             rules = overlay.rules,
             zoom = state.zoom,
             screen = size,
-            covered = covered() + changeBoxes.map { it.second },
+            covered = covered() + changeBoxes.map { it.second } + listOfNotNull(mark),
             me = meBox,
             aside = (HALF_STAGE * state.camera.scale).toFloat(),
             before = shown.labels.mapTo(HashSet()) { it.place.id },
@@ -102,6 +106,7 @@ internal fun PlanOverlay(
         )
         for (label in shown.labels.asReversed()) with(labels) { draw(label) }
         for ((kind, box) in changeBoxes) drawIconBox(changes.getValue(kind), box.topLeft, box.width, colors.me, colors.onMe)
+        if (target != null && mark != null) drawTargetMark(flag, mark, target, colors)
     }
     // Apart from the rest, because the direction changes many times per second and nothing else has to follow.
     Canvas(modifier) {

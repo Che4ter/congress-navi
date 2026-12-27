@@ -1,6 +1,10 @@
 package app.congressnavi.core.positioning
 
 import app.congressnavi.core.model.AccessPoint
+import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.MapPoint
+import app.congressnavi.core.model.Route
+import app.congressnavi.core.model.RouteStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -49,6 +53,16 @@ class SignalLogTest {
         assertEquals(13, heard.size)
         assertEquals(3, log.lines.count { it.first == "pressure" })
         assertEquals(3, log.lines.count { it.first == "step" })
+    }
+
+    @Test
+    fun route_logged_isWrittenOncePerRoute() = runTest {
+        val log = MemoryLog(isOn = true)
+        val positioning = LoggedPositioning(SensorPositioning(Sensors()), log, backgroundScope)
+        val route = Route(listOf(MapPoint(1.0, 2.0, Level.Ground), MapPoint(1.0, 9.0, Level.Ground)), listOf(RouteStep.Walk(0, 1, 7.0)))
+        repeat(3) { positioning.follow(route) }
+        positioning.follow(null)
+        assertEquals(listOf(listOf(listOf(1.0, 2.0, "Ground"), listOf(1.0, 9.0, "Ground")), null), log.lines.filter { it.first == "route" }.map { it.second["points"] })
     }
 
     @Test

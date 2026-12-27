@@ -3,6 +3,7 @@ package app.congressnavi.core.positioning
 import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Position
+import app.congressnavi.core.model.Route
 import app.congressnavi.core.model.WalkGrid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -131,6 +132,7 @@ public class LoggedWifi(private val wifi: Wifi, private val log: SignalLog) : Wi
 /** Writes where [positioning] sees the visitor to the [log]. The [scope] runs on the main thread. */
 public class LoggedPositioning(private val positioning: Positioning, private val log: SignalLog, scope: CoroutineScope) : Positioning by positioning {
     private var expected: Double? = null
+    private var followed: Route? = null
 
     init {
         scope.launch {
@@ -155,6 +157,15 @@ public class LoggedPositioning(private val positioning: Positioning, private val
         if (direction != expected) log.write("way", "deg" to direction)
         expected = direction
         positioning.expect(direction)
+    }
+
+    /** The whole line once per route, as points of x, y and level. The last one is the target. */
+    override fun follow(route: Route?) {
+        if (route !== followed) {
+            log.write("route", "metres" to route?.metres, "points" to route?.points?.map { listOf(it.x, it.y, it.level.name) })
+        }
+        followed = route
+        positioning.follow(route)
     }
 
     override fun start(grid: WalkGrid, links: List<FloorLink>) {

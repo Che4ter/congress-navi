@@ -47,7 +47,7 @@
     <string name="settings_wifi_allow">Permitir ubicación exacta</string>
     <string name="settings_privacy_wifi">Con la ubicación por wifi, c3nav sabe más o menos dónde estás. También sabe qué destino eliges con «%1$s».</string>
     <string name="settings_signals">Registro de señales</string>
-    <string name="settings_signals_explain">Para mejorar la ubicación, la app puede anotar qué puntos de acceso del congreso capta tu teléfono, qué miden sus sensores y dónde cree la app que estás. El registro muestra por dónde has pasado. Se queda en este teléfono hasta que lo compartas. La grabación sigue hasta que la desactives, aunque cierres la app entretanto. La app solo mide mientras el mapa está abierto. Una grabación nueva sustituye a la anterior.</string>
+    <string name="settings_signals_explain">Para mejorar la ubicación, la app puede anotar qué puntos de acceso del congreso capta tu teléfono, qué miden sus sensores, dónde cree la app que estás y qué camino te muestra. El registro muestra por dónde has pasado. Se queda en este teléfono hasta que lo compartas. La grabación sigue hasta que la desactives, aunque cierres la app entretanto. La app solo mide mientras el mapa está abierto. Una grabación nueva sustituye a la anterior.</string>
     <string name="settings_signals_record">Grabar señales</string>
     <string name="settings_signals_size">Grabado: %1$s</string>
     <string name="settings_signals_share">Compartir registro</string>

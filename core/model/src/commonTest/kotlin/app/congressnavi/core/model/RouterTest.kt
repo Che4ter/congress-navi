@@ -25,6 +25,26 @@ class RouterTest {
         assertTrue(route.points.zipWithNext().all { (a, b) -> House.grid.isClear(a, b) })
     }
 
+    /** An assembly in the middle of the hall, five metres to each side. */
+    private val hallWithTables = WalkGrid(80, 80, left = 0.0, top = 40.0, cellSize = 0.5,
+        walkable = mapOf(Level.Ground to BooleanArray(80 * 80) { true }),
+        crowded = mapOf(Level.Ground to listOf(floatArrayOf(10f, 10f, 30f, 10f, 30f, 30f, 10f, 30f, 10f, 10f))),
+    )
+
+    @Test
+    fun routeTo_tablesInBetween_goesAround() {
+        val route = assertNotNull(assertNotNull(Router(hallWithTables, emptyList()).reach(point(5.0, 16.0))).routeTo(point(35.0, 16.0)))
+        val ways = route.points.zipWithNext().flatMap { (a, b) -> List(20) { a.x + (b.x - a.x) * it / 20 to a.y + (b.y - a.y) * it / 20 } }
+        assertTrue(ways.none { (x, y) -> x in 10.6..29.4 && y in 10.6..29.4 }, "${route.points}")
+    }
+
+    @Test
+    fun routeTo_targetBetweenTables_goesThereStraight() {
+        val route = assertNotNull(assertNotNull(Router(hallWithTables, emptyList()).reach(point(5.0, 20.0))).routeTo(point(18.0, 20.0)))
+        assertEquals(13.0, route.metres, 1.0)
+        assertEquals(2, route.points.size)
+    }
+
     /** A thin wall across the grid only blocks cells that touch at their corners. */
     @Test
     fun routeTo_thinDiagonalWall_isNotCrossed() {

@@ -7,7 +7,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * Finds north for a phone without a working compass. The gyroscope knows the shape of a walk, but not how it lies on the
+ * Finds north without a compass, or while steel fools it. The gyroscope knows the shape of a walk, but not how it lies on the
  * plan. Two known positions that are far apart tell that. Walls do not count, because in a wide hall they fit many
  * directions. That led real walks astray.
  */
@@ -34,16 +34,19 @@ public class NorthFinder {
         steps++
     }
 
-    /** The visitor is at [position], for example because of Wi-Fi. */
-    public fun arrive(position: Position) {
+    /** The visitor is at [position], for example because of Wi-Fi. Returns true if that tells something new about [north]. */
+    public fun arrive(position: Position): Boolean {
         while (known.isNotEmpty() && steps - known.first().steps > MEMORY_STEPS) known.removeFirst()
         while (hints.isNotEmpty() && steps - hints.first().steps > MEMORY_STEPS) hints.removeFirst()
-        known.forEach { from -> hintFrom(from, position)?.let(hints::add) }
+        val new = known.mapNotNull { hintFrom(it, position) }
+        hints += new
         known += Known(x, y, position, steps)
         north = agreed()
+        return new.isNotEmpty() && north != null
     }
 
     private fun hintFrom(from: Known, to: Position): Hint? {
+        if (from.position.point.level != to.point.level) return null
         val metres = from.position.point.planDistanceTo(to.point)
         val walked = hypot(x - from.x, y - from.y)
         val error = atan2(hypot(from.position.accuracy, to.accuracy) / 2, metres) * 180 / PI
@@ -73,7 +76,7 @@ public class NorthFinder {
         /** The mean of directions that are about 25 degrees apart. */
         const val LEAST_AGREEMENT = 0.9
 
-        /** The gyroscope drifts, so old positions stop counting after some minutes. */
-        const val MEMORY_STEPS = 400
+        /** The gyroscope may drift by 20 degrees per minute, so old positions soon stop counting. */
+        const val MEMORY_STEPS = 130
     }
 }

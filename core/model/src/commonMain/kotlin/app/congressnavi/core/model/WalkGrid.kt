@@ -1,5 +1,6 @@
 package app.congressnavi.core.model
 
+import kotlin.math.ceil
 import kotlin.math.floor
 
 /** Which half metre squares of each floor one can walk on. Cells count row by row from the top left. */
@@ -15,13 +16,15 @@ public class WalkGrid(
     walkable: Map<Level, BooleanArray>,
     /** The drawn steps of each floor, also of stairs that never leave it. */
     steps: Map<Level, Rings> = emptyMap(),
+    /** Areas full of tables and people. The way leads around them if it does not end there. */
+    crowded: Map<Level, Rings> = emptyMap(),
 ) {
     internal val floorCells: Int = width * height
 
     /** What to add to a cell for the ones around it, first the straight ones. */
     internal val neighbours: IntArray = intArrayOf(1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width)
 
-    /** Cost factor per cell of all floors in tenths. 0 is blocked, cells next to a wall and [STEPS] cost more than free ones. */
+    /** Cost factor per cell of all floors in tenths. 0 is blocked, cells next to a wall, [CROWDED] ones and [STEPS] cost more than free ones. */
     internal val cost: ByteArray = ByteArray(floorCells * Level.entries.size)
 
     init {
@@ -37,12 +40,38 @@ public class WalkGrid(
                 }
             }
         }
+        for ((level, areas) in crowded) for (area in areas) forCellsIn(area, level) { cell ->
+            if (cost[cell] > 0) cost[cell] = CROWDED
+        }
         for ((level, lines) in steps) for (line in lines) for (i in 0 until line.size - 3 step 2) {
             val from = cellOf(MapPoint(line[i].toDouble(), line[i + 1].toDouble(), level))
             val to = cellOf(MapPoint(line[i + 2].toDouble(), line[i + 3].toDouble(), level))
             line(from, to) { cell ->
                 if (cost[cell] > 0) cost[cell] = STEPS
                 true
+            }
+        }
+    }
+
+    /** Every cell whose middle is inside of [ring]. */
+    private inline fun forCellsIn(ring: FloatArray, level: Level, action: (Int) -> Unit) {
+        val corners = ring.size / 2
+        if (corners < 3) return
+        val rows = (0 until corners).map { ((top - ring[it * 2 + 1]) / cellSize - 0.5) }
+        val crossings = DoubleArray(corners)
+        for (row in maxOf(0, ceil(rows.min()).toInt())..minOf(height - 1, floor(rows.max()).toInt())) {
+            var count = 0
+            for (i in 0 until corners) {
+                val j = (i + 1) % corners
+                if (rows[i] <= row == rows[j] <= row) continue
+                val x = ring[i * 2] + (ring[j * 2] - ring[i * 2]) * (row - rows[i]) / (rows[j] - rows[i])
+                crossings[count++] = (x - left) / cellSize - 0.5
+            }
+            crossings.sort(0, count)
+            for (i in 0 until count - 1 step 2) {
+                for (column in maxOf(0, ceil(crossings[i]).toInt())..minOf(width - 1, floor(crossings[i + 1]).toInt())) {
+                    action(level.ordinal * floorCells + row * width + column)
+                }
             }
         }
     }
@@ -138,6 +167,9 @@ public class WalkGrid(
     internal companion object {
         const val FREE: Byte = 10
         const val NEAR_WALL: Byte = 17
+
+        /** A detour of up to two and a half times the way is better than squeezing between tables. */
+        const val CROWDED: Byte = 25
 
         /** Nobody walks across a flight of stairs without a reason. */
         const val STEPS: Byte = 40

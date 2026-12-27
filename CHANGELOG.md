@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Ways lead along the aisles instead of through assemblies, bars and halls, unless the target is in there.
+- A flag at the edge of the map points to the target, and its name is at the bottom of the screen.
+- On stairs and escalators the floor changes halfway and not only at the end.
+- The compass keeps up if the gyroscope of the phone drifts. Before, the direction could be off by 80 degrees until a restart of the app.
+- Wi-Fi no longer moves you while you ride an escalator, and two answers that contradict each other do not count.
+- If you take other stairs than the way says, the app stays with you.
+- The map has the escalator down in Hall B1, which c3nav does not use.
+- The signal log also has the way that the app shows.
+
 ## 0.12.0 (2026-12-27)
 
 - The map has the new rooms above Hall B3 with the quiet room and toilets. The elevator leads there.

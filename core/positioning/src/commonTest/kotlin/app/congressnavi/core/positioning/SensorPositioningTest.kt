@@ -160,6 +160,30 @@ class SensorPositioningTest {
         assertEquals(far, positioning.position.value)
     }
 
+    /** In front of an escalator two wrong answers 60 metres apart threw a visitor into the next room. */
+    @Test
+    fun correct_twoThatContradictEachOther_countsNeither() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        assertFalse(positioning.correct(Position(MapPoint(80.0, 20.0, Level.Ground), 15.0), isAsked = false))
+        assertFalse(positioning.correct(Position(MapPoint(80.0, 80.0, Level.Ground), 15.0), isAsked = false))
+        assertTrue(positioning.correct(Position(MapPoint(85.0, 78.0, Level.Ground), 15.0), isAsked = false))
+    }
+
+    @Test
+    fun correct_floorBelowDuringTheRide_isIgnored() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        height(6) { it * 0.35 }
+        assertFalse(positioning.correct(byWifi, isAsked = false))
+        height(6) { 2.1 + it * 0.35 }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+        assertFalse(positioning.correct(byWifi, isAsked = true))
+        height(20) { (4.2 + it * 0.35).coerceAtMost(7.0) }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+    }
+
     @Test
     fun correct_otherFloor_countsTheThirdTime() {
         positioning.setPosition(start)
@@ -310,6 +334,31 @@ class SensorPositioningTest {
         assertTrue(position.accuracy < 10, "$position")
     }
 
+    /** At the end of the escalator it is too late to see where to go. */
+    @Test
+    fun pressure_halfwayUp_alreadyShowsTheNextFloor() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        height(16) { it * 0.35 }
+        assertEquals(MapPoint(40.0, 50.0, Level.First).level, positioning.position.value?.point?.level)
+        height(30) { (5.6 + it * 0.35).coerceAtMost(7.0) }
+        assertEquals(0.0, assertNotNull(positioning.position.value).point.planDistanceTo(MapPoint(40.0, 50.0, Level.First)), 2.0)
+    }
+
+    /** A real escalator got slow at half its height, and the app took that for the floor in between. */
+    @Test
+    fun pressure_escalatorPausesInBetween_isNoFloor() {
+        positioning.start(grid, links)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        height(9) { it * 0.35 }
+        height(8) { 3.15 }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+        height(30) { (3.15 + it * 0.35).coerceAtMost(7.0) }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+    }
+
     /** The only stairs around tell better where the visitor is than the steps before. */
     @Test
     fun pressure_onlyStairsAround_makeThePositionPrecise() {
@@ -448,9 +497,21 @@ class SensorPositioningTest {
         positioning.start(grid, links)
         hold(30.0, 0.0)
         hold(5.0, 0.0, wrongBy = 40.0)
-        assertTrue(headingError(0.0) < 8, "${headingError(0.0)}")
+        assertTrue(headingError(0.0) < 15, "${headingError(0.0)}")
         hold(40.0, 0.0)
         assertTrue(headingError(0.0) < 5, "${headingError(0.0)}")
+    }
+
+    /** The gyroscope of a real phone lost its direction like this in seven minutes. */
+    @Test
+    fun heading_driftingGyroscope_followsTheCompass() {
+        positioning.start(grid, links)
+        repeat(7 * 60 * 16) {
+            sensors.time += 60
+            report(turn(it * 130.0 / (7 * 60 * 16)))
+            report(compass(0.0))
+        }
+        assertTrue(headingError(0.0) < 8, "${headingError(0.0)}")
     }
 
     @Test

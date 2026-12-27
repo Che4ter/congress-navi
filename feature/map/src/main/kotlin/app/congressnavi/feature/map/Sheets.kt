@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.Barbara
 import app.congressnavi.core.designsystem.CategoryTile
@@ -307,7 +309,9 @@ internal fun PickPositionSheet(
 
 /** The time left while walking. */
 @Composable
-internal fun NavigationSheet(on: OnTheWay, onEnd: () -> Unit) {
+internal fun NavigationSheet(on: OnTheWay, target: Place, onEnd: () -> Unit) {
+    // On a small phone in landscape a large font leaves only space for the time and the distance.
+    val hasRoom = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() / fontScale } > 280.dp
     Row(
         modifier = Modifier.padding(SheetPadding),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -315,6 +319,7 @@ internal fun NavigationSheet(on: OnTheWay, onEnd: () -> Unit) {
     ) {
         Text(minutesText(on.secondsLeft), style = MaterialTheme.typography.displaySmall)
         Column(Modifier.weight(1f)) {
+            if (hasRoom) Text(target.title(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.navigation_arrival, on.arrival.clockText()), style = MaterialTheme.typography.labelLarge)
             Text(
                 stringResource(R.string.metres, metres(on.metresLeft)),

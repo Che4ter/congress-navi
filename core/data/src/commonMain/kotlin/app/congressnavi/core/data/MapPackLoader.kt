@@ -26,7 +26,10 @@ internal class MapPackLoader {
         MapPack(
             version = dto.version,
             floors = floors,
-            grid = dto.grid.toModel(steps = floors.mapValues { (_, floor) -> floor.zones[Zone.Stairs].orEmpty() }),
+            grid = dto.grid.toModel(
+                steps = floors.mapValues { (_, floor) -> floor.zones[Zone.Stairs].orEmpty() },
+                crowded = floors.mapValues { (_, floor) -> floor.zones.filterKeys(Zone::isCrowded).values.flatten() },
+            ),
             links = dto.links.map {
                 val kind = LinkKind.entries.first { kind -> kind.name.equals(it.kind, true) }
                 FloorLink(kind, it.from.toPoint(), it.to.toPoint(), it.metres, isOneWay = it.oneWay || kind == LinkKind.Escalator)
@@ -38,7 +41,7 @@ internal class MapPackLoader {
 
     private fun List<Double>.toPoint() = MapPoint(this[0], this[1], checkNotNull(Level.ofId(this[2].toInt())) { "Unknown level in $this" })
 
-    private fun GridDto.toModel(steps: Map<Level, Rings>) = WalkGrid(
+    private fun GridDto.toModel(steps: Map<Level, Rings>, crowded: Map<Level, Rings>) = WalkGrid(
         width = width,
         height = height,
         left = left,
@@ -49,6 +52,7 @@ internal class MapPackLoader {
             Level.ofId(id)?.let { it to BooleanArray(width * height) { i -> bits[i shr 3].toInt() shr (7 - (i and 7)) and 1 == 1 } }
         }.toMap(),
         steps = steps,
+        crowded = crowded,
     )
 
     private fun FloorDto.toModel() = FloorMap(

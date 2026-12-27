@@ -809,6 +809,7 @@ class MapViewModel(
         val byHand = !followsSteps || positioning.heading.value == null
         // Only as long as Wi-Fi checks it. Otherwise the app would confirm itself after a wrong start.
         val isChecked = !mustConfirm && clock.now() - wifiAt < WIFI_COUNTS_FOR
+        positioning.follow(route)
         positioning.expect(progress.bearing.takeIf { isChecked && route.steps[progress.step] is RouteStep.Walk })
         change {
             val before = this.sheet as? Sheet.Navigation ?: return@change this
@@ -899,6 +900,7 @@ class MapViewModel(
         if (session == null) return
         session = null
         positioning.expect(null)
+        positioning.follow(null)
         mustConfirm = false
         saveSpeed()
         timedFor = null

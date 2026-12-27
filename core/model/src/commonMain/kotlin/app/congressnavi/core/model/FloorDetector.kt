@@ -22,6 +22,9 @@ public class FloorDetector {
     /** True from the first metre up or down until the height is steady again. */
     public val isClimbing: Boolean get() = !isSteady && reference?.let { abs(smoothed - it) >= SAME_FLOOR } == true
 
+    /** How many metres the height differs from the last floor right now, negative below it. */
+    public val climbed: Double get() = reference?.let { smoothed - it } ?: 0.0
+
     /**
      * Takes a pressure in hectopascal at [now] in milliseconds. Returns the metres climbed, negative on the way down,
      * once the height is steady again after a change of at least one floor.
@@ -44,7 +47,7 @@ public class FloorDetector {
         // Sensors tremble by some decimetres, so only a whole window tells whether somebody still goes up or down.
         isSteady = checkSteady(now)
         if (!isSteady) steadySince = now
-        val climbed = smoothed - before
+        val climbed = climbed
         if (abs(climbed) < SAME_FLOOR) {
             reference = before + climbed * (seconds / (seconds + WEATHER_SECONDS))
             return null

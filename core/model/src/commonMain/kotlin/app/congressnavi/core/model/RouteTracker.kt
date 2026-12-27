@@ -101,6 +101,13 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
         return pointAt(minOf(end + WALKED_ON, distances[walk.last]))
     }
 
+    /** Whether somebody at [position] may have taken this [change], as far as anybody can tell. */
+    internal fun isAlong(change: RouteStep.Change, position: Position): Boolean {
+        val start = route.points[change.first]
+        val end = route.points[change.last]
+        return position.point.planDistanceTo(start.towards(end, position.point.partAlong(start, end))) <= position.accuracy
+    }
+
     /** Time to the end at [speed] metres per second. */
     public fun secondsLeft(progress: Progress, speed: Double): Double =
         progress.metresLeft / speed + progress.elevatorsLeft * Route.ELEVATOR_WAIT_SECONDS

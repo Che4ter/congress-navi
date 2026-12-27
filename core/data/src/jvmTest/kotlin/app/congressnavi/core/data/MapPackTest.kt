@@ -136,6 +136,14 @@ class MapPackTest {
         assertEquals(expected, places.filter { it.fillsHall }.map { it.slug }.toSet())
     }
 
+    /** Somebody rode down there. c3nav draws the escalator, but does not lead over it. */
+    @Test
+    fun route_downInHallB1_takesTheEscalator() {
+        val reach = assertNotNull(router.reach(MapPoint(345.0, 306.0, Level.First)))
+        val change = assertNotNull(reach.routeTo(MapPoint(362.0, 294.0, Level.Ground))).steps.filterIsInstance<RouteStep.Change>().single()
+        assertEquals(LinkKind.Escalator, change.kind)
+    }
+
     /** The rooms above Hall B3 opened on the first day. c3nav only knows the elevator there. */
     @Test
     fun route_quietRoomAboveHallB3_takesTheElevator() {

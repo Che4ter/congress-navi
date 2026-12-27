@@ -47,7 +47,7 @@
     <string name="settings_wifi_allow">Genauen Standort erlauben</string>
     <string name="settings_privacy_wifi">Mit der WLAN-Ortung erfährt c3nav, wo du ungefähr bist. Es erfährt auch, welches Ziel du mit «%1$s» wählst.</string>
     <string name="settings_signals">Signalprotokoll</string>
-    <string name="settings_signals_explain">Für eine bessere Ortung kann die App aufschreiben, welche Access Points des Kongresses dein Handy hört, was seine Sensoren messen und wo die App dich vermutet. Im Protokoll steht, wo du durchgelaufen bist. Es bleibt auf diesem Handy, bis du es teilst. Die Aufnahme läuft, bis du sie ausschaltest, auch wenn du die App zwischendurch schliesst. Gemessen wird nur, solange die Karte offen ist. Eine neue Aufnahme ersetzt die alte.</string>
+    <string name="settings_signals_explain">Für eine bessere Ortung kann die App aufschreiben, welche Access Points des Kongresses dein Handy hört, was seine Sensoren messen, wo die App dich vermutet und welchen Weg sie dir zeigt. Im Protokoll steht, wo du durchgelaufen bist. Es bleibt auf diesem Handy, bis du es teilst. Die Aufnahme läuft, bis du sie ausschaltest, auch wenn du die App zwischendurch schliesst. Gemessen wird nur, solange die Karte offen ist. Eine neue Aufnahme ersetzt die alte.</string>
     <string name="settings_signals_record">Signale aufzeichnen</string>
     <string name="settings_signals_size">Aufgezeichnet: %1$s</string>
     <string name="settings_signals_share">Protokoll teilen</string>

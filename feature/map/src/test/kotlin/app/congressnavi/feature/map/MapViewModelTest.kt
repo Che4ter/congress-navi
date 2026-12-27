@@ -853,6 +853,20 @@ class MapViewModelTest {
         assertEquals(Level.First, viewModel.content.level)
     }
 
+    /** Somebody took the escalator next to the stairs, and the app moved them to the end of the stairs. */
+    @Test
+    fun change_overOtherStairs_staysWhereTheSensorsAre() = runTest(main) {
+        val viewModel = navigateTo(stage)
+        val route = viewModel.navigation.route.route
+        val change = route.steps.first { it is RouteStep.Change } as RouteStep.Change
+        standAt(route.points[change.first])
+        val end = route.points[change.last]
+        val other = MapPoint(end.x - 25, end.y, Level.First)
+        standAt(other)
+        assertEquals(other, positioning.position.value?.point)
+        assertEquals(Level.First, viewModel.content.level)
+    }
+
     @Test
     fun noStepSensor_showsNext() = runTest(main) {
         positioning.countsSteps.value = false

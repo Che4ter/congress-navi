@@ -3,6 +3,7 @@ package app.congressnavi.core.positioning
 import app.congressnavi.core.model.FloorDetector
 import app.congressnavi.core.model.FloorLink
 import app.congressnavi.core.model.Level
+import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.NorthFinder
 import app.congressnavi.core.model.Position
 import app.congressnavi.core.model.PositionFilter
@@ -27,7 +28,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private var links: List<FloorLink> = emptyList()
     private var filter: PositionFilter? = null
 
-    /** Only as long as the compass says nothing. */
+    /** Starts again on every floor. */
     private var norths: NorthFinder? = null
     private var stoppedAt: Long? = null
     private var running = false
@@ -47,13 +48,25 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     /** The last position that is not from steps came from Wi-Fi. */
     private var isByWifi = false
 
-    /** How many positions from Wi-Fi in a row cannot be true if the steps are right. */
-    private var contradictions = 0
+    /** The last position from Wi-Fi that cannot be true if the steps are right. */
+    private var contradiction: Contradiction? = null
 
     /** After a long pause the visitor may be anywhere, so the old position does not speak against a new one. */
     private var isOutdated = false
 
-    private class ChosenFloor(val before: Level, val level: Level, val at: Long, val whileClimbing: Boolean)
+    private class ChosenFloor(
+        val before: Level,
+        val level: Level,
+        val at: Long,
+        val whileClimbing: Boolean,
+        /** Where the climb began, if the app chose the floor and not the visitor. */
+        val start: Position? = null,
+        /** The metres that the air pressure already reported. */
+        val climbed: Double = 0.0,
+    )
+
+    /** The [count]th [fix] in a row that did not fit to [here], where the steps led. */
+    private class Contradiction(val fix: Position, val here: MapPoint, val count: Int, var steps: Int = 0)
 
     override val position: StateFlow<Position?> = positionState.asStateFlow()
     override val heading: StateFlow<Double?> = headingState.asStateFlow()
@@ -72,7 +85,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     override fun setPosition(position: Position) {
         rememberChosenFloor(position.point.level)
-        contradictions = 0
+        contradiction = null
         isOutdated = false
         isByWifi = false
         positionState.value = position
@@ -86,20 +99,41 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     override fun correct(fix: Position, isAsked: Boolean): Boolean {
         val filter = filter
+        if (filter != null && !isOutdated && floors.isClimbing && !isOnTheWayTo(fix.point.level, isAsked)) return false
         if (filter?.correct(fix) == true) {
-            contradictions = 0
+            contradiction = null
             isOutdated = false
             positionSetAt = sensors.now()
             positionState.value = filter.estimate
             arrive(fix)
         } else {
-            // The floor is easy to get wrong through an open hall, and the air pressure knows it well.
-            val enough = if (fix.point.level == positionState.value?.point?.level) 2 else 3
-            if (filter != null && !isAsked && !isOutdated && ++contradictions < enough) return false
+            if (filter != null && !isAsked && !isOutdated && !isBelievable(fix, filter.estimate.point)) return false
             setPosition(fix)
         }
         isByWifi = true
         return true
+    }
+
+    /** On an escalator Wi-Fi hears both floors, so only the one ahead counts, once the app knows it. */
+    private fun isOnTheWayTo(level: Level, isAsked: Boolean): Boolean {
+        val ahead = chosen?.takeIf { it.start != null } ?: return isAsked
+        return level == ahead.level
+    }
+
+    /** One position from Wi-Fi may be wrong, but hardly two that also fit to the steps between them. */
+    private fun isBelievable(fix: Position, here: MapPoint): Boolean {
+        val last = contradiction
+        val count = (last?.count ?: 0) + 1
+        contradiction = Contradiction(fix, here, count)
+        // The floor is easy to get wrong through an open hall, and the air pressure knows it well.
+        val enough = if (fix.point.level == here.level) 2 else 3
+        return count >= if (last != null && last.leadsTo(fix, here)) enough else enough + 1
+    }
+
+    private fun Contradiction.leadsTo(next: Position, nowHere: MapPoint): Boolean {
+        if (next.point.level != fix.point.level) return false
+        val walked = fix.point.copy(x = fix.point.x + nowHere.x - here.x, y = fix.point.y + nowHere.y - here.y)
+        return walked.planDistanceTo(next.point) <= maxOf(fix.accuracy, next.accuracy) + steps * STEP_METRES * WALK_ERROR
     }
 
     override fun expect(direction: Double?) {
@@ -109,7 +143,8 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     override fun forget() {
         positionState.value = null
         filter = null
-        forgetNorth()
+        norths = null
+        contradiction = null
         chosen = null
         climbingSince = null
         held.clear()
@@ -149,12 +184,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private fun forgetHeading() {
         headings.reset()
         headingState.value = null
-        forgetNorth()
-    }
-
-    private fun forgetNorth() {
         norths = null
-        headings.northBySteps = null
     }
 
     private fun onMeasurement(measurement: Measurement) {
@@ -169,7 +199,10 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
                 if (headings.isCompassOnly) show(headings.heading(measurement.at))
             }
             is Measurement.Step -> onStep(measurement.at)
-            is Measurement.Pressure -> floors.update(measurement.hectopascal, measurement.at)?.let { onClimb(it, measurement.at) }
+            is Measurement.Pressure -> {
+                val climbed = floors.update(measurement.hectopascal, measurement.at)
+                if (climbed != null) onClimb(climbed, measurement.at) else if (floors.isClimbing) onStairs(floors.climbed, measurement.at)
+            }
         }
     }
 
@@ -185,6 +218,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         // A late step from before the visitor said where they are.
         if (now < positionSetAt) return
         lastStep = now
+        contradiction?.let { it.steps++ }
         if (!floors.isClimbing) climbingSince = null
         val isOnStairs = floors.isClimbing && now - (climbingSince ?: now.also { climbingSince = it }) < RIDE_MILLIS
         val heading = headings.heading(now)
@@ -206,9 +240,8 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         positionState.value = filter.estimate
     }
 
-    /** Without a compass the way between two known positions tells where north is. */
+    /** The way between two known positions tells where north is, even if the compass is wrong or silent. */
     private fun followTurns(now: Long) {
-        if (headings.knowsNorth(now)) return forgetNorth()
         val turned = headings.turned(now) ?: return
         val norths = norths ?: NorthFinder().also { finder ->
             norths = finder
@@ -219,8 +252,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     private fun arrive(known: Position) {
         val norths = norths ?: return
-        norths.arrive(known)
-        headings.northBySteps = norths.north
+        if (norths.arrive(known)) norths.north?.let { headings.onNorth(it, sensors.now()) }
     }
 
     private fun PositionFilter.walk(heading: Double?) {
@@ -245,6 +277,24 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         chosen = ChosenFloor(last?.before ?: before, level, now, floors.isClimbing)
     }
 
+    /** Changes the floor halfway on the stairs, because at their end it is too late to see where to go. */
+    private fun onStairs(metres: Double, now: Long) {
+        val filter = filter ?: return
+        if (chosen?.let { now - it.at < CHOICE_MILLIS } == true) return
+        val before = filter.estimate
+        val (level, climbs) = nextFloor(before, metres) ?: return
+        if (abs(metres) < maxOf(abs(level.altitude - before.point.level.altitude) / 2, LEAST_CLIMB)) return
+        chosen = ChosenFloor(before.point.level, level, now, whileClimbing = true, start = before)
+        arriveUpstairs(filter, before, level, climbs)
+    }
+
+    /** The floor to which the closest stairs lead. */
+    private fun nextFloor(from: Position, metres: Double): Pair<Level, List<Climb>>? = Level.entries
+        .filter { if (metres > 0) it > from.point.level else it < from.point.level }
+        .map { it to links.climbs(from.point, it, from.accuracy + STAIRS_NEARBY) }
+        .filter { (_, climbs) -> climbs.isNotEmpty() }
+        .minByOrNull { (_, climbs) -> climbs.first().walked }
+
     /**
      * Counts [metres] from the floor where the climb began. Somebody who said on the escalator «I am on level 1»
      * already is on that floor when the air pressure tells about it.
@@ -252,23 +302,39 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private fun onClimb(metres: Double, now: Long) {
         val filter = filter ?: return
         val before = filter.estimate
-        val choice = chosen?.takeIf { now - it.at < CHOICE_MILLIS }
-        chosen = null
-        val fromBefore = choice?.let { Level.ofAltitude(it.before.altitude + metres) }
-        val level = when {
-            fromBefore != null && (choice.whileClimbing || fromBefore == choice.level) -> fromBefore
-            else -> Level.ofAltitude(before.point.level.altitude + metres)
+        val choice = chosen?.takeIf { now - it.at < CHOICE_MILLIS }?.takeIf {
+            it.whileClimbing || Level.ofAltitude(it.before.altitude + it.climbed + metres) == it.level
         }
+        chosen = null
+        val start = choice?.start ?: before.copy(point = before.point.copy(level = choice?.before ?: before.point.level))
+        val climbed = metres + (choice?.climbed ?: 0.0)
+        // On some escalators the ride is so slow for a moment that it looks like a floor in between.
+        val next = if (choice == null || choice.start != null) nextFloor(start, climbed)?.first else null
+        val isBetween = next != null && abs(climbed) < abs(next.altitude - start.point.level.altitude) - BETWEEN_FLOORS
+        val level = if (next != null && isBetween) next else Level.ofAltitude(start.point.level.altitude + climbed)
+        if (isBetween) chosen = ChosenFloor(start.point.level, level, now, whileClimbing = true, start = start, climbed = climbed)
         if (level == before.point.level) return
+        val climbs = if (choice == null || choice.start != null) links.climbs(start.point, level, start.accuracy + STAIRS_NEARBY) else emptyList()
+        if (climbs.isEmpty() && choice != null) {
+            filter.reset(Position(before.point.copy(level = level), before.accuracy + CLIMB_ERROR))
+            held.clear()
+            positionState.value = filter.estimate
+        } else {
+            arriveUpstairs(filter, start, level, climbs)
+        }
+    }
+
+    private fun arriveUpstairs(filter: PositionFilter, start: Position, level: Level, climbs: List<Climb>) {
         held.clear()
-        val from = before.point.copy(level = choice?.before ?: before.point.level)
-        val climbs = if (choice == null) links.climbs(from, level, before.accuracy + STAIRS_NEARBY) else emptyList()
+        // Nobody counts steps on an escalator, so the way over it tells nothing about north.
+        norths = null
+        contradiction = null
         filter.reset(
-            when {
-                climbs.isNotEmpty() -> Position(climbs.first().end, minOf(before.accuracy + CLIMB_ERROR, climbs.doubt(before.accuracy) + WALKED_ON))
-                choice != null -> Position(before.point.copy(level = level), before.accuracy + CLIMB_ERROR)
+            if (climbs.isNotEmpty()) {
+                Position(climbs.first().end, minOf(start.accuracy + CLIMB_ERROR, climbs.doubt(start.accuracy) + WALKED_ON))
+            } else {
                 // Nobody knows any stairs here. Either the plan lacks them or a heavy door changed the pressure, so ask.
-                else -> Position(before.point.copy(level = level), maxOf(before.accuracy + CLIMB_ERROR, UNSURE_FLOOR))
+                Position(start.point.copy(level = level), maxOf(start.accuracy + CLIMB_ERROR, UNSURE_FLOOR))
             },
         )
         positionState.value = filter.estimate
@@ -299,6 +365,15 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         /** In degrees, for steps that only the way gives a direction. */
         const val EXPECTED_ERROR = 40.0
         const val STAIRS_NEARBY = 25.0
+
+        /** A heavy door changes the air pressure by less. */
+        const val LEAST_CLIMB = 2.5
+
+        /** A climb that ends this far before the floor is not over yet. */
+        const val BETWEEN_FLOORS = 2.0
+
+        /** How far steps are off as a part of the way. */
+        const val WALK_ERROR = 0.3
 
         /** So vague that the app asks before it leads anybody from there. */
         const val UNSURE_FLOOR = 30.0

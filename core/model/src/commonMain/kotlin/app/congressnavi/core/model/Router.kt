@@ -214,20 +214,21 @@ public class Reach internal constructor(
         }
     }
 
-    /** Keeps only the corners. A stretch gets straight if it stays away from walls. */
+    /** Keeps only the corners. A stretch gets straight if it stays away from walls and does not cut through more tables. */
     private fun straighten(cells: IntArray): List<Int> {
         val corners = mutableListOf(cells.first())
         var from = 0
         while (from < cells.lastIndex) {
             var to = minOf(cells.lastIndex, from + LOOKAHEAD_CELLS)
-            while (to > from + 1 && !isStraight(cells[from], cells[to])) to--
+            while (to > from + 1 && !isStraight(cells[from], cells[to], isCrowded = (from..to).any { grid.cost[cells[it]] == WalkGrid.CROWDED })) to--
             corners += cells[to]
             from = to
         }
         return corners
     }
 
-    private fun isStraight(from: Int, to: Int) = grid.line(from, to) { grid.cost[it] == WalkGrid.FREE } &&
+    private fun isStraight(from: Int, to: Int, isCrowded: Boolean) =
+        grid.line(from, to) { grid.cost[it] == WalkGrid.FREE || isCrowded && grid.cost[it] == WalkGrid.CROWDED } &&
         oneWays.none { it.blocks(grid.pointOf(from), grid.pointOf(to)) }
 
     private companion object {

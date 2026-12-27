@@ -47,7 +47,7 @@
     <string name="settings_wifi_allow">Zezwól na dokładną lokalizację</string>
     <string name="settings_privacy_wifi">Przy lokalizacji przez Wi-Fi c3nav wie w przybliżeniu, gdzie jesteś. Wie też, jaki cel wybierasz przyciskiem „%1$s”.</string>
     <string name="settings_signals">Dziennik sygnałów</string>
-    <string name="settings_signals_explain">Aby ulepszyć ustalanie pozycji, aplikacja może zapisywać, które punkty dostępowe kongresu odbiera twój telefon, co mierzą jego czujniki i gdzie według aplikacji jesteś. Dziennik pokazuje, którędy chodzisz. Zostaje na tym telefonie, dopóki go nie udostępnisz. Nagrywanie trwa, dopóki go nie wyłączysz, nawet jeśli w międzyczasie zamkniesz aplikację. Aplikacja mierzy tylko wtedy, gdy mapa jest otwarta. Nowe nagranie zastępuje stare.</string>
+    <string name="settings_signals_explain">Aby ulepszyć ustalanie pozycji, aplikacja może zapisywać, które punkty dostępowe kongresu odbiera twój telefon, co mierzą jego czujniki, gdzie według aplikacji jesteś i jaką trasę ci pokazuje. Dziennik pokazuje, którędy chodzisz. Zostaje na tym telefonie, dopóki go nie udostępnisz. Nagrywanie trwa, dopóki go nie wyłączysz, nawet jeśli w międzyczasie zamkniesz aplikację. Aplikacja mierzy tylko wtedy, gdy mapa jest otwarta. Nowe nagranie zastępuje stare.</string>
     <string name="settings_signals_record">Nagrywaj sygnały</string>
     <string name="settings_signals_size">Nagrano: %1$s</string>
     <string name="settings_signals_share">Udostępnij dziennik</string>

@@ -4,16 +4,20 @@ package app.congressnavi.core.model
 public typealias Rings = List<FloatArray>
 
 /** The coloured areas and lines of a floor, in the order they are drawn. */
-public enum class Zone(public val key: String) {
+public enum class Zone(
+    public val key: String,
+    /** Full of tables and people, so nobody wants to walk through without a reason. */
+    public val isCrowded: Boolean = false,
+) {
     Inside("in"),
-    Assemblies("asm"),
-    Help("help"),
-    Hall("hall"),
-    Bar("bar"),
-    Sessions("sos"),
-    Project("prj"),
-    Shop("shop"),
-    Food("food"),
+    Assemblies("asm", isCrowded = true),
+    Help("help", isCrowded = true),
+    Hall("hall", isCrowded = true),
+    Bar("bar", isCrowded = true),
+    Sessions("sos", isCrowded = true),
+    Project("prj", isCrowded = true),
+    Shop("shop", isCrowded = true),
+    Food("food", isCrowded = true),
     FirstAid("aid"),
     Angel("angel"),
     Elevator("lift"),
