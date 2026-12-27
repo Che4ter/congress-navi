@@ -28,5 +28,9 @@
     <string name="update_failed_installation">Android nu a putut instala actualizarea. Aplicația ta rămâne cum este.</string>
     <string name="update_title">Actualizări</string>
     <string name="update_search">Caută actualizări</string>
-    <string name="update_search_hint">La deschidere, aplicația întreabă github.com care este cea mai nouă versiune, de obicei cel mult o dată pe oră și mai devreme după o eroare. GitHub vede adresa ta IP și versiunea acestei aplicații.</string>
+    <string name="update_search_hint">La deschidere, aplicația întreabă github.com care este cea mai nouă versiune, cel mult o dată la 15 minute. GitHub vede adresa ta IP și versiunea acestei aplicații.</string>
+    <string name="update_search_now">Caută acum</string>
+    <string name="update_searching">Se caută o versiune nouă …</string>
+    <string name="update_up_to_date">Ai cea mai nouă versiune.</string>
+    <string name="update_search_failed">GitHub nu răspunde acum.</string>
 </resources>

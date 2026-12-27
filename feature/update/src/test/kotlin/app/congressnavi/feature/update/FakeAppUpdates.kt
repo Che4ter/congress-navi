@@ -29,6 +29,10 @@ internal class FakeAppUpdates(state: UpdateState = UpdateState(enabled = true, o
         calls += "check"
     }
 
+    override fun checkNow() {
+        calls += "check now"
+    }
+
     override fun setEnabled(enabled: Boolean) {
         calls += "enabled $enabled"
     }

@@ -17,10 +17,13 @@ public interface AppUpdates {
     public val state: Flow<UpdateState>
 
     /**
-     * Looks for a new version, but only if the visitor wants it and GitHub has not answered in the last hour.
-     * Failures stay silent and allow the next search after 15 minutes. Also deletes what an earlier update left behind.
+     * Looks for a new version, but only if the visitor wants it and the last search is more than 15 minutes ago.
+     * Failures stay silent. Also deletes what an earlier update left behind.
      */
     public fun checkIfDue()
+
+    /** Looks for a new version at once because the visitor asked for it. [UpdateState.search] tells how it went. */
+    public fun checkNow()
 
     /** Turns the search for new versions on or off. Off, the app contacts nobody and offers nothing. */
     public fun setEnabled(enabled: Boolean)
@@ -57,7 +60,21 @@ public data class UpdateState(
     /** A newer version that runs on this device. */
     val offer: Offer?,
     val step: UpdateStep = UpdateStep.Idle,
+    val search: UpdateSearch = UpdateSearch.Idle,
 )
+
+/** How a search went that the visitor asked for, see [AppUpdates.checkNow]. */
+public enum class UpdateSearch {
+    /** Nobody asked, or there is an [UpdateState.offer] now. */
+    Idle,
+    Running,
+
+    /** There is nothing newer for this device. */
+    UpToDate,
+
+    /** GitHub did not answer. */
+    Failed,
+}
 
 /** A version that the visitor can install. */
 public data class Offer(

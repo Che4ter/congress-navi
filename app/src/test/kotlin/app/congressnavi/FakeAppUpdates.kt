@@ -17,6 +17,8 @@ internal class FakeAppUpdates(offer: Offer? = null) : AppUpdates {
         checks++
     }
 
+    override fun checkNow() = Unit
+
     override fun setEnabled(enabled: Boolean) = Unit
 
     override fun hideOffer() = Unit

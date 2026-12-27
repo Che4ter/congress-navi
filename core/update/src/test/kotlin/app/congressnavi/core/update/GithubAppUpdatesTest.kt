@@ -136,17 +136,17 @@ class GithubAppUpdatesTest {
     }
 
     @Test
-    fun check_withinAnHour_asksOnlyOnceAndKeepsTheOffer() {
+    fun check_withinFifteenMinutes_asksOnlyOnceAndKeepsTheOffer() {
         offered()
 
-        clock.advanceBy(59.minutes)
+        clock.advanceBy(14.minutes)
         startProcess()
         check()
 
         assertEquals(1, server.requestCount)
         assertNotNull(stateWhen { true }.offer)
 
-        clock.advanceBy(1.hours + 1.minutes)
+        clock.advanceBy(2.minutes)
         server.enqueue(MockResponse(body = manifest("7", "0.0.7")))
         check()
         assertEquals("0.0.7", stateWhen { true }.offer?.versionName)
@@ -164,7 +164,7 @@ class GithubAppUpdatesTest {
     }
 
     @Test
-    fun check_noRepository_staysSilentForAnHour() {
+    fun check_noRepository_staysSilentUntilTheNextSearch() {
         server.enqueue(MockResponse(404))
         check()
         check()
@@ -187,6 +187,39 @@ class GithubAppUpdatesTest {
         }
 
         offered()
+    }
+
+    private fun checkNow() {
+        updates.checkNow()
+        runBlocking { updates.awaitIdle() }
+    }
+
+    @Test
+    fun checkNow_rightAfterASearch_asksAgain() {
+        server.enqueue(MockResponse(404))
+        check()
+        server.enqueue(MockResponse(body = manifest()))
+        checkNow()
+        val state = stateWhen { true }
+        assertEquals("0.0.6", state.offer?.versionName)
+        assertEquals(UpdateSearch.Idle, state.search)
+    }
+
+    @Test
+    fun checkNow_nothingNewer_saysSo() {
+        server.enqueue(MockResponse(body = manifest("5", "0.0.5")))
+        checkNow()
+        assertEquals(UpdateSearch.UpToDate, stateWhen { true }.search)
+    }
+
+    @Test
+    fun checkNow_noAnswer_saysSoUntilTheAppOpensAgain() {
+        server.enqueue(MockResponse(503))
+        checkNow()
+        assertEquals(UpdateSearch.Failed, stateWhen { true }.search)
+        check()
+        assertEquals(UpdateSearch.Idle, stateWhen { true }.search)
+        assertEquals(1, server.requestCount)
     }
 
     @Test

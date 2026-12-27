@@ -28,5 +28,9 @@
     <string name="update_failed_installation">Android non è riuscito a installare l’aggiornamento. La tua app resta com’è.</string>
     <string name="update_title">Aggiornamenti</string>
     <string name="update_search">Cerca aggiornamenti</string>
-    <string name="update_search_hint">All’apertura l’app chiede a github.com l’ultima versione, di solito al massimo una volta all’ora e prima dopo un errore. GitHub vede il tuo indirizzo IP e la versione di questa app.</string>
+    <string name="update_search_hint">All’apertura l’app chiede a github.com l’ultima versione, al massimo ogni 15 minuti. GitHub vede il tuo indirizzo IP e la versione di questa app.</string>
+    <string name="update_search_now">Cerca ora</string>
+    <string name="update_searching">Ricerca di una nuova versione …</string>
+    <string name="update_up_to_date">Hai l’ultima versione.</string>
+    <string name="update_search_failed">GitHub al momento non risponde.</string>
 </resources>

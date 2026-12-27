@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.update.UpdateFailure
+import app.congressnavi.core.update.UpdateSearch
 import app.congressnavi.core.update.UpdateState
 import app.congressnavi.core.update.UpdateStep
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -61,7 +62,12 @@ class UpdateScreenshotTest {
 
     @Test
     @Config(qualifiers = "+de")
-    fun updateSettings_german() = capture { UpdateSettings(UpdateState(enabled = true, offer), {}, actions) }
+    fun updateSettings_german() = capture { UpdateSettings(UpdateState(enabled = true, offer), {}, {}, actions) }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun updateSettings_upToDate_german() =
+        capture { UpdateSettings(UpdateState(enabled = true, offer = null, search = UpdateSearch.UpToDate), {}, {}, actions) }
 
     @Test
     @Config(qualifiers = "ru-w360dp-h1700dp-420dpi")

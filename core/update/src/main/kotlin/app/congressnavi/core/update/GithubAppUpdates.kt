@@ -3,7 +3,6 @@ package app.congressnavi.core.update
 import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -18,8 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private val checkEvery = 1.hours
-private val pauseAfterFailure = 15.minutes
+private val checkEvery = 15.minutes
 
 /** Updates from the [releases] of a GitHub repository. Lives as long as the process, like its [scope]. */
 internal class GithubAppUpdates(
@@ -36,6 +34,7 @@ internal class GithubAppUpdates(
     override val downloadPage: String,
 ) : AppUpdates {
     private val progress = MutableStateFlow(Progress(attempt = null, UpdateStep.Idle))
+    private val search = MutableStateFlow(UpdateSearch.Idle)
 
     /** Held while files and sessions are used or deleted. */
     private val working = Mutex()
@@ -44,13 +43,14 @@ internal class GithubAppUpdates(
     private var checking: Job? = null
     private var updating: Job? = null
 
-    override val state: Flow<UpdateState> = combine(store.updates, progress) { stored, progress ->
+    override val state: Flow<UpdateState> = combine(store.updates, progress, search) { stored, progress, search ->
         UpdateState(
             enabled = stored.enabled,
             offer = stored.offered?.let {
                 Offer(it.versionName, it.size, it.notes, isHidden = it.versionCode == stored.hiddenVersion)
             },
             step = progress.step,
+            search = search,
         )
     }
 
@@ -59,9 +59,24 @@ internal class GithubAppUpdates(
 
     override fun checkIfDue() {
         if (checking?.isActive == true) return
+        search.value = UpdateSearch.Idle
         checking = scope.launch {
             deleteLeftovers()
             check()
+        }
+    }
+
+    override fun checkNow() {
+        if (search.value == UpdateSearch.Running) return
+        search.value = UpdateSearch.Running
+        val before = checking
+        checking = scope.launch {
+            before?.join()
+            search.value = when {
+                !ask() -> UpdateSearch.Failed
+                store.updates.first().offered == null -> UpdateSearch.UpToDate
+                else -> UpdateSearch.Idle
+            }
         }
     }
 
@@ -78,12 +93,21 @@ internal class GithubAppUpdates(
 
     private suspend fun check() {
         val stored = store.updates.first()
-        if (!stored.enabled || isWithin(checkEvery, stored.lastCheck) || isWithin(pauseAfterFailure, stored.lastFailure)) return
+        if (!stored.enabled || isWithin(checkEvery, stored.lastCheck) || isWithin(checkEvery, stored.lastFailure)) return
+        ask()
+    }
+
+    /** Whether GitHub answered. */
+    private suspend fun ask(): Boolean {
         when (val result = releases.latest()) {
             is LatestResult.Found -> store.setChecked(clock.now(), result.manifest)
             LatestResult.Nothing -> store.setChecked(clock.now(), manifest = null)
-            LatestResult.Unreachable -> store.setFailed(clock.now())
+            LatestResult.Unreachable -> {
+                store.setFailed(clock.now())
+                return false
+            }
         }
+        return true
     }
 
     /** An age below zero means that the clock was set back, and then [time] says nothing. */
@@ -94,6 +118,7 @@ internal class GithubAppUpdates(
         if (!enabled) cancel()
         // A search that is under way would answer the setting from before.
         checking?.cancel()
+        search.value = UpdateSearch.Idle
         checking = scope.launch {
             store.setEnabled(enabled)
             if (enabled) check()

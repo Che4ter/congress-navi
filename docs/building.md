@@ -28,6 +28,6 @@ The keystore is never in the repository. A `keystore.properties` next to it has 
 
 The [workflow](../.github/workflows/release.yml) runs all checks but the slow tests, builds and signs the APK, verifies its certificate and drafts a release. Publish the draft by hand, GitHub then creates the tag `v<version>`. A version that already has a release or a draft is refused.
 
-The release also gets a `latest.json`. The app reads it from the newest release that is neither a draft nor a pre-release, then offers the update. Phones find a new version within about an hour after you publish it, the next time the app is opened. The names `latest.json` and `congress-navi-<version>.apk` must not change, installed apps look for them.
+The release also gets a `latest.json`. The app reads it from the newest release that is neither a draft nor a pre-release, then offers the update. Phones find a new version within about 15 minutes after you publish it, the next time the app is opened. The names `latest.json` and `congress-navi-<version>.apk` must not change, installed apps look for them.
 
 It needs two secrets. `SIGNING_KEYSTORE` is the PKCS12 keystore in Base64, `SIGNING_PROPERTIES` the content of `keystore.properties`. The workflow never runs for pull requests.

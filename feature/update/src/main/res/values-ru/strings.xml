@@ -28,5 +28,9 @@
     <string name="update_failed_installation">Android не смог установить обновление. Приложение остаётся прежним.</string>
     <string name="update_title">Обновления</string>
     <string name="update_search">Искать обновления</string>
-    <string name="update_search_hint">При открытии приложение спрашивает у github.com последнюю версию, обычно не чаще раза в час, а после ошибки раньше. GitHub видит твой IP-адрес и версию этого приложения.</string>
+    <string name="update_search_hint">При открытии приложение спрашивает у github.com последнюю версию, не чаще раза в 15 минут. GitHub видит твой IP-адрес и версию этого приложения.</string>
+    <string name="update_search_now">Искать сейчас</string>
+    <string name="update_searching">Поиск новой версии …</string>
+    <string name="update_up_to_date">У тебя последняя версия.</string>
+    <string name="update_search_failed">GitHub сейчас не отвечает.</string>
 </resources>

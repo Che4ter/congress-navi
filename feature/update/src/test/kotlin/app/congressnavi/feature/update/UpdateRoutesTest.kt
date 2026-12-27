@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.update.UpdateFailure
+import app.congressnavi.core.update.UpdateSearch
 import app.congressnavi.core.update.UpdateState
 import app.congressnavi.core.update.UpdateStep
 import org.junit.Assert.assertEquals
@@ -176,5 +177,23 @@ class UpdateRoutesTest {
 
         composeRule.onNodeWithText("Look for updates").assertIsOn()
         assertEquals(listOf("enabled false"), callsAfter { click("Look for updates") })
+    }
+
+    @Test
+    fun updateSettings_searchNow_asksAndTellsTheResult() {
+        updates.state.value = UpdateState(enabled = true, offer = null)
+        composeRule.setContent { CongressTheme { UpdateSettings(viewModel) } }
+
+        assertEquals(listOf("check now"), callsAfter { click("Search now") })
+        updates.state.value = UpdateState(enabled = true, offer = null, search = UpdateSearch.Failed)
+        composeRule.onNodeWithText("GitHub does not answer right now.").assertIsDisplayed()
+    }
+
+    @Test
+    fun updateSettings_off_hasNoSearch() {
+        updates.state.value = UpdateState(enabled = false, offer = null)
+        composeRule.setContent { CongressTheme { UpdateSettings(viewModel) } }
+
+        composeRule.onNodeWithText("Search now").assertDoesNotExist()
     }
 }

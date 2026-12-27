@@ -28,5 +28,9 @@
     <string name="update_failed_installation">Android не зміг встановити оновлення. Застосунок залишається таким, як був.</string>
     <string name="update_title">Оновлення</string>
     <string name="update_search">Шукати оновлення</string>
-    <string name="update_search_hint">Під час відкриття застосунок питає в github.com про найновішу версію, зазвичай щонайбільше раз на годину, а після помилки раніше. GitHub бачить твою IP-адресу й версію цього застосунку.</string>
+    <string name="update_search_hint">Під час відкриття застосунок питає в github.com про найновішу версію, щонайбільше раз на 15 хвилин. GitHub бачить твою IP-адресу й версію цього застосунку.</string>
+    <string name="update_search_now">Шукати зараз</string>
+    <string name="update_searching">Пошук нової версії …</string>
+    <string name="update_up_to_date">У тебе найновіша версія.</string>
+    <string name="update_search_failed">GitHub зараз не відповідає.</string>
 </resources>

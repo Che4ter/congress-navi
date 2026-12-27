@@ -38,5 +38,9 @@
 
     <string name="update_title">Updates</string>
     <string name="update_search">Look for updates</string>
-    <string name="update_search_hint">When you open the app, it asks github.com for the newest version, usually at most once an hour and sooner after an error. GitHub sees your IP address and the version of this app.</string>
+    <string name="update_search_hint">When you open the app, it asks github.com for the newest version, at most every 15 minutes. GitHub sees your IP address and the version of this app.</string>
+    <string name="update_search_now">Search now</string>
+    <string name="update_searching">Searching for a new version …</string>
+    <string name="update_up_to_date">You have the newest version.</string>
+    <string name="update_search_failed">GitHub does not answer right now.</string>
 </resources>

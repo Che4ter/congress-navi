@@ -28,5 +28,9 @@
     <string name="update_failed_installation">Android kon de update niet installeren. Je app blijft zoals hij is.</string>
     <string name="update_title">Updates</string>
     <string name="update_search">Naar updates zoeken</string>
-    <string name="update_search_hint">Bij het openen vraagt de app github.com naar de nieuwste versie, normaal hoogstens één keer per uur en na een fout eerder. GitHub ziet je IP-adres en de versie van deze app.</string>
+    <string name="update_search_hint">Bij het openen vraagt de app github.com naar de nieuwste versie, hoogstens elke 15 minuten. GitHub ziet je IP-adres en de versie van deze app.</string>
+    <string name="update_search_now">Nu zoeken</string>
+    <string name="update_searching">Nieuwe versie zoeken …</string>
+    <string name="update_up_to_date">Je hebt de nieuwste versie.</string>
+    <string name="update_search_failed">GitHub antwoordt nu niet.</string>
 </resources>

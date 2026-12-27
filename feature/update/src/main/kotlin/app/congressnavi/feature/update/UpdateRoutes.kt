@@ -16,7 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -25,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import app.congressnavi.core.designsystem.CheckRow
 import app.congressnavi.core.designsystem.FrameDivider
+import app.congressnavi.core.designsystem.FramedButton
+import app.congressnavi.core.update.UpdateSearch
 import app.congressnavi.core.update.UpdateState
 import app.congressnavi.core.update.UpdateStep
 
@@ -52,13 +56,14 @@ fun UpdateSettings(viewModel: UpdateViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val updates = (uiState as? UpdateUiState.Content)?.updates ?: return
     SystemScreens(viewModel, updates.step)
-    UpdateSettings(updates, viewModel::setEnabled, actionsOf(viewModel, updates.step), modifier)
+    UpdateSettings(updates, viewModel::setEnabled, viewModel::checkNow, actionsOf(viewModel, updates.step), modifier)
 }
 
 @Composable
 internal fun UpdateSettings(
     updates: UpdateState,
     onSetEnabled: (Boolean) -> Unit,
+    onCheckNow: () -> Unit,
     actions: UpdateActions,
     modifier: Modifier = Modifier,
 ) {
@@ -75,7 +80,26 @@ internal fun UpdateSettings(
             style = MaterialTheme.typography.bodyMedium,
         )
         updates.offer?.let { UpdateNotice(it, updates.step, actions) }
+        if (updates.enabled) Search(updates, onCheckNow)
     }
+}
+
+@Composable
+private fun Search(updates: UpdateState, onCheckNow: () -> Unit) {
+    val result = when (updates.search) {
+        UpdateSearch.Idle -> null
+        UpdateSearch.Running -> R.string.update_searching
+        UpdateSearch.UpToDate -> R.string.update_up_to_date
+        UpdateSearch.Failed -> R.string.update_search_failed
+    }
+    if (result != null) {
+        Text(
+            stringResource(result),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    FramedButton(stringResource(R.string.update_search_now), onCheckNow)
 }
 
 /** Opens the question of Android once, where the visitor sees what it is about, and goes on after a visit to the settings. */
