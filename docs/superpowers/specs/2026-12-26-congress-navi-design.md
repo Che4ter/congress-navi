@@ -54,7 +54,7 @@ Der Ablauf bestimmt, was du tun musst. Alles Weitere ist nur Anzeige oder steckt
 - **Kategorie antippen:** Bei austauschbaren Zielen wie WC, Essen und Bar nimmt die App den nächsten Ort und zeigt gleich den Weg. Säle und Sessions öffnen eine Liste.
 - **Vier Knöpfe konfigurierbar:** Standard sind WC, Essen, Bar und Säle. Ein langer Druck auf einen Knopf oder die Einstellungen öffnen die Auswahl. Es sind immer genau vier verschiedene. Gespeichert wird die Reihenfolge der Kategorie-Keys in DataStore, unbekannte Keys fallen auf den Standard zurück. 
 - **Etagenwähler:** ein einzelner Knopf, der beim Antippen aufklappt. Offen markiert er die Etagen der Route und die eigene.
-- «Auf mich zentrieren» erscheint erst, wenn die Karte verschoben ist.
+- «Auf mich zentrieren» erscheint erst, wenn die Karte verschoben ist. Der Knopf zeigt Barbara und kein Fadenkreuz, weil die App nicht von selbst ortet.
 - **Beschriftung:** Am Start stehen nur Hallen, Säle und Bars auf der Karte, unterwegs nur Hallen, das Ziel und der sichtbare Ort voraus.
 - **Knopf «Namen»:** blendet alle Assemblies, Habitate und Projekte ein. Namen überlappen nie. Weit weg erscheinen die wichtigsten, beim Reinzoomen kommen die übrigen dazu. Der Knopf merkt sich den Zustand und gilt auch unterwegs, dort sind die zusätzlichen Namen blasser als Ziel und Wegpunkt.
 - **Auswahl auf der Karte:** Ein Tipp auf einen Namen oder auf eine Fläche öffnet die Zielkarte des nächsten Orts im Umkreis von 24 dp. Liegt dort nichts, schliesst der Tipp eine offene Karte.
@@ -139,7 +139,8 @@ Schwerpunkt der App. Nur im Vordergrund, erst nach dem ersten Tippen auf den Sta
 
 | Baustein | Aufgabe |
 |---|---|
-| Korrektur von Hand | «Stimmt nicht» zeigt die nächsten Orte. Ein Tipp setzt die Position. Funktioniert ohne Netz und ohne WLAN-Ortung. |
+| Korrektur von Hand | «Stimmt nicht» zeigt die nächsten Orte. Ein Tipp setzt die Position. Funktioniert ohne Netz und ohne WLAN-Ortung. «Ich bin nicht vor Ort» löscht sie. |
+| Vergessen | War die App länger als 15 Minuten nicht offen, gilt die Position nicht mehr. Unterwegs fragt sie stattdessen nach. |
 | Schritte und Richtung | Schrittdetektor, bis 2 s verzögert. Der Filter kennt die Route nicht, siehe «Falsch gelaufen». |
 | Luftdruck | erkennt einen Etagenwechsel auf Treppe, Rolltreppe und Aufzug, falls das Handy einen Sensor hat. Ein Etagenwechsel zählt erst, wenn die Höhe 2 s ruhig bleibt, weil die Sensoren um einige Dezimeter zittern. Solange sie sich ändert, bewegt sich der Standort nicht waagrecht. |
 | WLAN-Scan (nicht gebaut) | absoluter Fix über `POST /positioning/locate/`. Android erlaubt im Vordergrund 4 Scans in 2 Minuten. |

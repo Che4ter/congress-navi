@@ -49,6 +49,9 @@ public interface Positioning {
     /** Starts again at a known position. */
     public fun setPosition(position: Position)
 
+    /** Nobody knows any more where the visitor is, for example because they left. */
+    public fun forget()
+
     /** Listens to the sensors. The [links] tell where one can change floors. Call it again after a new permission. */
     public fun start(grid: WalkGrid, links: List<FloorLink>)
 

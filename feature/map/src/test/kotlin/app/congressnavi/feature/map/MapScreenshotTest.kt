@@ -64,6 +64,13 @@ class MapScreenshotTest {
     @Config(qualifiers = "w411dp-h891dp-night-420dpi")
     fun home_withPosition_dark() = capture { it.standAt(hackerspace) }
 
+    /** Only the press rooms are up there. The rest of the building is closed and not one big wall. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-420dpi")
+    fun home_mezzanine_dark() = capture {
+        it.standAt(RealMap.place("Presseraum"))
+    }
+
     @Test
     fun home_allNames() = capture {
         it.standAt(hackerspace)

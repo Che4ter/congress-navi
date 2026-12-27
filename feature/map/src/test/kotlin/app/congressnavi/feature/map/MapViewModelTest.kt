@@ -107,6 +107,55 @@ class MapViewModelTest {
         assertEquals(Level.Ground, positioning.position.value?.point?.level)
     }
 
+    /** Somebody who only tried the app at home does not want to stand in the hall for ever. */
+    @Test
+    fun forgetPosition_atHome_asksAgainAndStaysForgotten() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val saved = SavedStateHandle()
+        val viewModel = viewModel(saved = saved)
+        viewModel.correctPosition()
+        viewModel.forgetPosition()
+        runCurrent()
+
+        assertNull(positioning.position.value)
+        assertNull(viewModel.content.position)
+        assertNull(viewModel.content.nearby)
+        assertTrue(viewModel.content.seconds.isEmpty())
+        assertEquals(Sheet.Home, viewModel.content.sheet)
+        viewModel.onHidden()
+        assertNull(viewModel(saved = saved).content.position)
+    }
+
+    @Test
+    fun forgetPosition_withPlace_goesBackToThePlace() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.choose(bar)
+        runCurrent()
+        viewModel.correctPosition()
+        viewModel.forgetPosition()
+        runCurrent()
+        assertEquals(bar, viewModel.destination.place)
+        assertEquals(Way.NeedsStart, viewModel.destination.way)
+    }
+
+    @Test
+    fun position_afterALongPause_isForgotten() = runTest(main) {
+        standAt(point(105.0, 402.0))
+        val viewModel = viewModel()
+        viewModel.onVisible()
+        viewModel.onHidden()
+        now += 14.minutes
+        viewModel.onVisible()
+        runCurrent()
+        assertNotNull(viewModel.content.position)
+        viewModel.onHidden()
+        now += 16.minutes
+        viewModel.onVisible()
+        runCurrent()
+        assertNull(viewModel.content.position)
+    }
+
     @Test
     fun place_withPosition_showsTimeAndArrival() = runTest(main) {
         standAt(point(105.0, 402.0))

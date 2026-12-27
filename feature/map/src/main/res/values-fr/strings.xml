@@ -64,6 +64,7 @@
     <string name="position_title">Qu’y a-t-il à côté de toi ?</string>
     <string name="position_explain">Cherche une assembly, une salle ou des WC que tu vois ou que tu connais. Ta position reste sur ton téléphone.</string>
     <string name="position_other">Autre chose</string>
+    <string name="position_forget">Je ne suis pas sur place</string>
     <string name="position_share">Partager ma position</string>
     <string name="navigation_arrival">à %1$s</string>
     <string name="navigation_end">Arrêter</string>

@@ -64,6 +64,14 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         stoppedAt = if (running) null else sensors.now()
     }
 
+    override fun forget() {
+        positionState.value = null
+        filter = null
+        chosen = null
+        climbingSince = null
+        held.clear()
+    }
+
     override fun start(grid: WalkGrid, links: List<FloorLink>) {
         if (running) {
             sensors.stop()

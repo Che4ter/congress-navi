@@ -5,10 +5,12 @@ import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.PlaceIndex
 import app.congressnavi.core.model.PlaceKind
+import app.congressnavi.core.model.Rings
 import app.congressnavi.core.model.RouteStep
 import app.congressnavi.core.model.Router
 import app.congressnavi.core.model.Zone
 import app.congressnavi.core.model.nearestOf
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -32,6 +34,25 @@ class MapPackTest {
         }
         assertTrue(pack.floors.getValue(Level.Ground).obstacles.sumOf { it.rings.size } > 2_000)
     }
+
+    /** c3nav shows the dark ground floor through the gaps of the upper floors. Once all of it became a wall. */
+    @Test
+    fun walls_everyFloor_areOnlyLines() {
+        for ((level, floor) in pack.floors) {
+            val share = areaOf(floor.zones.getValue(Zone.Wall)) / areaOf(floor.zones.getValue(Zone.Inside))
+            assertTrue(share in 0.001..0.1, "$level: $share")
+        }
+    }
+
+    /** Holes turn the other way round, so they count against the area around them. */
+    private fun areaOf(rings: Rings) = abs(
+        rings.sumOf { ring ->
+            ring.indices.step(2).sumOf { i ->
+                val next = (i + 2) % ring.size
+                (ring[i].toDouble() * ring[next + 1] - ring[next].toDouble() * ring[i + 1]) / 2
+            }
+        },
+    )
 
     @Test
     fun places_ofTheRealList_haveKinds() {

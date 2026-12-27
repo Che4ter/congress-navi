@@ -64,6 +64,7 @@
     <string name="position_title">Что рядом с тобой?</string>
     <string name="position_explain">Найди ассамблею, зал или туалет, который ты видишь или знаешь. Местоположение остаётся в телефоне.</string>
     <string name="position_other">Что-то другое</string>
+    <string name="position_forget">Я не на конгрессе</string>
     <string name="position_share">Поделиться местоположением</string>
     <string name="navigation_arrival">в %1$s</string>
     <string name="navigation_end">Завершить</string>

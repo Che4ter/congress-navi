@@ -101,8 +101,24 @@ internal fun SideButtons(
             )
         }
         if (isMoved && content.position != null) {
-            FramedIconButton(CongressIcons.MyLocation, stringResource(R.string.map_center), onCenter)
+            CenterButton(onCenter)
         }
+    }
+}
+
+/** Shows Barbara and no crosshairs, because those promise that the phone finds the visitor by itself. */
+@Composable
+private fun CenterButton(onClick: () -> Unit) {
+    val description = stringResource(R.string.map_center)
+    Box(
+        modifier = Modifier
+            .size(TouchSize)
+            .framed()
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Barbara(Modifier.size(30.dp))
     }
 }
 
