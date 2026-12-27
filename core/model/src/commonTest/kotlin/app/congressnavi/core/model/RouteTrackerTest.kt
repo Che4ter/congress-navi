@@ -14,7 +14,6 @@ class RouteTrackerTest {
     fun update_nearRoute_showsPointOnRoute() {
         val progress = RouteTracker(straight, 0).update(point(8.0, 6.0), accuracy = 4.0, now = 1_000)
         assertEquals(3.0, progress.shown.y, 0.5)
-        assertEquals(3.0, progress.offRoute, 0.5)
         assertEquals(10.0, progress.metresLeft, 0.7)
         assertEquals(90.0, assertNotNull(progress.bearing), 5.0)
         assertEquals(Decision.Keep, progress.decision)

@@ -37,7 +37,7 @@ internal class C3navClient(
     private val pauses: Pauses,
 ) {
     /** The version of the map, a few hundred bytes. */
-    suspend fun mapVersion(): String = decode<UpdatesDto>(get("updates/fetch/", "en").body.orEmpty()).mapVersion
+    suspend fun mapVersion(): String = decode<UpdatesDto>(get("updates/fetch/", "en").body).mapVersion
 
     /**
      * All locations in one language. Returns [known] again if they are still the same. The tag of c3nav belongs to the
@@ -45,7 +45,7 @@ internal class C3navClient(
      */
     suspend fun locations(language: String, known: Tagged?): Tagged {
         val answer = get("map/locations/", language, known?.tag)
-        return if (known != null && answer.code == NOT_MODIFIED) known else Tagged(answer.body.orEmpty(), answer.tag)
+        return if (known != null && answer.code == NOT_MODIFIED) known else Tagged(answer.body, answer.tag)
     }
 
     /**
@@ -56,7 +56,7 @@ internal class C3navClient(
         val answer = call("routing/route/", "en") {
             post(routeRequest(origin, destination, stepFree).toRequestBody(JSON))
         }
-        val route = decode<JsonObject>(answer.body.orEmpty())
+        val route = decode<JsonObject>(answer.body)
         return when {
             "result" in route -> true
             // There are other errors, for example for a place that c3nav cannot route to yet.
@@ -95,7 +95,7 @@ internal class C3navClient(
         }
         val isGood = answer.code in 200..299 || answer.code == NOT_MODIFIED
         if (isGood) pauses.onSuccess(path) else pauses.onFailure(path, answer.retryAfter)
-        if (!isGood || answer.body == null) throw C3navException("c3nav answered ${answer.code}")
+        if (!isGood) throw C3navException("c3nav answered ${answer.code}")
         return answer
     }
 
@@ -115,7 +115,7 @@ internal class C3navClient(
     }
 }
 
-private class Answer(val code: Int, val body: String?, val tag: String?, val retryAfter: String?)
+private class Answer(val code: Int, val body: String, val tag: String?, val retryAfter: String?)
 
 /** Reads the whole answer, so that a cancelled question also ends a slow download. Null after the timeout of the call. */
 private suspend fun Call.await(): Answer? = suspendCancellableCoroutine { continuation ->
@@ -132,6 +132,7 @@ private suspend fun Call.await(): Answer? = suspendCancellableCoroutine { contin
                     null
                 }
                 if (call.isCanceled()) return@use continuation.resume(null)
+                if (body == null) return@use continuation.resumeWithException(IOException("The answer is cut or far too long"))
                 continuation.resume(Answer(response.code, body, response.header("ETag"), response.header("Retry-After")))
             }
         },

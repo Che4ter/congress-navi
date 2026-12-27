@@ -9,7 +9,7 @@ public data class LocalizedText(val de: String, val en: String) {
 /** What a place is, as far as the app treats places differently. */
 public enum class PlaceKind {
     Building,
-    Hall,
+    Stage,
     Bar,
     Food,
     FirstAid,
@@ -51,7 +51,7 @@ public enum class PlaceCategory(
     Wc("wc", setOf(PlaceKind.Wc, PlaceKind.AccessibleWc), true),
     Food("food", setOf(PlaceKind.Food), true),
     Bar("bar", setOf(PlaceKind.Bar), true),
-    Halls("halls", setOf(PlaceKind.Hall), false),
+    Halls("halls", setOf(PlaceKind.Stage), false),
     Sessions("sessions", setOf(PlaceKind.Sessions), false),
     AccessibleWc("accessible-wc", setOf(PlaceKind.AccessibleWc), true),
     FirstAid("first-aid", setOf(PlaceKind.FirstAid), true),

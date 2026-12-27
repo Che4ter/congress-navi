@@ -1,5 +1,6 @@
 package app.congressnavi.core.testing
 
+import app.congressnavi.core.data.ClosedPlaces
 import app.congressnavi.core.data.DataContainer
 import app.congressnavi.core.data.PlaceData
 import app.congressnavi.core.data.PlaceRepository
@@ -66,8 +67,8 @@ public object TestBuilding {
         place(3, "WC east", PlaceKind.Wc, 140.0, 405.0),
         place(4, "WC accessible", PlaceKind.AccessibleWc, 112.0, 420.0),
         place(5, "DDoS Bar", PlaceKind.Bar, 148.0, 431.0),
-        place(6, "Stage", PlaceKind.Hall, 140.0, 430.0, Level.First),
-        place(7, "Second stage", PlaceKind.Hall, 105.0, 425.0),
+        place(6, "Stage", PlaceKind.Stage, 140.0, 430.0, Level.First),
+        place(7, "Second stage", PlaceKind.Stage, 105.0, 425.0),
         place(8, "Hall T", PlaceKind.Building, 115.0, 430.0),
         place(9, "Soldering corner", PlaceKind.Assembly, 124.0, 406.0),
         place(10, "Pancakes", PlaceKind.Food, 135.0, 420.0),
@@ -129,10 +130,7 @@ public class FakeSettingsRepository(initial: Settings = Settings()) : SettingsRe
 
 /** Answers from memory and remembers the questions. */
 public class FakeReachabilityRepository(closed: Set<Int> = TestBuilding.pack.closedPlaces) : ReachabilityRepository {
-    private val state = MutableStateFlow(closed)
-    override val closed: Flow<Set<Int>> = state
-    override val likelyClosed: MutableStateFlow<Set<Int>> = MutableStateFlow(emptySet())
-    override val closedWithoutStairs: MutableStateFlow<Set<Int>> = MutableStateFlow(emptySet())
+    override val closed: MutableStateFlow<ClosedPlaces> = MutableStateFlow(ClosedPlaces(always = closed))
 
     /** How long c3nav takes for an answer. */
     public var delayMillis: Long = 0
@@ -147,7 +145,7 @@ public class FakeReachabilityRepository(closed: Set<Int> = TestBuilding.pack.clo
         asked += placeId
         delay(delayMillis)
         val answer = answers[placeId] ?: Reachability.Unknown
-        if (answer == Reachability.Closed) (if (stepFree) closedWithoutStairs else state).value += placeId
+        if (answer == Reachability.Closed) closed.value = closed.value.plus(placeId, stepFree)
         return answer
     }
 }

@@ -27,14 +27,12 @@ public data class Progress(
     /** Metres to the next stairs, escalator or elevator, or to the end. */
     val metresToChange: Double,
     val metresLeft: Double,
-    /** Seconds left, see [RouteTracker.secondsLeft]. */
+    /** Elevators still to come, because each one means waiting. */
     val elevatorsLeft: Int,
     /** Direction to go in degrees clockwise from the top of the plan, or null at the end. */
     val bearing: Double?,
     /** Where to draw the visitor. On the route while close to it, else the raw position. */
     val shown: MapPoint,
-    /** Distance of the raw position from the route in metres. */
-    val offRoute: Double,
     val arrived: Boolean,
     val decision: Decision,
 )
@@ -78,7 +76,7 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
         val decision = decide(raw, offRoute, accuracy, now)
         val onRoute = pointAt(along)
         val shown = if (offRoute <= SNAP_METRES || route.steps[step] is RouteStep.Change) onRoute else raw
-        return progress(shown, offRoute, decision)
+        return progress(shown, decision)
     }
 
     /**
@@ -180,7 +178,7 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
         return if (sure && now - startedAt >= REROUTE_PAUSE_MILLIS) Decision.Reroute else Decision.Keep
     }
 
-    private fun progress(shown: MapPoint, offRoute: Double, decision: Decision): Progress {
+    private fun progress(shown: MapPoint, decision: Decision): Progress {
         val nextChange = (step..route.steps.lastIndex).firstOrNull { route.steps[it] is RouteStep.Change }
         val changeAt = nextChange?.let { distances[route.steps[it].first] } ?: total
         val ahead = pointAt(minOf(total, along + LOOK_FORWARD, maxOf(changeAt, along + 0.1)))
@@ -192,7 +190,6 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
             elevatorsLeft = route.steps.drop(step).count(Route::isElevator),
             bearing = shown.takeIf { it.planDistanceTo(ahead) > 0.3 }?.bearingTo(ahead),
             shown = shown,
-            offRoute = offRoute,
             arrived = route.steps[step] is RouteStep.Walk && step == route.steps.lastIndex && total - along < ARRIVED_METRES,
             decision = decision,
         )

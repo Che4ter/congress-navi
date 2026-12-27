@@ -4,18 +4,17 @@ import kotlin.math.abs
 
 /** Which way to turn before walking on. */
 public enum class TurnHint {
-    Ahead,
     Left,
     Right,
     Around,
     ;
 
     public companion object {
-        /** Compares where somebody looks with where they have to go, both in degrees on the plan. */
-        public fun of(heading: Double, bearing: Double): TurnHint {
+        /** Compares where somebody looks with where they have to go, both in degrees on the plan. Null if they go ahead. */
+        public fun of(heading: Double, bearing: Double): TurnHint? {
             val turn = turnDegrees(heading, bearing)
             return when {
-                abs(turn) < 35 -> Ahead
+                abs(turn) < 35 -> null
                 abs(turn) > 135 -> Around
                 turn < 0 -> Left
                 else -> Right
@@ -27,7 +26,7 @@ public enum class TurnHint {
 /** How easy a kind of place is to spot from afar, or null if it is no help. */
 private val PlaceKind.visibility: Int?
     get() = when (this) {
-        PlaceKind.Bar, PlaceKind.Hall, PlaceKind.Food -> 1
+        PlaceKind.Bar, PlaceKind.Stage, PlaceKind.Food -> 1
         PlaceKind.Habitat, PlaceKind.Help, PlaceKind.Wc, PlaceKind.Shop, PlaceKind.Sessions -> 2
         PlaceKind.Assembly, PlaceKind.Project -> 4
         else -> null

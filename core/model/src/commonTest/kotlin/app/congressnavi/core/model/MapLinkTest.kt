@@ -50,6 +50,13 @@ class MapLinkTest {
     }
 
     @Test
+    fun ownLink_isReadAgain() {
+        val place = Place(1, "ddos-bar", LocalizedText("DDoS Bar", "DDoS Bar"), LocalizedText("", ""), PlaceKind.Bar, MapPoint(1.0, 2.0, Level.Ground))
+        assertEquals(MapLink(LinkTarget.Slug("ddos-bar"), stepFree = true, startsAt = 1_798_800_000), parseMapLink(place.ownLink(stepFree = true, startsAt = 1_798_800_000)))
+        assertEquals(MapLink(LinkTarget.Slug("ddos-bar")), parseMapLink(place.ownLink(stepFree = false, startsAt = null)))
+    }
+
+    @Test
     fun webLink_ofSpot_isReadAgain() {
         val link = MapPoint(251.234567, 300.0, Level.Mezzanine).webLink()
         assertEquals("https://40c3.c3nav.de/l/c:z:251.23:300.0/", link)

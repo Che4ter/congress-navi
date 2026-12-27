@@ -34,16 +34,9 @@ public class WalkGrid(
         }
     }
 
-    /** True if one can stand at [point]. */
-    public fun isWalkable(point: MapPoint): Boolean = cost[cellOf(point)] > 0
-
     /** True if the straight line between two points of one floor crosses nothing. */
     public fun isClear(from: MapPoint, to: MapPoint): Boolean =
         from.level == to.level && line(cellOf(from), cellOf(to)) { cost[it] > 0 }
-
-    /** The closest walkable point within [radius] metres, or null. */
-    public fun nearestWalkable(point: MapPoint, radius: Double = 12.0): MapPoint? =
-        nearestCell(cellOf(point), (radius / cellSize).toInt()) { cost[it] > 0 }.takeIf { it >= 0 }?.let(::pointOf)
 
     /**
      * The same floors, but with room to walk along [stairs]. On a floor they are walls or holes, although people count

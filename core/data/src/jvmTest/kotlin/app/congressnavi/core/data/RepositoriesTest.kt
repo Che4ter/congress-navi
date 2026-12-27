@@ -233,7 +233,7 @@ class RepositoriesTest {
         route = MockResponse(body = """{"error":"Unreachable location."}""")
         control = route
         assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
-        assertFalse(1720 in container.reachability.closed.first())
+        assertFalse(1720 in container.reachability.closed.first().always)
         control = MockResponse(body = """{"result":{}}""")
         assertEquals(Reachability.Closed, container.reachability.check(1720, stepFree = false))
         val before = asked("routing/route/")
@@ -331,6 +331,7 @@ class RepositoriesTest {
         version = "new"
         val places = container().places
         assertEquals(RefreshResult.Failed, places.refresh())
+        assertTrue(places.data.value.places.size > 950)
         now += 16.minutes
         assertEquals(RefreshResult.Failed, places.refresh())
         assertEquals(2, asked("updates/fetch/"))
@@ -343,7 +344,7 @@ class RepositoriesTest {
         container.places.load()
         route = MockResponse.Builder().body("""{"error":"Unreachable location."}""").headersDelay(2500, TimeUnit.MILLISECONDS).build()
         assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
-        withTimeout(5.seconds) { container.reachability.closed.first { 1720 in it } }
+        withTimeout(5.seconds) { container.reachability.closed.first { 1720 in it.always } }
         assertEquals(Reachability.Closed, container.reachability.check(1720, stepFree = false))
         assertEquals(1, requests.count { "\"destination\":1720," in it.second })
     }
@@ -354,10 +355,10 @@ class RepositoriesTest {
         locations = manyPlaces()
         val container = container()
         container.places.refresh()
-        assertFalse(133 in container.reachability.closed.first())
-        assertTrue(133 in container.reachability.likelyClosed.first())
+        assertFalse(133 in container.reachability.closed.first().always)
+        assertTrue(133 in container.reachability.closed.first().likely)
         assertEquals(Reachability.Open, container.reachability.check(133, stepFree = false))
-        assertFalse(133 in container.reachability.likelyClosed.first())
+        assertFalse(133 in container.reachability.closed.first().likely)
     }
 
     private fun manyPlaces(x: Int = 300) =
@@ -372,14 +373,6 @@ class RepositoriesTest {
     }
 
     @Test
-    fun refresh_emptyAnswer_keepsOldPlaces() = runBlocking {
-        version = "new"
-        val places = container().places
-        assertEquals(RefreshResult.Failed, places.refresh())
-        assertTrue(places.data.value.places.size > 950)
-    }
-
-    @Test
     fun check_answers_areRemembered() = runBlocking {
         val container = container()
         container.places.load()
@@ -388,7 +381,20 @@ class RepositoriesTest {
         assertEquals(1, asked("routing/route/"))
         route = MockResponse(body = """{"error":"Unreachable location."}""")
         assertEquals(Reachability.Closed, container.reachability.check(1721, stepFree = false))
-        assertTrue(1721 in container.reachability.closed.first())
+        assertTrue(1721 in container.reachability.closed.first().always)
+    }
+
+    @Test
+    fun check_noWayWithoutStairs_closesOnlyThat() = runBlocking {
+        val container = container()
+        container.places.load()
+        route = MockResponse(body = """{"error":"Unreachable location."}""")
+        assertEquals(Reachability.Closed, container.reachability.check(1721, stepFree = true))
+        val closed = container.reachability.closed.first()
+        assertTrue(closed.isClosed(1721, stepFree = true))
+        assertFalse(closed.isClosed(1721, stepFree = false))
+        assertTrue(1721 in closed.refused(stepFree = true))
+        assertFalse(1721 in closed.refused(stepFree = false))
     }
 
     @Test
@@ -398,8 +404,11 @@ class RepositoriesTest {
         for (broken in listOf(MockResponse(code = 500), MockResponse(code = 429), MockResponse(body = "<html>"), MockResponse(body = "{}"))) {
             route = broken
             assertEquals(Reachability.Unknown, container.reachability.check(1720, stepFree = false))
+            // Past the pause that follows each failure.
+            now += 1.hours
         }
-        assertFalse(1720 in container.reachability.closed.first())
+        assertEquals(4, asked("routing/route/"))
+        assertFalse(1720 in container.reachability.closed.first().always)
     }
 
     @Test

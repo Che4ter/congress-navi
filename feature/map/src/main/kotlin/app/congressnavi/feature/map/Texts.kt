@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.congressnavi.core.designsystem.CongressIcons
 import app.congressnavi.core.model.Level
@@ -30,6 +29,14 @@ internal fun appLanguage(): String = LocalConfiguration.current.locales[0].langu
 @Composable
 @ReadOnlyComposable
 internal fun LocalizedText.text(): String = of(appLanguage())
+
+@Composable
+@ReadOnlyComposable
+internal fun Place.title(): String = when {
+    !isSpot -> name.text()
+    name.de.isEmpty() -> stringResource(R.string.spot)
+    else -> stringResource(R.string.spot_near, name.text())
+}
 
 @get:StringRes
 private val Level.nameRes: Int
@@ -63,7 +70,7 @@ internal fun Place.where(): String =
 /** What a place is and where. */
 @Composable
 @ReadOnlyComposable
-internal fun Place.details(): String = listOfNotNull(area.text().ifBlank { null }, point.level.label(), gridSquare).joinToString(", ")
+internal fun Place.details(): String = if (isSpot) where() else listOfNotNull(area.text().ifBlank { null }, point.level.label(), gridSquare).joinToString(", ")
 
 /** Whole minutes, always rounded up. */
 internal fun minutes(seconds: Double): Int = maxOf(1, ceil(seconds / 60).toInt())
@@ -84,9 +91,9 @@ internal fun Instant.clockText(): String =
 internal fun startText(arrival: Instant, startsAt: Instant): String {
     val early = floor((startsAt - arrival).inWholeSeconds / 60.0).toInt()
     return if (early >= 0) {
-        pluralStringResource(R.plurals.minutes_early, early, early)
+        stringResource(R.string.minutes_early, early)
     } else {
-        pluralStringResource(R.plurals.minutes_late, -early, -early)
+        stringResource(R.string.minutes_late, -early)
     }
 }
 

@@ -177,7 +177,7 @@ class WalkTest {
     }
 
     private val hackerspace = RealMap.places.first { it.id == 1674 }
-    private val upstairs = RealMap.places.first { it.kind == PlaceKind.Hall && it.point.level == Level.First }
+    private val upstairs = RealMap.places.first { it.kind == PlaceKind.Stage && it.point.level == Level.First }
 
     private fun check(name: String, target: Place, walk: (seed: Int) -> Walk) {
         val walks = List(WALKS, walk)

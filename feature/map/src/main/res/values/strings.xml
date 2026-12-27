@@ -109,12 +109,8 @@
     <string name="other_target_text">The new destination is %1$s.</string>
     <string name="other_target_yes">Change</string>
     <string name="other_target_no">Keep going</string>
-    <plurals name="minutes_early">
-        <item quantity="one">%1$d min before the start</item>
-        <item quantity="other">%1$d min before the start</item>
-    </plurals>
-    <plurals name="minutes_late">
-        <item quantity="one">%1$d min late</item>
-        <item quantity="other">%1$d min late</item>
-    </plurals>
+    <string name="minutes_early">%1$d min before the start</string>
+    <string name="minutes_late">%1$d min late</string>
+    <string name="spot">Spot on the map</string>
+    <string name="spot_near">Spot near %1$s</string>
 </resources>
