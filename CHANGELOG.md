@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.1 (2026-12-27)
 
 - The map has two more escalators that c3nav does not use, up in Hall B2 and down in Hall A4.
 - If Wi-Fi hears during a ride that you are on other stairs, the app moves you there.
