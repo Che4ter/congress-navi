@@ -54,10 +54,11 @@ private val named = setOf(PlaceKind.Assembly, PlaceKind.Habitat, PlaceKind.Proje
 private val PlaceKind.fromZoom: Double
     get() = when (this) {
         PlaceKind.Building, PlaceKind.Stage -> 0.0
+        PlaceKind.Sessions -> 1.2
         PlaceKind.Bar, PlaceKind.FirstAid -> 1.6
         PlaceKind.Wc, PlaceKind.AccessibleWc -> 2.4
         PlaceKind.Food -> 2.5
-        PlaceKind.Sessions, PlaceKind.Help -> 3.0
+        PlaceKind.Help -> 3.0
         PlaceKind.Habitat, PlaceKind.Shop, PlaceKind.Elevator, PlaceKind.Smoking -> 4.0
         PlaceKind.Project, PlaceKind.Assembly -> 7.0
         PlaceKind.Other -> 8.0
@@ -67,18 +68,19 @@ private val PlaceKind.fromZoom: Double
 /** Who wins if two names want the same space. Lower is stronger. */
 private val PlaceKind.rank: Int
     get() = when (this) {
-        PlaceKind.Building -> 0
-        PlaceKind.Stage -> 1
-        PlaceKind.Bar -> 2
-        PlaceKind.Food, PlaceKind.FirstAid, PlaceKind.Sessions -> 3
-        PlaceKind.Help -> 4
-        PlaceKind.Wc, PlaceKind.AccessibleWc -> 5
-        PlaceKind.Habitat, PlaceKind.Shop -> 6
-        PlaceKind.Elevator, PlaceKind.Smoking -> 7
-        PlaceKind.Project -> 8
-        PlaceKind.Assembly -> 9
-        PlaceKind.Gate, PlaceKind.Other -> 10
-        PlaceKind.Room -> 11
+        PlaceKind.Stage -> 0
+        PlaceKind.Building -> 1
+        PlaceKind.Sessions -> 2
+        PlaceKind.Bar -> 3
+        PlaceKind.Food, PlaceKind.FirstAid -> 4
+        PlaceKind.Help -> 5
+        PlaceKind.Wc, PlaceKind.AccessibleWc -> 6
+        PlaceKind.Habitat, PlaceKind.Shop -> 7
+        PlaceKind.Elevator, PlaceKind.Smoking -> 8
+        PlaceKind.Project -> 9
+        PlaceKind.Assembly -> 10
+        PlaceKind.Gate, PlaceKind.Other -> 11
+        PlaceKind.Room -> 12
     }
 
 /** How a place appears at this [zoom], or null for not at all. */
@@ -87,7 +89,7 @@ private fun LabelRules.styleFor(kind: PlaceKind, zoom: Double): LabelStyle? {
     val from = when {
         kinds != null -> if (kind in kinds) 0.0 else null
         navigating -> null
-        kind == PlaceKind.Stage || kind == PlaceKind.Bar -> kind.fromZoom
+        kind == PlaceKind.Stage || kind == PlaceKind.Sessions || kind == PlaceKind.Bar -> kind.fromZoom
         else -> kind.fromZoom * 1.9
     }
     return when {
@@ -163,5 +165,8 @@ internal fun placeAt(
         ?.first
 
 private const val EDGE = 40f
-private const val NAMES_ZOOM = 1.4
+
+/** From here on about half a hall is on the screen. Earlier only a few random names would fit. */
+private const val NAMES_ZOOM = 4.5
+
 private const val MOST_LABELS = 120

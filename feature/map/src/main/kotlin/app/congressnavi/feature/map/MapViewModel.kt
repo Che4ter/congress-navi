@@ -381,6 +381,12 @@ class MapViewModel(
         change { copy(sheet = Sheet.PickPosition(near, back)).lookAt(position.point) }
     }
 
+    /** The visitor wants to see where they are. Without a position the app asks, because Android does not know it inside of the halls. */
+    fun locate() {
+        checkVenue(isAsked = true)
+        if (content?.position == null) correctPosition()
+    }
+
     /** The visitor is not at the congress, or no longer. */
     fun forgetPosition() {
         insists = false
@@ -389,14 +395,19 @@ class MapViewModel(
     }
 
     /** Whoever tried the app at home does not stand in the hall. But a place chosen after all stays, to plan ways. */
-    private fun checkVenue() {
-        if (session != null || venueCheck?.isActive == true) return
+    private fun checkVenue(isAsked: Boolean = false) {
+        if (session != null || (venueCheck?.isActive == true && !isAsked)) return
+        venueCheck?.cancel()
         venueCheck = viewModelScope.launch {
             val isAway = venue.isAway()
             change { copy(isAway = isAway) }
-            if (!isAway || insists || session != null || content?.position == null) return@launch
-            losePosition()
-            change { copy(event = event(Event.Kind.Away)) }
+            if (!isAway || insists || session != null) return@launch
+            if (content?.position != null) {
+                losePosition()
+                change { copy(event = event(Event.Kind.Away)) }
+            } else if (isAsked) {
+                change { copy(event = event(Event.Kind.NotHere)) }
+            }
         }
     }
 

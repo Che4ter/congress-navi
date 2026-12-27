@@ -72,8 +72,8 @@ class PlanTest {
     private val crowd = List(200) { place(it + 1, "Place $it", PlaceKind.Assembly, 100.0 + it % 20 * 2, 400.0 + it / 20 * 2) } +
         place(300, "Bar", PlaceKind.Bar, 120.0, 410.0) + place(301, "Upstairs", PlaceKind.Bar, 122.0, 412.0, Level.First)
 
-    private fun labels(rules: LabelRules, zoom: Double = 10.0, covered: List<Rect> = emptyList(), before: Set<Int> = emptySet()) = placeLabels(
-        places = crowd,
+    private fun labels(rules: LabelRules, zoom: Double = 10.0, covered: List<Rect> = emptyList(), before: Set<Int> = emptySet(), places: List<Place> = crowd) = placeLabels(
+        places = places,
         rules = rules,
         zoom = zoom,
         screen = Size(1000f, 1000f),
@@ -100,6 +100,23 @@ class PlanTest {
     fun placeLabels_namesOn_showsAssembliesEarlier() {
         assertTrue(labels(LabelRules(Level.Ground), zoom = 5.0).none { it.place.kind == PlaceKind.Assembly })
         assertTrue(labels(LabelRules(Level.Ground, allNames = true), zoom = 5.0).any { it.place.kind == PlaceKind.Assembly })
+    }
+
+    /** With a whole hall on the screen there is only space for a few of its names, and nobody knows which. */
+    @Test
+    fun placeLabels_wholeHall_hasNoAssemblies() {
+        assertTrue(labels(LabelRules(Level.Ground, allNames = true), zoom = 3.0).none { it.place.kind == PlaceKind.Assembly })
+    }
+
+    @Test
+    fun placeLabels_farAway_showsStagesAndSessionsFirst() {
+        val hall = place(1, "Hall", PlaceKind.Building, 120.0, 410.0)
+        val stage = place(2, "Stage", PlaceKind.Stage, 121.0, 411.0)
+        val sessions = place(3, "Workshops", PlaceKind.Sessions, 220.0, 480.0)
+        val bar = place(4, "Bar", PlaceKind.Bar, 221.0, 481.0)
+        fun shownAt(zoom: Double) = labels(LabelRules(Level.Ground), zoom, places = listOf(hall, stage, sessions, bar)).map { it.place }
+        assertEquals(listOf(stage), shownAt(0.6))
+        assertEquals(listOf(stage, sessions), shownAt(1.6))
     }
 
     @Test

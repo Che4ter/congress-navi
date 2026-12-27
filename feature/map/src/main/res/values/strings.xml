@@ -88,6 +88,7 @@
     <string name="map_zoom_in">Zoom in</string>
     <string name="map_zoom_out">Zoom out</string>
     <string name="map_center">Center on me</string>
+    <string name="map_set_position">Set position</string>
     <string name="map_straighten">Straighten map</string>
     <string name="map_turn_along">Turn map with me</string>
     <string name="map_fix">Keep map still</string>

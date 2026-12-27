@@ -153,5 +153,5 @@ data class Focus(val id: Int, val points: List<MapPoint>)
 
 /** Something that happens once, with a short text or a vibration. */
 data class Event(val id: Int, val kind: Kind) {
-    enum class Kind { PositionSet, Rerouted, Aligned, Arrived, ClosedNextOne, ClosedAfterAll, NotChecked, UnknownPlace, StepsDenied, Away }
+    enum class Kind { PositionSet, Rerouted, Aligned, Arrived, ClosedNextOne, ClosedAfterAll, NotChecked, UnknownPlace, StepsDenied, Away, NotHere }
 }

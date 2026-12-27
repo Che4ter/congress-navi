@@ -115,6 +115,7 @@ private val Event.Kind.message: Int?
         Event.Kind.UnknownPlace -> R.string.message_unknown_place
         Event.Kind.StepsDenied -> R.string.message_steps_denied
         Event.Kind.Away -> R.string.message_away
+        Event.Kind.NotHere -> R.string.position_away
         Event.Kind.Aligned, Event.Kind.Arrived -> null
     }
 

@@ -59,7 +59,8 @@ internal fun SideButtons(
     onNames: () -> Unit,
     onZoom: (Double) -> Unit,
     onTurn: () -> Unit,
-    onCenter: () -> Unit,
+    /** Shows the visitor, or asks where they are. */
+    onLocate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isNavigating = content.sheet is Sheet.Navigation
@@ -100,25 +101,14 @@ internal fun SideButtons(
                 iconModifier = Modifier.graphicsLayer { rotationZ = -camera.camera.up.toFloat() },
             )
         }
-        if (isMoved && content.position != null) {
-            CenterButton(onCenter)
+        // Always there, because nobody finds a button that only shows up at times. On the way the map follows by itself.
+        if (!isNavigating || isMoved) {
+            FramedIconButton(
+                icon = CongressIcons.MyLocation,
+                description = stringResource(if (content.position == null) R.string.map_set_position else R.string.map_center),
+                onClick = onLocate,
+            )
         }
-    }
-}
-
-/** Shows Barbara and no crosshairs, because those promise that the phone finds the visitor by itself. */
-@Composable
-private fun CenterButton(onClick: () -> Unit) {
-    val description = stringResource(R.string.map_center)
-    Box(
-        modifier = Modifier
-            .size(TouchSize)
-            .framed()
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Barbara(Modifier.size(30.dp))
     }
 }
 

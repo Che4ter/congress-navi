@@ -89,6 +89,7 @@
     <string name="map_zoom_in">Vergrössern</string>
     <string name="map_zoom_out">Verkleinern</string>
     <string name="map_center">Auf mich zentrieren</string>
+    <string name="map_set_position">Standort setzen</string>
     <string name="map_straighten">Karte gerade stellen</string>
     <string name="map_turn_along">Karte mit mir drehen</string>
     <string name="map_fix">Karte feststellen</string>

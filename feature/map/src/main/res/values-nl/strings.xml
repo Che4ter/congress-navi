@@ -88,6 +88,7 @@
     <string name="map_zoom_in">Inzoomen</string>
     <string name="map_zoom_out">Uitzoomen</string>
     <string name="map_center">Op mij centreren</string>
+    <string name="map_set_position">Locatie instellen</string>
     <string name="map_straighten">Kaart rechtzetten</string>
     <string name="map_turn_along">Kaart met mij meedraaien</string>
     <string name="map_fix">Kaart vastzetten</string>

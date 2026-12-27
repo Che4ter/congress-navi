@@ -1,11 +1,16 @@
 package app.congressnavi.feature.map
 
+import android.Manifest
+import android.app.Activity
 import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -39,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Fingers on the real map. */
@@ -51,6 +57,8 @@ class MapGesturesTest {
     private val positioning = FakePositioning()
     private lateinit var viewModel: MapViewModel
     private var back: OnBackPressedDispatcher? = null
+    private var activity: Activity? = null
+    private var settingsOpened = 0
     private val content get() = viewModel.uiState.value as MapUiState.Content
 
     @Before
@@ -58,7 +66,8 @@ class MapGesturesTest {
         viewModel = MapViewModel(RealMap.container(FakeSettingsRepository()), positioning, FakeVenue(), Clock.System, SavedStateHandle(), compute = Dispatchers.Unconfined)
         composeRule.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            CongressTheme { MapScreen(viewModel, onSettings = {}, drawing = Dispatchers.Unconfined) }
+            activity = LocalActivity.current
+            CongressTheme { MapScreen(viewModel, onSettings = { settingsOpened++ }, drawing = Dispatchers.Unconfined) }
         }
         composeRule.waitForIdle()
         positioning.position.value = Position(RealMap.place("inspect").point, 4.0)
@@ -67,17 +76,56 @@ class MapGesturesTest {
         composeRule.waitForIdle()
     }
 
+    /** Only on the way. Otherwise the button is always there. */
     private fun isCentered() = composeRule.onAllNodes(hasContentDescription("Auf mich zentrieren")).fetchSemanticsNodes().isEmpty()
 
     @Test
     fun pan_beforeStart_isForgottenOnTheWay() {
         composeRule.onRoot().performTouchInput { swipe(Offset(300f, 700f), Offset(700f, 900f)) }
         composeRule.waitForIdle()
-        assertTrue(!isCentered())
-        viewModel.start()
+        startWalking()
+        assertTrue(isCentered())
+    }
+
+    /** Nobody finds a button that hides until the map moves. */
+    @Test
+    fun locationButton_withPosition_isThereBeforeTheMapMoves() {
+        composeRule.onNodeWithContentDescription("Auf mich zentrieren").assertIsDisplayed()
+        composeRule.runOnUiThread { viewModel.close() }
+        composeRule.onNodeWithContentDescription("Auf mich zentrieren").assertIsDisplayed()
+    }
+
+    @Test
+    fun locationButton_withoutPosition_asksForIt() {
+        shadowOf(checkNotNull(activity).application).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+        composeRule.runOnUiThread {
+            viewModel.close()
+            viewModel.forgetPosition()
+        }
+        composeRule.onNodeWithContentDescription("Standort setzen").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertEquals(true, content.search?.forPosition)
+    }
+
+    @Test
+    fun locationButton_firstTap_asksAndroidForTheApproximateLocation() {
+        composeRule.onNodeWithContentDescription("Auf mich zentrieren").performClick()
+        composeRule.waitForIdle()
+        val asked = shadowOf(checkNotNull(activity)).lastRequestedPermission
+        assertEquals(listOf(Manifest.permission.ACCESS_COARSE_LOCATION), asked.requestedPermissions.toList())
+    }
+
+    @Test
+    fun home_settingsButton_opensTheSettings() {
+        composeRule.runOnUiThread { viewModel.close() }
+        composeRule.onNodeWithContentDescription("Einstellungen").assertIsDisplayed().performClick()
+        assertEquals(1, settingsOpened)
+    }
+
+    private fun startWalking() {
+        composeRule.runOnUiThread { viewModel.start() }
         composeRule.waitForIdle()
         assertTrue(content.sheet is Sheet.Navigation)
-        assertTrue(isCentered())
     }
 
     @Test
@@ -115,6 +163,7 @@ class MapGesturesTest {
         viewModel.toggleNames()
         composeRule.waitForIdle()
         val before = content.sheet
+        val mapBefore = composeRule.onRoot().captureToImage().asAndroidBitmap()
         composeRule.onRoot().performTouchInput {
             down(Offset(500f, 900f))
             up()
@@ -128,12 +177,13 @@ class MapGesturesTest {
         }
         composeRule.mainClock.advanceTimeBy(400)
         composeRule.waitForIdle()
-        assertTrue(!isCentered())
+        assertTrue(!composeRule.onRoot().captureToImage().asAndroidBitmap().sameAs(mapBefore))
         assertEquals(before::class, content.sheet::class)
     }
 
     @Test
     fun map_forScreenReaders_zooms() {
+        startWalking()
         assertTrue(isCentered())
         val actions = composeRule.onNode(hasContentDescription("Hallenplan", substring = true)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
         assertEquals(listOf("Vergrössern", "Verkleinern", "Karte nach links", "Karte nach rechts", "Karte nach oben", "Karte nach unten"), actions.map { it.label })
@@ -144,6 +194,7 @@ class MapGesturesTest {
 
     @Test
     fun map_withArrowKeys_moves() {
+        startWalking()
         assertTrue(isCentered())
         composeRule.onNode(hasContentDescription("Hallenplan", substring = true)).requestFocus().performKeyInput { pressKey(Key.DirectionLeft) }
         composeRule.waitForIdle()
