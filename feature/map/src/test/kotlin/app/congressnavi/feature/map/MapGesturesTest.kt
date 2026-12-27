@@ -12,6 +12,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -163,8 +165,12 @@ class MapGesturesTest {
     }
 
     @Test
-    fun program_ofABar_isNotOffered() {
-        composeRule.onNodeWithText("Programm").assertDoesNotExist()
+    fun program_ofAnAssembly_isOfferedIfThereIsOne() {
+        for ((slug, count) in listOf("komona" to 1, "milliways" to 0)) {
+            composeRule.runOnUiThread { viewModel.choose(RealMap.places.first { it.slug == slug }) }
+            composeRule.waitForIdle()
+            composeRule.onAllNodesWithText("Programm").assertCountEquals(count)
+        }
     }
 
     private fun showCardWithoutPosition() {
