@@ -242,6 +242,35 @@ class MapViewModelTest {
     }
 
     @Test
+    fun locate_cardWithoutWay_showsTheWay() = runTest(main) {
+        val viewModel = viewModel(wifiData())
+        viewModel.choose(bar)
+        runCurrent()
+        assertEquals(Way.NeedsStart, viewModel.destination.way)
+        viewModel.locate()
+        runCurrent()
+        assertTrue(viewModel.destination.way is Way.Found)
+        assertEquals(bar, viewModel.destination.place)
+        // The map shows the whole way, and not only the visitor.
+        assertTrue(checkNotNull(viewModel.content.focus).points.size > 1)
+    }
+
+    @Test
+    fun locate_cardWithoutAnswer_asksTheVisitorAndKeepsTheCard() = runTest(main) {
+        val viewModel = viewModel(wifiData(Located.Unknown))
+        viewModel.choose(bar)
+        runCurrent()
+        viewModel.locate()
+        runCurrent()
+        assertEquals(Event.Kind.WifiUnknown, viewModel.content.event?.kind)
+        assertEquals(true, viewModel.content.search?.forPosition)
+        viewModel.choose(stage)
+        runCurrent()
+        assertEquals(bar, viewModel.destination.place)
+        assertTrue(viewModel.destination.way is Way.Found)
+    }
+
+    @Test
     fun learn_visitorSaysWhere_remembersWhatThePhoneHears() = runTest(main) {
         val data = wifiData(learnsPlaces = true)
         val viewModel = viewModel(data)

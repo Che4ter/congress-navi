@@ -147,6 +147,16 @@ class MapScreenshotTest {
     fun destination_withoutPosition() = capture { it.choose(hall) }
 
     @Test
+    fun destination_withoutPositionNoWifi() = capture {
+        it.useWifi(false)
+        it.choose(hall)
+    }
+
+    @Test
+    @Config(qualifiers = "de-w891dp-h411dp-420dpi")
+    fun destination_withoutPosition_landscape() = capture { it.choose(hall) }
+
+    @Test
     fun navigation_facingAway() = capture {
         positioning.heading.value = 200.0
         standAt(HACKERSPACE)

@@ -182,6 +182,17 @@ private fun Content(
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onLocate() }
     var offersWifi by rememberSaveable { mutableStateOf(false) }
     var explainsPause by rememberSaveable { mutableStateOf(false) }
+    val askAndLocate = {
+        // Whoever said no once is not asked again here, but may allow it in the settings.
+        val needed = context.locationPermissions(byWifi = content.settings.wifiPositioning == true)
+        val asks = navigation == null && context.checkSelfPermission(needed.first()) != PackageManager.PERMISSION_GRANTED &&
+            activity?.shouldShowRequestPermissionRationale(needed.first()) != true
+        when {
+            navigation == null && content.settings.wifiPositioning == null -> offersWifi = true
+            asks -> askLocation.launch(needed)
+            else -> onLocate()
+        }
+    }
 
     // Whatever the visitor looked at before, the way begins with them in the middle.
     LaunchedEffect(navigation != null) { if (navigation != null) isMoved = false }
@@ -329,17 +340,7 @@ private fun Content(
             onNames = viewModel::toggleNames,
             onZoom = onZoom,
             onTurn = { if (navigation != null) viewModel.setTurnsAlong(!turnsAlong) else camera.animateTo(camera.camera.copy(up = 0.0)) },
-            onLocate = {
-                // Whoever said no once is not asked again here, but may allow it in the settings.
-                val needed = context.locationPermissions(byWifi = content.settings.wifiPositioning == true)
-                val asks = navigation == null && context.checkSelfPermission(needed.first()) != PackageManager.PERMISSION_GRANTED &&
-                    activity?.shouldShowRequestPermissionRationale(needed.first()) != true
-                when {
-                    navigation == null && content.settings.wifiPositioning == null -> offersWifi = true
-                    asks -> askLocation.launch(needed)
-                    else -> onLocate()
-                }
-            },
+            onLocate = askAndLocate,
             modifier = below
                 .align(Alignment.BottomEnd)
                 .windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal + if (isWide) WindowInsetsSides.Bottom else WindowInsetsSides.End))
@@ -365,6 +366,7 @@ private fun Content(
                         content = content,
                         viewModel = viewModel,
                         onSettings = onSettings,
+                        onLocate = askAndLocate,
                         homeNotice = homeNotice,
                         insets = bars.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom),
                         modifier = Modifier.weight(1f),
@@ -377,6 +379,7 @@ private fun Content(
                 content = content,
                 viewModel = viewModel,
                 onSettings = onSettings,
+                onLocate = askAndLocate,
                 homeNotice = homeNotice,
                 insets = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                 modifier = below.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.66f).covers(Part.Sheet),
@@ -568,6 +571,7 @@ private fun SheetArea(
     content: MapUiState.Content,
     viewModel: MapViewModel,
     onSettings: () -> Unit,
+    onLocate: () -> Unit,
     homeNotice: @Composable () -> Unit,
     insets: WindowInsets,
     modifier: Modifier = Modifier,
@@ -633,6 +637,9 @@ private fun SheetArea(
                             else -> askSteps.launch(STEP_PERMISSION)
                         }
                     },
+                    // Whoever turned Wi-Fi off can only say it themselves.
+                    onLocate = onLocate.takeIf { content.settings.wifiPositioning != false },
+                    isLocating = content.isLocating,
                     onSetPosition = viewModel::correctPosition,
                     onFavorite = { if (sheet.place.isSpot && !isFavorite) isNaming = true else viewModel.toggleFavorite(sheet.place) },
                     onRename = if (sheet.place.isSpot && isFavorite) ({ isNaming = true }) else null,

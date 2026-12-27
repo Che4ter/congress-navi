@@ -142,6 +142,41 @@ class MapGesturesTest {
         assertEquals(true, content.search?.forPosition)
     }
 
+    private fun showCardWithoutPosition() {
+        composeRule.runOnUiThread {
+            viewModel.forgetPosition()
+            viewModel.choose(RealMap.place("Burger"))
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Wo bist du?").assertIsDisplayed()
+    }
+
+    @Test
+    fun card_withoutPosition_offersToFindTheVisitor() {
+        showCardWithoutPosition()
+        composeRule.onNodeWithText("Mich orten").performClick()
+        composeRule.onNodeWithText("Orte mich").performClick()
+        composeRule.waitForIdle()
+        assertEquals(true, content.settings.wifiPositioning)
+        assertEquals(null, content.search)
+    }
+
+    @Test
+    fun card_withoutPosition_offersToChooseAPlace() {
+        showCardWithoutPosition()
+        composeRule.onNodeWithText("Einen Ort in deiner Nähe wählen").performClick()
+        composeRule.waitForIdle()
+        assertEquals(true, content.search?.forPosition)
+    }
+
+    @Test
+    fun card_withoutPositionAndWifiOff_onlyAsks() {
+        composeRule.runOnUiThread { viewModel.useWifi(false) }
+        showCardWithoutPosition()
+        composeRule.onNodeWithText("Mich orten").assertDoesNotExist()
+        composeRule.onNodeWithText("Einen Ort in deiner Nähe wählen").assertIsDisplayed()
+    }
+
     @Test
     fun locationButton_wifiRefused_asksAndroidForTheApproximateLocation() {
         composeRule.runOnUiThread { viewModel.useWifi(false) }

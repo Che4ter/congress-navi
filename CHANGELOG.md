@@ -6,6 +6,7 @@
 - “Search now” no longer claims that you have the newest version when it could not find out.
 - Searching for a hall shows the hall before the spots that you saved in it.
 - In landscape the map has the whole height. The instruction moved to the column on the left.
+- A place asks “Where are you?” if the app does not know. Now it can also find you from there, and then shows the way.
 
 ## 0.9.0 (2026-12-27)
 

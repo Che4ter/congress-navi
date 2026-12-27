@@ -101,6 +101,9 @@ internal fun DestinationSheet(
     destination: Sheet.Destination,
     isFavorite: Boolean,
     onStart: () -> Unit,
+    /** Null if the app may not look for the visitor. */
+    onLocate: (() -> Unit)?,
+    isLocating: Boolean,
     onSetPosition: () -> Unit,
     onFavorite: () -> Unit,
     /** Null if the name is not for the visitor to change. */
@@ -151,7 +154,7 @@ internal fun DestinationSheet(
             }
             when (way) {
                 Way.Searching -> Spacer(Modifier.height(TouchSize * 2))
-                Way.NeedsStart -> MainButton(stringResource(R.string.position_ask), onSetPosition, icon = CongressIcons.Search)
+                Way.NeedsStart -> AskPosition(onLocate, isLocating, onSetPosition)
                 is Way.None -> Notice(stringResource(if (way.withoutStairs) R.string.place_no_way_without_stairs else R.string.place_no_way))
                 is Way.Found -> {
                     WayLine(way.summary)
@@ -182,6 +185,28 @@ internal fun DestinationSheet(
                 )
             }
         }
+    }
+}
+
+/** Without a start there is no way, so the app looks for the visitor, or they say where they are. */
+@Composable
+private fun AskPosition(onLocate: (() -> Unit)?, isLocating: Boolean, onSetPosition: () -> Unit) {
+    val question = stringResource(R.string.position_ask)
+    val byHand = stringResource(R.string.position_ask_hint)
+    Text(question, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    if (onLocate == null) {
+        MainButton(byHand, onSetPosition, icon = CongressIcons.Search)
+    } else {
+        val text = stringResource(if (isLocating) R.string.map_locating else R.string.map_locate)
+        MainButton(
+            text = text,
+            onClick = onLocate,
+            // The button on the map has the same name, so a screen reader needs more to tell them apart.
+            modifier = Modifier.semantics { contentDescription = "$question $text" },
+            icon = CongressIcons.MyLocation,
+            enabled = !isLocating,
+        )
+        FramedButton(byHand, onSetPosition, Modifier.fillMaxWidth(), CongressIcons.Search)
     }
 }
 
