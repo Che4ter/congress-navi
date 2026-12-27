@@ -3,6 +3,8 @@
     <string name="update_available">Доступна новая версия %1$s</string>
     <string name="update_start">Обновить</string>
     <string name="update_later">Позже</string>
+    <string name="update_notes_more">Показать больше</string>
+    <string name="update_notes_less">Показать меньше</string>
     <string name="update_cancel">Отмена</string>
     <string name="update_retry">Повторить</string>
     <string name="update_close">Закрыть</string>

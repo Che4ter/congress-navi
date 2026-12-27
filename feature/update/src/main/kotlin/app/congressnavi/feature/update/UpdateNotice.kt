@@ -2,25 +2,37 @@ package app.congressnavi.feature.update
 
 import android.text.format.Formatter
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.congressnavi.core.designsystem.FramedButton
@@ -29,6 +41,7 @@ import app.congressnavi.core.update.UpdateFailure
 import app.congressnavi.core.update.UpdateStep
 
 private const val SHORT_NOTES_LINES = 2
+private val MOST_NOTES_HEIGHT = 220.dp
 
 /** What the visitor can do about a new version. */
 internal class UpdateActions(
@@ -63,7 +76,7 @@ private fun Texts(offer: Offer, step: UpdateStep, isShort: Boolean) {
         style = MaterialTheme.typography.headlineSmall,
     )
     if (step == UpdateStep.Idle) {
-        Notes(offer, maxLines = if (isShort) SHORT_NOTES_LINES else Int.MAX_VALUE)
+        if (isShort) ShortNotes(offer) else Notes(offer)
     } else {
         Text(
             text = textOf(step, offer),
@@ -82,15 +95,38 @@ private fun Texts(offer: Offer, step: UpdateStep, isShort: Boolean) {
 
 /** The notes are always in English, which a screen reader has to know. */
 @Composable
-private fun Notes(offer: Offer, maxLines: Int) {
+private fun Notes(offer: Offer, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE, onLayout: (TextLayoutResult) -> Unit = {}) {
     if (offer.notes.isEmpty()) return
     Text(
         text = AnnotatedString(offer.notes, SpanStyle(localeList = LocaleList("en"))),
+        modifier = modifier,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
+        onTextLayout = onLayout,
         style = MaterialTheme.typography.bodyMedium,
     )
+}
+
+/** The first lines, and all of them after a tap. They scroll, so that the buttons below stay on the screen. */
+@Composable
+private fun ShortNotes(offer: Offer) {
+    var isOpen by rememberSaveable(offer.versionName) { mutableStateOf(false) }
+    var isCut by remember(offer) { mutableStateOf(false) }
+    if (!isOpen && !isCut) return Notes(offer, maxLines = SHORT_NOTES_LINES) { isCut = it.hasVisualOverflow }
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { isOpen = !isOpen }) {
+        if (isOpen) {
+            Notes(offer, Modifier.heightIn(max = MOST_NOTES_HEIGHT).verticalScroll(rememberScrollState()))
+        } else {
+            Notes(offer, maxLines = SHORT_NOTES_LINES)
+        }
+        Text(
+            text = stringResource(if (isOpen) R.string.update_notes_less else R.string.update_notes_more),
+            modifier = Modifier.padding(vertical = 4.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            textDecoration = TextDecoration.Underline,
+        )
+    }
 }
 
 @Composable

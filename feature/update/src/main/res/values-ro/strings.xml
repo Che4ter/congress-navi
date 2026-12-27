@@ -3,6 +3,8 @@
     <string name="update_available">Versiune nouă %1$s disponibilă</string>
     <string name="update_start">Actualizează</string>
     <string name="update_later">Mai târziu</string>
+    <string name="update_notes_more">Arată mai mult</string>
+    <string name="update_notes_less">Arată mai puțin</string>
     <string name="update_cancel">Anulează</string>
     <string name="update_retry">Încearcă din nou</string>
     <string name="update_close">Închide</string>

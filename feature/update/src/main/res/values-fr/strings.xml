@@ -3,6 +3,8 @@
     <string name="update_available">Nouvelle version %1$s disponible</string>
     <string name="update_start">Mettre à jour</string>
     <string name="update_later">Plus tard</string>
+    <string name="update_notes_more">Afficher plus</string>
+    <string name="update_notes_less">Afficher moins</string>
     <string name="update_cancel">Annuler</string>
     <string name="update_retry">Réessayer</string>
     <string name="update_close">Fermer</string>

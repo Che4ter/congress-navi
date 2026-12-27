@@ -5,6 +5,8 @@
     <string name="update_start">Aktualisieren</string>
     <!-- Hides the notice until there is another version. -->
     <string name="update_later">Später</string>
+    <string name="update_notes_more">Mehr anzeigen</string>
+    <string name="update_notes_less">Weniger anzeigen</string>
     <string name="update_cancel">Abbrechen</string>
     <string name="update_retry">Nochmals versuchen</string>
     <string name="update_close">Schliessen</string>

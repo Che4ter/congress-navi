@@ -3,6 +3,8 @@
     <string name="update_available">Nieuwe versie %1$s beschikbaar</string>
     <string name="update_start">Bijwerken</string>
     <string name="update_later">Later</string>
+    <string name="update_notes_more">Meer tonen</string>
+    <string name="update_notes_less">Minder tonen</string>
     <string name="update_cancel">Annuleren</string>
     <string name="update_retry">Opnieuw proberen</string>
     <string name="update_close">Sluiten</string>

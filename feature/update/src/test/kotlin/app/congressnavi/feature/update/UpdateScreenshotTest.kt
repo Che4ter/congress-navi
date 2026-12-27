@@ -7,8 +7,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import app.congressnavi.core.designsystem.CongressTheme
 import app.congressnavi.core.update.UpdateFailure
 import app.congressnavi.core.update.UpdateSearch
@@ -40,6 +44,15 @@ class UpdateScreenshotTest {
     @Test
     @Config(qualifiers = "+de-night")
     fun updateBanner_germanDark() = capture { Banner(UpdateStep.Idle) }
+
+    @Test
+    @Config(qualifiers = "+de-night")
+    fun updateBanner_openNotes_germanDark() = capture(prepare = {
+        // A tap by a screen reader, because a finger leaves a shade that fades at its own pace.
+        onNodeWithText("Mehr anzeigen").performSemanticsAction(SemanticsActions.OnClick)
+    }) {
+        UpdateBanner(UpdateState(enabled = true, offer.copy(notes = List(6) { offer.notes }.joinToString("\n"))), actions, onHide = {})
+    }
 
     @Test
     @Config(qualifiers = "de-w360dp-h640dp-420dpi", fontScale = 2f)
@@ -92,8 +105,9 @@ class UpdateScreenshotTest {
     }
 
     @OptIn(ExperimentalRoborazziApi::class) // reason: the only API for the accessibility check
-    private fun capture(checkAccessibility: Boolean = true, content: @Composable () -> Unit) {
+    private fun capture(checkAccessibility: Boolean = true, prepare: ComposeContentTestRule.() -> Unit = {}, content: @Composable () -> Unit) {
         composeRule.setContent { CongressTheme { Surface(content = content) } }
+        composeRule.prepare()
         composeRule.onRoot().captureRoboImage()
         // Several notices at once have the same buttons, which the check would report.
         if (!checkAccessibility) return

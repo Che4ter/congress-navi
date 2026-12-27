@@ -65,6 +65,23 @@ class UpdateRoutesTest {
     }
 
     @Test
+    fun updateBanner_longNotes_openAndCloseWithATap() {
+        updates.state.value = UpdateState(enabled = true, offer.copy(notes = List(30) { "- Change $it" }.joinToString("\n")))
+        showBanner()
+        click("Show more")
+        click("Show less")
+        composeRule.onNodeWithText("Show more").assertIsDisplayed()
+        composeRule.onNodeWithText("Update").assertIsDisplayed()
+    }
+
+    @Test
+    fun updateBanner_shortNotes_needNoTap() {
+        updates.state.value = UpdateState(enabled = true, offer.copy(notes = "- One change"))
+        showBanner()
+        composeRule.onNodeWithText("Show more").assertDoesNotExist()
+    }
+
+    @Test
     fun updateBanner_buttons_askForWhatTheySay() {
         showBanner()
         assertEquals(listOf("hide"), callsAfter { click("Later") })
