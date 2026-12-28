@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- If Wi-Fi hears another floor but the air pressure did not change, you stay on your floor on the map.
+
 ## 0.13.5 (2026-12-28)
 
 - If your steps seem to lead the wrong way, the app believes Wi-Fi earlier.

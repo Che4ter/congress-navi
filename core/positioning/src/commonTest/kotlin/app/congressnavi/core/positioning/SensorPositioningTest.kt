@@ -161,7 +161,6 @@ class SensorPositioningTest {
         assertEquals(far, positioning.position.value)
     }
 
-    /** In front of an escalator two wrong answers 60 metres apart threw a visitor into the next room. */
     /** On a real walk the steps seemed to lead south while Wi-Fi heard it go north. */
     @Test
     fun correct_farAwayWhileStepsLeadTheWrongWay_countsTheSecondTime() {
@@ -180,6 +179,7 @@ class SensorPositioningTest {
         assertEquals(next, positioning.position.value?.point)
     }
 
+    /** In front of an escalator two wrong answers 60 metres apart threw a visitor into the next room. */
     @Test
     fun correct_twoThatContradictEachOther_countsNeither() {
         positioning.setPosition(start)
@@ -317,6 +317,54 @@ class SensorPositioningTest {
     }
 
     /** Somebody who had the app closed for ten minutes may be anywhere, so the old position is no argument. */
+    private val upstairs = Position(MapPoint(60.0, 20.0, Level.First), 15.0)
+
+    private fun assertNear(point: MapPoint) {
+        val here = assertNotNull(positioning.position.value).point
+        assertEquals(point.level, here.level)
+        assertTrue(here.planDistanceTo(point) < 3, "$here")
+    }
+
+    /** Wi-Fi agrees several times that the visitor is on the ground floor. */
+    private fun confirmTheFloor() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        repeat(3) {
+            height(seconds = 10) { 0.0 }
+            positioning.correct(start, isAsked = false)
+        }
+    }
+
+    /** On a real walk Wi-Fi heard the floor above three times. The app went there, and then refused the right floor for a minute. */
+    @Test
+    fun correct_otherFloorWithoutAClimb_movesButStaysOnTheFloor() {
+        confirmTheFloor()
+        repeat(3) {
+            height(seconds = 10) { 0.0 }
+            positioning.correct(upstairs, isAsked = false)
+        }
+        assertNear(upstairs.point.copy(level = Level.Ground))
+    }
+
+    @Test
+    fun correct_otherFloorAgainAndAgain_countsAfterAll() {
+        confirmTheFloor()
+        repeat(7) {
+            height(seconds = 10) { 0.0 }
+            positioning.correct(upstairs, isAsked = false)
+        }
+        assertNear(upstairs.point)
+    }
+
+    /** Nobody knows what happened in the meantime. */
+    @Test
+    fun correct_otherFloorAfterAMinuteWithoutPressure_countsTheThirdTime() {
+        confirmTheFloor()
+        sensors.time += 61_000
+        repeat(3) { positioning.correct(upstairs, isAsked = false) }
+        assertEquals(upstairs.point, positioning.position.value?.point)
+    }
+
     @Test
     fun correct_farAwayAfterALongPause_countsAtOnce() {
         positioning.setPosition(start)

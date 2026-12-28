@@ -26,6 +26,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
     private val isCompassSilentState = MutableStateFlow(false)
     private val headings = HeadingTracker()
     private val floors = FloorDetector()
+    private var trust = FloorTrust()
     private var grid: WalkGrid? = null
     private var links: List<FloorLink> = emptyList()
     private var filter: PositionFilter? = null
@@ -123,6 +124,18 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         if (filter != null && !isOutdated && floors.isClimbing && !isOnTheWayTo(fix.point.level, isAsked)) {
             return isOnOtherStairs(fix, filter)
         }
+        return take(if (isAsked || isOutdated) fix else fix.onSureFloor(), isAsked)
+    }
+
+    private fun Position.onSureFloor(): Position {
+        val here = filter?.estimate?.point?.level ?: return this
+        if (!trust.isWrong(point.level, here, sensors.now())) return this
+        val below = point.copy(level = here)
+        return if (grid?.hasFloorNear(below, accuracy) == true) Position(below, accuracy) else this
+    }
+
+    private fun take(fix: Position, isAsked: Boolean): Boolean {
+        val filter = filter
         if (filter?.correct(fix) == true) {
             contradiction = null
             isOutdated = false
@@ -188,6 +201,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         chosen = null
         climbingSince = null
         knownUntil = null
+        trust = FloorTrust()
         held.clear()
     }
 
@@ -243,6 +257,7 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
             }
             is Measurement.Step -> onStep(measurement.at)
             is Measurement.Pressure -> {
+                trust.onPressure(measurement.at)
                 val climbed = floors.update(measurement.hectopascal, measurement.at)
                 if (climbed != null) onClimb(climbed, measurement.at) else if (floors.isClimbing) onStairs(floors.climbed, measurement.at)
             }
