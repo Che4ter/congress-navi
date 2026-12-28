@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.3 (2026-12-28)
 
 - The glass hallway to Hall B7 only leads in, as c3nav has it since the second day. The way out goes through the yard.
 - The app no longer learns places. The experiment hardly ever recognised one. What it stored is deleted when you open the app.
