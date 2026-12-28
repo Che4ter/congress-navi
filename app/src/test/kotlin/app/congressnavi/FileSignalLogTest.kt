@@ -6,6 +6,8 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.congressnavi.core.positioning.FileSignalLog
 import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -70,6 +72,23 @@ class FileSignalLogTest {
         assertTrue(log.state.value.isOn)
         log.write("step")
         assertEquals(listOf("start", "step"), lines().map { it.getString("kind") })
+    }
+
+    /** Several copies of a long log had the same name, so nobody knew which one was new. */
+    @Test
+    fun save_startedLongAgo_nameBeginsWithTheTimeOfNow() {
+        directory.mkdirs()
+        File(directory, "on").createNewFile()
+        File(directory, "congress-navi-signals-20261227-1903.txt").writeText("{\"kind\":\"start\"}\n")
+        val log = openLog()
+        val before = LocalDateTime.now().minusMinutes(1)
+        val name = File(checkNotNull(runBlocking { log.save() })).name
+        assertTrue(name, name.endsWith("-congress-navi-signals.txt"))
+        val time = LocalDateTime.parse(name.substringBefore("-congress"), DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))
+        assertTrue(name, time in before..LocalDateTime.now())
+        log.write("step")
+        assertEquals(listOf("start", "resume", "step"), lines(log).map { it.getString("kind") })
+        assertEquals(2, directory.listFiles()?.size)
     }
 
     @Test

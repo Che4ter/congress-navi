@@ -69,7 +69,7 @@ public class FileSignalLog(
 
     override suspend fun save(): String? {
         flush()
-        return withContext(disk) { file?.path }
+        return withContext(disk) { file?.named()?.path }
     }
 
     override fun delete() {
@@ -104,16 +104,18 @@ public class FileSignalLog(
         try {
             directory.mkdirs()
             marker.createNewFile()
-            (file ?: newFile()).appendText(text)
+            (file ?: File(directory, name())).appendText(text)
         } catch (_: IOException) {
             // The phone is full. A log with a gap is still good for something.
         }
     }
 
-    private fun newFile(): File {
-        val name = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").withZone(ZoneId.systemDefault()).format(Instant.now())
-        return File(directory, "congress-navi-signals-$name.txt")
-    }
+    /** A log goes on for days, so each copy gets the time when it was shared. */
+    private fun File.named(): File = File(directory, name()).takeIf { it == this || renameTo(it) } ?: this
+
+    /** The time comes first, so that a list of files shows it even if it cuts off the rest. */
+    private fun name(): String =
+        DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").withZone(ZoneId.systemDefault()).format(Instant.now()) + "-congress-navi-signals.txt"
 
     private fun Any?.toJson(): Any = when (this) {
         null -> JSONObject.NULL
