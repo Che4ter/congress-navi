@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.4 (2026-12-28)
 
 - The app leads to the VOC Helpdesk, up the stairs in Hall B7. c3nav only draws these stairs, so tell us if they are closed.
 - The new accessible restroom on level 1 of Hall B3 is on the map. Nobody knows the way there yet, so the app says that there is none.
