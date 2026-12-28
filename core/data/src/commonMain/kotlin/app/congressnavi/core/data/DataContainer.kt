@@ -72,6 +72,7 @@ internal class RealDataContainer(
         places = places,
         packVersion = { loader.pack.version },
         closedInPack = { loader.pack.closedPlaces },
+        openInPack = { loader.pack.openPlaces },
     )
 
     override val location: LocationRepository = C3navLocationRepository(client, levels = { loader.levels })

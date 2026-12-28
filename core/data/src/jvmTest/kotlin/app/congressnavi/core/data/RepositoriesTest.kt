@@ -1,5 +1,8 @@
 package app.congressnavi.core.data
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.congressnavi.core.model.AccessPoint
 import app.congressnavi.core.model.Level
 import app.congressnavi.core.model.MapPoint
@@ -563,6 +566,30 @@ class RepositoriesTest {
         container.places.load()
         assertEquals(Reachability.Closed, container.reachability.check(133, stepFree = false))
         assertEquals(emptyList(), requests)
+    }
+
+    /** Somebody added the stairs there by hand, so the no of c3nav does not count. */
+    @Test
+    fun check_openInPack_asksNobody() = runBlocking {
+        val container = container()
+        container.places.load()
+        assertEquals(Reachability.Open, container.reachability.check(2897, stepFree = false))
+        assertEquals(emptyList(), requests)
+    }
+
+    /** Version 0.13.2 still asked c3nav and kept the no. */
+    @Test
+    fun closed_oldNoForAPlaceOpenInPack_doesNotCount() = runBlocking {
+        val before = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        PreferenceDataStoreFactory.createWithPath(scope = before) { directory / "settings.preferences_pb" }.edit {
+            it[stringPreferencesKey("reachability")] = "$version 2897:false:false 1720:false:false"
+        }
+        before.coroutineContext.job.cancelAndJoin()
+        val container = container()
+        container.places.load()
+        container.places.refresh()
+        val closed = container.reachability.closed.first { 1720 in it.always }
+        assertFalse(2897 in closed.always)
     }
 
     @Test

@@ -44,4 +44,6 @@ public class MapPack(
     public val oneWays: List<OneWay>,
     /** Places c3nav could not reach when the pack was built. */
     public val closedPlaces: Set<Int>,
+    /** Places with a way in this pack that c3nav does not know. Its no does not count for them. */
+    public val openPlaces: Set<Int> = emptySet(),
 )

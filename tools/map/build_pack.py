@@ -3,7 +3,7 @@
     python3 build_pack.py WORK
 
 Traces the shapes of the floors, turns the floors into a grid to walk on and writes the result into :core:data.
-The links between the floors and the closed places are kept as they are in the pack.
+The links between the floors, the closed and the open places are kept as they are in the pack.
 """
 import base64
 import json
@@ -37,10 +37,11 @@ TABLE, COURTYARD = 20, 200
 FLOORS = {2: ("floor-2.webp", 8), 213: ("floor-213.png", 8), 214: ("floor-214.webp", 8), 215: ("floor-215.png", 8), 216: ("floor-216.png", 8)}
 
 # Ways through walls, tables or closed areas that the pictures do not show, floor: (x, y) from and to in metres.
-# They come from routes of c3nav.
+# They come from routes of c3nav, unless it says something else.
 DOORS = {
     2: [(253.2, 175.3, 257.6, 169.2), (429.2, 170.0, 424.6, 166.8)],  # to the southeast corner outside, room 287
-    213: [(251.8, 298.3, 249.1, 298.2), (249.1, 298.2, 248.5, 299.2)],  # press room
+    # press room, then the door from the stairs in hall B7 to the VOC helpdesk, which is only drawn
+    213: [(251.8, 298.3, 249.1, 298.2), (249.1, 298.2, 248.5, 299.2), (422.2, 176.9, 424.0, 175.2)],
     215: [(235.1, 357.8, 233.3, 360.2), (205.4, 325.1, 207.2, 326.4)],  # press club, WC
 }
 

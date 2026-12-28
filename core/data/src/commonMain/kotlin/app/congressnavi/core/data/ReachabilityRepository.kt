@@ -72,12 +72,14 @@ internal class C3navReachabilityRepository(
     private val places: PlaceRepository,
     private val packVersion: () -> String,
     private val closedInPack: () -> Set<Int>,
+    private val openInPack: () -> Set<Int>,
 ) : ReachabilityRepository {
     private val lock = Mutex()
     private val running = HashMap<Pair<String, Key>, Deferred<Boolean?>>()
 
     override val closed: Flow<ClosedPlaces> = combine(answers(), places.data) { answers, data ->
-        val known = answers.of(data.version)
+        // An older version of the app may still have asked about these.
+        val known = answers.of(data.version).filterKeys { it.place !in openInPack() }
         fun refused(stepFree: Boolean) = known.filter { (key, open) -> !open && key.stepFree == stepFree }.keys.mapTo(mutableSetOf()) { it.place }
         val isPackCurrent = data.version == packVersion()
         ClosedPlaces(
@@ -88,6 +90,7 @@ internal class C3navReachabilityRepository(
     }.distinctUntilChanged()
 
     override suspend fun check(placeId: Int, stepFree: Boolean): Reachability {
+        if (placeId in openInPack()) return Reachability.Open
         val version = places.data.value.version
         if (version == packVersion() && placeId in closedInPack()) return Reachability.Closed
         val key = Key(placeId, stepFree)

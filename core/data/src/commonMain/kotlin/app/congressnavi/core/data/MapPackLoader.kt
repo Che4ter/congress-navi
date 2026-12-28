@@ -36,6 +36,7 @@ internal class MapPackLoader {
             },
             oneWays = dto.oneWays.map { OneWay(it.from.toPoint(), it.to.toPoint()) },
             closedPlaces = dto.closed.toSet(),
+            openPlaces = dto.open.toSet(),
         )
     }
 
@@ -82,6 +83,7 @@ private class MapPackDto(
     val links: List<LinkDto>,
     val oneWays: List<OneWayDto> = emptyList(),
     val closed: List<Int>,
+    val open: List<Int> = emptyList(),
     val floors: Map<Int, FloorDto>,
 )
 

@@ -15,6 +15,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.Serializable
 
@@ -25,6 +26,7 @@ class MapPackTest {
     private val places = parsePlaces(readResource("$RESOURCES/locations-de.json"), readResource("$RESOURCES/locations-en.json"), loader.levels)
     private val router = Router(pack.grid, pack.links, pack.oneWays)
     private val start = places.first { it.id == 1674 }.point
+    private val vocHelpdesk = 2897
 
     @Test
     fun pack_allFloors_haveWallsAndGrid() {
@@ -172,7 +174,8 @@ class MapPackTest {
         val withSteps = open.filter { place -> stepFree.routeTo(place.point)?.steps.orEmpty().any { it is RouteStep.Walk && it.hasSteps } }
         assertEquals(emptyList(), withSteps.map { it.name.de })
         val lost = open.filter { normal.routeTo(it.point) != null && stepFree.routeTo(it.point) == null }
-        assertTrue(lost.size <= 6, "${lost.map { it.name.de }}")
+        // Three of them are the rooms up the stairs in hall B7.
+        assertTrue(lost.size <= 7, "${lost.map { it.name.de }}")
         val mentioned = open.count { place -> normal.routeTo(place.point)?.steps.orEmpty().any { it is RouteStep.Walk && it.hasSteps } }
         assertTrue(mentioned in 1..60, "$mentioned")
     }
@@ -226,6 +229,19 @@ class MapPackTest {
 
     @Serializable
     private class C3navRoute(val to: Int, val from: List<Double>, val target: List<Double>, val metres: Double)
+
+    /** c3nav draws the stairs and both doors, but does not route there. */
+    @Test
+    fun route_vocHelpdesk_leadsUpTheStairsInHallB7() {
+        val helpdesk = places.first { it.id == vocHelpdesk }.point
+        val way = assertNotNull(assertNotNull(router.reach(start)).routeTo(helpdesk))
+        val up = way.steps.filterIsInstance<RouteStep.Change>().last()
+        assertEquals(Triple(LinkKind.Stairs, Level.Ground, Level.Mezzanine), Triple(up.kind, up.from, up.to), "${way.steps}")
+        assertTrue(way.points.last().planDistanceTo(helpdesk) < 1, "${way.points.last()}")
+        assertNotNull(assertNotNull(router.reach(helpdesk)).routeTo(start))
+        assertNull(assertNotNull(router.reach(start, stepFree = true)).routeTo(helpdesk))
+        assertTrue(pack.openPlaces.containsAll(places.filter { it.point.level == Level.Mezzanine && it.point.planDistanceTo(helpdesk) < 15 }.map { it.id }))
+    }
 
     @Test
     fun route_comparedWithC3nav_medianWithinTwentyPercent() {

@@ -1,6 +1,6 @@
 # Kartenpaket
 
-Die App bringt ihre Karte mit. `build_pack.py` baut aus Bildern und Exporten von c3nav die drei Dateien in `core/data/src/commonMain/resources/app/congressnavi/core/data/`. Der Stand im Repo ist vom 27. Dezember 2026.
+Die App bringt ihre Karte mit. `build_pack.py` baut aus Bildern und Exporten von c3nav die drei Dateien in `core/data/src/commonMain/resources/app/congressnavi/core/data/`. Der Stand im Repo ist vom 28. Dezember 2026.
 
 ## Eingaben
 
@@ -56,7 +56,8 @@ Diese Teile von `map-pack.json` bleiben, wie sie sind, und lassen sich von Hand 
 
 - `links` sind Treppen, Rolltreppen und Aufzüge mit Anfang, Ende und Länge in Metern. Sie stammen aus Antworten von `POST /api/v2/routing/route/`. Mit `oneWay` führen sie nur von `from` nach `to`. Die Treppe vom 3. OG ins EG stammt von einem Gang vor Ort, c3nav zeichnet sie als «A4 fire escape 3», führt aber nicht darüber. Dasselbe gilt für drei Rolltreppen, in Halle B1 vom 1. OG ins EG, in Halle B2 vom EG ins 1. OG und von Halle A4 1. OG hinunter ins EG. Die übrigen Rolltreppen in den B-Hallen sind nur gezeichnet, dort ist die Richtung unbekannt.
 - `oneWays` sind Türen, durch die man nur in eine Richtung gehen darf, als Linie. Wer von `from` nach `to` schaut, darf sie nur von rechts nach links überqueren. Die Türen zwischen Halle B7 und dem Hof stammen von Leuten vor Ort, seit dem 28. Dezember führt auch c3nav nur noch hinaus. Der Messeschnellweg führt seit dann bei c3nav nur noch hinein nach B7. Er hat an jedem Ende eine Linie, damit auch niemand von B7 her hineinläuft.
-- `closed` sind Orte, zu denen c3nav am 26. Dezember keinen Weg kannte.
+- `closed` sind Orte, zu denen c3nav am 28. Dezember keinen Weg kannte.
+- `open` sind Orte, zu denen nur dieses Paket einen Weg kennt. Bei ihnen fragt die App c3nav nicht, denn dort käme ein Nein. Zum VOC Helpdesk über Halle B7 zeichnet c3nav Treppe und Türen, führt aber nicht hin. Die Länge der Treppe ist aus der Zeichnung geschätzt, und vor Ort hat noch niemand nachgeschaut.
 - `obstacles` sind Tische und Regale mit ihrer Höhe aus `GET /api/v2/mapdata/obstacles/`.
 
 ## Watching c3nav
