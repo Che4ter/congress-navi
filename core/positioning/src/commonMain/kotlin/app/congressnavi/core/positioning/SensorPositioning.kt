@@ -349,12 +349,19 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         arriveUpstairs(filter, before, level, climbs)
     }
 
-    /** The floor to which the closest stairs lead. People leave them at their end, and only a few in between. */
+    /**
+     * The floor to which the closest stairs lead. People leave them at their end, and only a few in between. An elevator
+     * may go to any floor, so there the next one counts until the ride is longer.
+     */
     private fun nextFloor(from: Position, metres: Double): Pair<Level, List<Climb>>? = Level.entries
         .filter { if (metres > 0) it > from.point.level else it < from.point.level }
         .map { it to links.climbs(from.point, it, from.accuracy + STAIRS_NEARBY) }
         .filter { (_, climbs) -> climbs.isNotEmpty() }
-        .minWithOrNull(compareBy({ (_, climbs) -> climbs.first().walked }, { (level) -> -abs(level.altitude - from.point.level.altitude) }))
+        .minWithOrNull(
+            compareBy({ (_, climbs) -> climbs.first().walked }, { (level, climbs) ->
+                abs(level.altitude - from.point.level.altitude) * if (climbs.first().isElevator) 1 else -1
+            }),
+        )
 
     /**
      * Counts [metres] from the floor where the climb began. Somebody who said on the escalator «I am on level 1»

@@ -558,6 +558,31 @@ class SensorPositioningTest {
         assertEquals(Level.First, positioning.position.value?.point?.level)
     }
 
+    /** Next to a real escalator there is an elevator to all floors. The app took its top floor when the escalator got slow. */
+    @Test
+    fun pressure_escalatorPausesNextToAnElevator_isNotOnTheTopFloor() {
+        rideNextToTheElevator(pauseAt = 3.15, end = 7.0)
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+    }
+
+    @Test
+    fun pressure_elevatorToTheTop_endsThere() {
+        rideNextToTheElevator(pauseAt = 3.15, end = 13.0)
+        assertEquals(Level.Third, positioning.position.value?.point?.level)
+    }
+
+    private fun rideNextToTheElevator(pauseAt: Double, end: Double) {
+        val below = MapPoint(21.0, 50.0, Level.Ground)
+        val elevator = listOf(Level.First, Level.Second, Level.Third).map { FloorLink(LinkKind.Elevator, below, below.copy(level = it), 3.0) }
+        positioning.start(grid, links + elevator)
+        positioning.setPosition(start)
+        height(15) { 0.0 }
+        height(9) { it * 0.35 }
+        height(8) { pauseAt }
+        assertEquals(Level.First, positioning.position.value?.point?.level)
+        height(40) { (pauseAt + it * 0.35).coerceAtMost(end) }
+    }
+
     /** The only stairs around tell better where the visitor is than the steps before. */
     @Test
     fun pressure_onlyStairsAround_makeThePositionPrecise() {
