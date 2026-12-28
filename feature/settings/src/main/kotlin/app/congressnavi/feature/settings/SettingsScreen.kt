@@ -130,13 +130,6 @@ fun SettingsScreen(
             CheckRow(stringResource(R.string.settings_wifi), byWifi, viewModel::setWifiPositioning)
             Hint(stringResource(R.string.settings_wifi_explain))
             if (byWifi && !precise.isGranted) FramedButton(stringResource(R.string.settings_wifi_allow), precise.ask)
-            if (byWifi) CheckRow(stringResource(R.string.settings_learn), content.settings.learnsPlaces, viewModel::setLearnsPlaces)
-            if (byWifi) Hint(stringResource(R.string.settings_learn_explain, stringResource(DesignR.string.common_wrong_position)))
-            // Also without the experiment, because it says where somebody was.
-            if (content.learnedPlaces > 0) {
-                Hint(stringResource(R.string.settings_learn_count, content.learnedPlaces))
-                FramedButton(stringResource(R.string.settings_learn_forget), viewModel::forgetLearnedPlaces)
-            }
             Hint(stringResource(if (location.isGranted) R.string.settings_venue_allowed else R.string.settings_venue_explain))
             if (!location.isGranted) FramedButton(stringResource(R.string.settings_venue_allow), location.ask)
             Hint(stringResource(R.string.settings_position_shared))

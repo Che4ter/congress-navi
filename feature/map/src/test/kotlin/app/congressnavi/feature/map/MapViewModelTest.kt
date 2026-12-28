@@ -219,10 +219,9 @@ class MapViewModelTest {
     private fun wifiData(
         answer: Located = Located.Here(inTheMiddle),
         scan: WifiScan = WifiScan.Heard(accessPoints),
-        learnsPlaces: Boolean = false,
     ): FakeDataContainer {
         wifi.scan = scan
-        return FakeDataContainer(settings = FakeSettingsRepository(Settings(wifiPositioning = true, learnsPlaces = learnsPlaces)), location = FakeLocationRepository(answer))
+        return FakeDataContainer(settings = FakeSettingsRepository(Settings(wifiPositioning = true)), location = FakeLocationRepository(answer))
     }
 
     @Test
@@ -286,20 +285,6 @@ class MapViewModelTest {
     }
 
     @Test
-    fun locate_stepsAgree_confirmsThePlace() = runTest(main) {
-        for ((heading, steps) in listOf(90.0 to 4.0, null to 4.0, 90.0 to 20.0)) {
-            standAt(point(118.0, 412.0))
-            positioning.position.value = Position(point(118.0, 412.0), steps)
-            positioning.heading.value = heading
-            val data = wifiData(Located.Here(Position(point(120.0, 412.0), 8.0)))
-            val viewModel = viewModel(data)
-            viewModel.locate()
-            runCurrent()
-            assertEquals("$heading $steps", if (heading != null && steps < 10) 1 else 0, data.fingerprints.confirmed.size)
-        }
-    }
-
-    @Test
     fun locate_cardWithoutWay_showsTheWay() = runTest(main) {
         val viewModel = viewModel(wifiData())
         viewModel.choose(bar)
@@ -326,53 +311,6 @@ class MapViewModelTest {
         runCurrent()
         assertEquals(bar, viewModel.destination.place)
         assertTrue(viewModel.destination.way is Way.Found)
-    }
-
-    @Test
-    fun learn_visitorSaysWhere_remembersWhatThePhoneHears() = runTest(main) {
-        val data = wifiData(learnsPlaces = true)
-        val viewModel = viewModel(data)
-        viewModel.standAt(stage)
-        runCurrent()
-        val (position, heard) = data.fingerprints.learned.single()
-        assertEquals(Level.First, position.point.level)
-        assertEquals(accessPoints, heard)
-    }
-
-    @Test
-    fun learn_walksOnWhileThePhoneListens_remembersNothing() = runTest(main) {
-        val data = wifiData(learnsPlaces = true)
-        val viewModel = viewModel(data)
-        wifi.delayMillis = 3_000
-        viewModel.standAt(stage)
-        runCurrent()
-        standAt(point(105.0, 402.0))
-        advanceTimeBy(3_100)
-        assertTrue(data.fingerprints.learned.isEmpty())
-    }
-
-    @Test
-    fun learn_notChosen_remembersNothing() = runTest(main) {
-        val data = wifiData().apply { fingerprints.answer = Position(point(105.0, 402.0), 5.0) }
-        val viewModel = viewModel(data)
-        viewModel.standAt(stage)
-        viewModel.locate()
-        runCurrent()
-        assertTrue(data.fingerprints.learned.isEmpty())
-        assertTrue(checkNotNull(viewModel.content.position).point.planDistanceTo(inTheMiddle.point) < 1)
-    }
-
-    @Test
-    fun locate_knownPlace_countsMoreThanC3nav() = runTest(main) {
-        for (answer in listOf(Located.Here(inTheMiddle), Located.Unknown, Located.Failed)) {
-            val data = wifiData(answer, learnsPlaces = true).apply { fingerprints.answer = Position(stage.point, 5.0) }
-            val viewModel = viewModel(data)
-            viewModel.locate()
-            runCurrent()
-            assertEquals(Level.First, viewModel.content.position?.point?.level)
-            assertEquals(Event.Kind.Located, viewModel.content.event?.kind)
-            assertEquals(1, data.location.sent.size)
-        }
     }
 
     @Test

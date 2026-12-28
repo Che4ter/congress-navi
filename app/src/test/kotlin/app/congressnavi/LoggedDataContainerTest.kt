@@ -31,31 +31,18 @@ class LoggedDataContainerTest {
         }
     }
 
-    private val heard = (1..5).map { AccessPoint("aa:bb:cc:00:00:0$it", "40C3", -50 - it, 5500) }
+    private val heard = listOf(AccessPoint("aa:bb:cc:00:00:01", "40C3", -51, 5500))
     private val here = Position(MapPoint(100.0, 100.0, Level.Ground), 6.0)
 
     @Test
-    fun confirm_logOn_writesHowFarOffTheAppWouldBe() = runTest {
-        val log = MemoryLog(isOn = true)
-        val data = LoggedDataContainer(FakeDataContainer(location = FakeLocationRepository(Located.Here(here.copy(point = here.point.copy(x = 104.0))))), log)
-        data.location.locate(heard)
-        assertEquals(listOf("c3nav"), log.lines.map { it.first })
-        data.fingerprints.confirm(here, heard)
-        data.location.locate(heard)
-        val (kind, values) = log.lines.last()
-        assertEquals("trial", kind)
-        assertEquals(4.0, values["away"] as Double, 0.01)
-        assertEquals(null, data.fingerprints.recognise(heard))
-    }
-
-    /** Somebody who wants no log leaves no traces either. */
-    @Test
-    fun confirm_logOff_remembersNothing() = runTest {
-        val log = MemoryLog(isOn = false)
-        val data = LoggedDataContainer(FakeDataContainer(location = FakeLocationRepository(Located.Here(here))), log)
-        data.fingerprints.confirm(here, heard)
-        log.state.value = SignalLog.State(isOn = true)
-        data.location.locate(heard)
-        assertEquals(listOf("c3nav"), log.lines.map { it.first })
+    fun locate_everyAnswer_isWrittenDown() = runTest {
+        for ((answer, name) in listOf(Located.Here(here) to "here", Located.Unknown to "unknown", Located.Failed to "failed")) {
+            val log = MemoryLog(isOn = true)
+            assertEquals(answer, LoggedDataContainer(FakeDataContainer(location = FakeLocationRepository(answer)), log).location.locate(heard))
+            val (kind, values) = log.lines.single()
+            assertEquals("c3nav", kind)
+            assertEquals(name, values["answer"])
+            assertEquals((answer as? Located.Here)?.position?.accuracy, values["accuracy"])
+        }
     }
 }

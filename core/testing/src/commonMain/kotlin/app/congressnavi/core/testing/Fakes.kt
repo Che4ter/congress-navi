@@ -2,7 +2,6 @@ package app.congressnavi.core.testing
 
 import app.congressnavi.core.data.ClosedPlaces
 import app.congressnavi.core.data.DataContainer
-import app.congressnavi.core.data.FingerprintRepository
 import app.congressnavi.core.data.Located
 import app.congressnavi.core.data.LocationRepository
 import app.congressnavi.core.data.PlaceData
@@ -207,38 +206,12 @@ public class FakeWifi(public var scan: WifiScan = WifiScan.NotAllowed) : Wifi {
     override suspend fun measure(): List<AccessPoint> = measured
 }
 
-/** Recognises what the test says and remembers what it should learn. */
-public class FakeFingerprintRepository(public var answer: Position? = null) : FingerprintRepository {
-    override val count: MutableStateFlow<Int> = MutableStateFlow(0)
-    public val learned: MutableList<Pair<Position, List<AccessPoint>>> = mutableListOf()
-
-    override suspend fun learn(position: Position, accessPoints: List<AccessPoint>) {
-        learned += position to accessPoints
-        count.value = learned.size
-    }
-
-    /** The positions that the steps and Wi-Fi agree on. */
-    public val confirmed: MutableList<Position> = mutableListOf()
-
-    override suspend fun confirm(position: Position, accessPoints: List<AccessPoint>) {
-        confirmed += position
-    }
-
-    override suspend fun recognise(accessPoints: List<AccessPoint>): Position? = answer
-
-    override suspend fun forget() {
-        learned.clear()
-        count.value = 0
-    }
-}
-
 /** All fakes together. */
 public class FakeDataContainer(
     override val places: FakePlaceRepository = FakePlaceRepository(),
     override val settings: FakeSettingsRepository = FakeSettingsRepository(),
     override val reachability: FakeReachabilityRepository = FakeReachabilityRepository(),
     override val location: FakeLocationRepository = FakeLocationRepository(),
-    override val fingerprints: FakeFingerprintRepository = FakeFingerprintRepository(),
     private val pack: MapPack = TestBuilding.pack,
 ) : DataContainer {
     override suspend fun map(): MapPack = pack

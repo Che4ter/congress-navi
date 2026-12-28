@@ -15,6 +15,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -25,7 +26,6 @@ public interface DataContainer {
     public val settings: SettingsRepository
     public val reachability: ReachabilityRepository
     public val location: LocationRepository
-    public val fingerprints: FingerprintRepository
 
     /** The map. The first call takes some hundred milliseconds. */
     public suspend fun map(): MapPack
@@ -36,8 +36,8 @@ public fun createDataContainer(files: FileSystem, directory: Path, scope: Corout
     RealDataContainer(files, directory, scope, appVersion, "https://40c3.c3nav.de/".toHttpUrl(), Clock.System)
 
 internal class RealDataContainer(
-    files: FileSystem,
-    directory: Path,
+    private val files: FileSystem,
+    private val directory: Path,
     scope: CoroutineScope,
     appVersion: String,
     baseUrl: HttpUrl,
@@ -76,10 +76,21 @@ internal class RealDataContainer(
 
     override val location: LocationRepository = C3navLocationRepository(client, levels = { loader.levels })
 
-    // The name is not in data_extraction_rules.xml, so it stays on this phone.
-    override val fingerprints: FingerprintRepository = FileFingerprintRepository(files, directory / "learned-places.json", Dispatchers.IO)
+    override suspend fun map(): MapPack = withContext(Dispatchers.IO) {
+        forgetLearnedPlaces()
+        loader.pack
+    }
 
-    override suspend fun map(): MapPack = withContext(Dispatchers.IO) { loader.pack }
+    /** Up to 0.13.2 the app could learn places. The file says where the visitor was, so it must not stay behind. */
+    private fun forgetLearnedPlaces() {
+        for (name in listOf("learned-places.json", "learned-places.json.part")) {
+            try {
+                files.delete(directory / name)
+            } catch (_: IOException) {
+                // Then the next start tries again.
+            }
+        }
+    }
 
     private companion object {
         val CALL_TIMEOUT = 20.seconds

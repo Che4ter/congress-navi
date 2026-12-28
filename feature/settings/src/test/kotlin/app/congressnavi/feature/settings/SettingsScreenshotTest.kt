@@ -48,13 +48,6 @@ class SettingsScreenshotTest {
     @Config(qualifiers = "de-w411dp-h891dp-420dpi", fontScale = 2f)
     fun settings_fontScale200() = capture()
 
-    @Test
-    @Config(qualifiers = "de-w411dp-h891dp-420dpi")
-    fun learned_light() = capture(R.string.settings_learn_forget) { data ->
-        data.settings.update { it.copy(wifiPositioning = true, learnsPlaces = true) }
-        data.fingerprints.count.value = 12
-    }
-
     /** The instruction for shared links is further down. */
     @Test
     @Config(qualifiers = "de-w411dp-h700dp-420dpi")

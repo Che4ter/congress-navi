@@ -40,10 +40,6 @@
     <string name="settings_position_shared">The app Taktfahrplan may read your last position and your walking speed. No other app can.</string>
     <string name="settings_wifi">Find me by Wi-Fi</string>
     <string name="settings_wifi_explain">The app sends c3nav the access points of the congress that your phone hears, when you open it, when you tap the location button and while you walk, every 10 seconds at most. Private hotspots are not sent.</string>
-    <string name="settings_learn">Learn places (experimental)</string>
-    <string name="settings_learn_explain">If you tap “%1$s” and say where you are, the app remembers which access points your phone hears there. Later it recognises the place and its floor by itself. The more often you correct it, the better it gets. This stays on your phone.</string>
-    <string name="settings_learn_count">Learned places: %1$d</string>
-    <string name="settings_learn_forget">Forget learned places</string>
     <string name="settings_wifi_allow">Allow precise location</string>
     <string name="settings_privacy_wifi">With Wi-Fi positioning, c3nav learns roughly where you are. It also learns which destination you choose with “%1$s”.</string>
     <string name="settings_signals">Signal log</string>

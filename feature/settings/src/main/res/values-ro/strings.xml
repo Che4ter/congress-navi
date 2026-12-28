@@ -40,10 +40,6 @@
     <string name="settings_position_shared">Aplicația Taktfahrplan poate citi ultima ta poziție și viteza ta de mers. Nicio altă aplicație nu poate.</string>
     <string name="settings_wifi">Găsește-mă prin Wi-Fi</string>
     <string name="settings_wifi_explain">Aplicația trimite către c3nav punctele de acces ale congresului pe care le aude telefonul tău: la deschidere, când atingi butonul de poziție și în mers, cel mult o dată la 10 secunde. Rețelele private nu sunt trimise.</string>
-    <string name="settings_learn">Învață locuri (experimental)</string>
-    <string name="settings_learn_explain">Dacă atingi „%1$s” și spui unde ești, aplicația reține ce puncte de acces aude telefonul tău acolo. Mai târziu recunoaște singură locul și etajul. Cu cât corectezi mai des, cu atât merge mai bine. Totul rămâne pe telefonul tău.</string>
-    <string name="settings_learn_count">Locuri învățate: %1$d</string>
-    <string name="settings_learn_forget">Uită locurile învățate</string>
     <string name="settings_wifi_allow">Permite locația exactă</string>
     <string name="settings_privacy_wifi">Cu localizarea prin Wi-Fi, c3nav află aproximativ unde ești. Află și ce destinație alegi cu „%1$s”.</string>
     <string name="settings_signals">Jurnal de semnale</string>

@@ -540,6 +540,15 @@ class RepositoriesTest {
         assertTrue(""""1":"avoid","2":"avoid","3":"allow"""" in body, body)
     }
 
+    /** Up to 0.13.2 the app could learn places. What it wrote down then says where the visitor was. */
+    @Test
+    fun map_placesLearnedByAnOldVersion_areDeleted() = runBlocking {
+        val old = listOf("learned-places.json", "learned-places.json.part").map { directory / it }
+        for (file in old) FileSystem.SYSTEM.write(file) { writeUtf8("[]") }
+        container().map()
+        assertEquals(emptyList(), old.filter(FileSystem.SYSTEM::exists))
+    }
+
     @Test
     fun settings_changes_surviveRestart() = runBlocking {
         val settings = container().settings

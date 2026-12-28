@@ -32,8 +32,6 @@ public data class Settings(
     val onWheels: Boolean = false,
     /** Let c3nav find the visitor by the access points around. Null until they choose. */
     val wifiPositioning: Boolean? = null,
-    /** An experiment, see [FingerprintRepository]. Only counts together with [wifiPositioning]. */
-    val learnsPlaces: Boolean = false,
     /** The font of the system instead of the pixel font. */
     val simpleFont: Boolean = false,
     /** Metres per second. Starts with a leisurely pace and learns on the way. */
@@ -95,7 +93,6 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
                 settings.turnsAlong?.let { preferences[TURNS_ALONG] = it }
                 preferences[ON_WHEELS] = settings.onWheels
                 settings.wifiPositioning?.let { preferences[WIFI_POSITIONING] = it }
-                preferences[LEARNS_PLACES] = settings.learnsPlaces
                 preferences[SIMPLE_FONT] = settings.simpleFont
                 preferences[SPEED] = settings.walkingSpeed
                 preferences[FAVORITES] = settings.favorites.joinToString(",")
@@ -115,7 +112,6 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         turnsAlong = this[TURNS_ALONG],
         onWheels = this[ON_WHEELS] ?: false,
         wifiPositioning = this[WIFI_POSITIONING],
-        learnsPlaces = this[LEARNS_PLACES] ?: false,
         simpleFont = this[SIMPLE_FONT] ?: false,
         walkingSpeed = this[SPEED] ?: Settings().walkingSpeed,
         favorites = this[FAVORITES].ids(),
@@ -139,7 +135,6 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
         val TURNS_ALONG = booleanPreferencesKey("turns_along")
         val ON_WHEELS = booleanPreferencesKey("on_wheels")
         val WIFI_POSITIONING = booleanPreferencesKey("wifi_positioning")
-        val LEARNS_PLACES = booleanPreferencesKey("learns_places")
         val SIMPLE_FONT = booleanPreferencesKey("simple_font")
         val SPEED = doublePreferencesKey("walking_speed")
         val FAVORITES = stringPreferencesKey("favorites")

@@ -1,10 +1,7 @@
 package app.congressnavi.feature.settings
 
 import app.congressnavi.core.data.RefreshResult
-import app.congressnavi.core.model.Level
-import app.congressnavi.core.model.MapPoint
 import app.congressnavi.core.model.PlaceCategory
-import app.congressnavi.core.model.Position
 import app.congressnavi.core.testing.FakeDataContainer
 import app.cash.turbine.test
 import kotlinx.coroutines.Dispatchers
@@ -55,14 +52,6 @@ class SettingsViewModelTest {
         SettingsViewModel(data).setWifiPositioning(true)
         runCurrent()
         assertEquals(true, data.settings.current.wifiPositioning)
-    }
-
-    @Test
-    fun forgetLearnedPlaces_some_leavesNone() = runTest(main) {
-        data.fingerprints.learn(Position(MapPoint(1.0, 1.0, Level.Ground), 4.0), emptyList())
-        SettingsViewModel(data).forgetLearnedPlaces()
-        runCurrent()
-        assertEquals(0, data.fingerprints.count.value)
     }
 
     @Test

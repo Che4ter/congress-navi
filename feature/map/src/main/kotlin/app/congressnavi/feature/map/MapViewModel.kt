@@ -23,7 +23,6 @@ import app.congressnavi.core.model.LocalizedText
 import app.congressnavi.core.model.MapLink
 import app.congressnavi.core.model.MapPack
 import app.congressnavi.core.model.MapPoint
-import app.congressnavi.core.model.PRECISE_METRES
 import app.congressnavi.core.model.Place
 import app.congressnavi.core.model.PlaceCategory
 import app.congressnavi.core.model.PlaceIndex
@@ -36,7 +35,6 @@ import app.congressnavi.core.model.Router
 import app.congressnavi.core.model.VAGUE_METRES
 import app.congressnavi.core.model.WalkGrid
 import app.congressnavi.core.model.WalkingSpeed
-import app.congressnavi.core.model.agree
 import app.congressnavi.core.model.findMapLink
 import app.congressnavi.core.model.nearestOf
 import app.congressnavi.core.model.ownLink
@@ -133,17 +131,14 @@ class MapViewModel(
     /** The position right after Wi-Fi corrected it. As long as it is the same, nobody walked. */
     private var locatedAt: Position? = null
 
-    /** What the phone last heard. */
-    private var lastHeard: Heard? = null
-    private var learning: Job? = null
+    /** When the phone last heard the congress. */
+    private var heardAt = Instant.DISTANT_PAST
 
     /** The visitor chose a position although the app knows that they are somewhere else. */
     private var insists = false
 
     /** Where the way on the card starts. */
     private var wayFrom: MapPoint? = null
-
-    private class Heard(val accessPoints: List<AccessPoint>, val at: Instant)
 
     private data class TimesFor(val point: MapPoint, val stepFree: Boolean, val speed: Double, val closed: Set<Int>, val places: List<Place>, val spots: List<Place>)
 
@@ -551,26 +546,20 @@ class MapViewModel(
             WifiScan.Busy -> return if (wifi.isLimited) Event.Kind.WifiThrottled else Event.Kind.WifiBusy
         }
         if (heard.isEmpty()) return Event.Kind.WifiNone
-        lastHeard = Heard(heard, clock.now())
-        // Also asks c3nav where the phone knows better, so that a log can compare the two.
-        val answer = data.location.locate(heard)
-        val fix = recognise(heard) ?: when (answer) {
+        heardAt = clock.now()
+        val fix = when (val answer = data.location.locate(heard)) {
             is Located.Here -> answer.position
             Located.Unknown -> return Event.Kind.WifiUnknown
             Located.Failed -> return Event.Kind.WifiFailed
         }
-        val before = positioning.position.value
-        val isConfirmed = answer is Located.Here && before != null && before != locatedAt && followsSteps && positioning.heading.value != null && agree(before, answer.position)
         accept(fix, isAsked)
-        val now = positioning.position.value
-        if (isConfirmed && now != null) data.fingerprints.confirm(now, heard)
         return null
     }
 
     /** A scan takes seconds. If nobody knows where the visitor is, what Android heard shortly before shows them at once. */
     private suspend fun guessByWifi(isAsked: Boolean) {
         fun isNeeded() = session == null && knownPosition() == null
-        if (!isNeeded() || lastHeard?.let { clock.now() - it.at < OWN_SCAN } == true) return
+        if (!isNeeded() || clock.now() - heardAt < OWN_SCAN) return
         val recent = wifi.recent() ?: return
         val fix = (data.location.locate(recent.accessPoints) as? Located.Here)?.position ?: return
         // The visitor may have said it themselves meanwhile.
@@ -596,22 +585,6 @@ class MapViewModel(
             positioning.position.value?.let { guide(it) }
         }
         (content?.sheet as? Sheet.Destination)?.takeIf { it.way == Way.NeedsStart }?.let(::show)
-    }
-
-    private val learnsPlaces: Boolean get() = content?.settings?.run { learnsPlaces && wifiPositioning == true } == true
-
-    private suspend fun recognise(heard: List<AccessPoint>): Position? = if (learnsPlaces) data.fingerprints.recognise(heard) else null
-
-    /** Remembers what the phone hears where the visitor says that they are. */
-    private fun learn(position: Position) {
-        learning?.cancel()
-        if (!learnsPlaces) return
-        learning = viewModelScope.launch {
-            val heard = lastHeard?.takeIf { clock.now() - it.at < STILL_HERE }?.accessPoints
-                ?: (wifi.scan(data.location.suggested) as? WifiScan.Heard)?.accessPoints
-            // Somebody who walked on meanwhile heard something of another place.
-            if (heard != null && positioning.position.value?.point == position.point) data.fingerprints.learn(position, heard)
-        }
     }
 
     /** Whether Android makes the app wait between two scans. Somebody can end that in the settings of Android. */
@@ -677,7 +650,6 @@ class MapViewModel(
         locating?.cancel()
         val position = Position(router.nearestStart(place.point) ?: place.point, if (place.kind == PlaceKind.Stage) IN_HALL_METRES else NEXT_TO_METRES)
         place(position)
-        learn(position)
         change { copy(search = null, level = place.point.level, event = event(Event.Kind.PositionSet)) }
         if (back != null) show(back.copy(from = null)) else change { copy(sheet = Sheet.Home).lookAt(place.point) }
     }
@@ -1039,11 +1011,12 @@ class MapViewModel(
         const val NEXT_TO_METRES = 4.0
         const val OTHER_FLOOR_METRES = 100.0
 
-        /** Nobody gets far in that time. */
-        val STILL_HERE = 10.seconds
         const val IN_HALL_METRES = 12.0
         const val AFTER_CHANGE_METRES = 5.0
         const val CLOSE_METRES = 10.0
+
+        /** c3nav only gets this close with measured distances. */
+        const val PRECISE_METRES = 10.0
         const val RESTORED_METRES = 10.0
 
         /** A few steps do not matter for times and for the start of a way. */

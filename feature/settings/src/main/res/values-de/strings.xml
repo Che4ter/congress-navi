@@ -40,10 +40,6 @@
     <string name="settings_position_shared">Die App Taktfahrplan darf deine letzte Position und dein Gehtempo lesen. Andere Apps können das nicht.</string>
     <string name="settings_wifi">Per WLAN orten</string>
     <string name="settings_wifi_explain">Die App schickt c3nav die Access Points des Kongresses, die dein Handy hört. Das macht sie beim Öffnen, beim Tippen auf den Standortknopf und unterwegs höchstens alle 10 Sekunden. Private Hotspots schickt sie nicht mit.</string>
-    <string name="settings_learn">Orte lernen (experimentell)</string>
-    <string name="settings_learn_explain">Wenn du auf «%1$s» tippst und sagst, wo du bist, merkt sich die App, welche Access Points dein Handy dort hört. Später erkennt sie den Ort und sein Stockwerk selber. Je öfter du korrigierst, desto besser wird es. Das bleibt auf deinem Handy.</string>
-    <string name="settings_learn_count">Gelernte Orte: %1$d</string>
-    <string name="settings_learn_forget">Gelernte Orte vergessen</string>
     <string name="settings_wifi_allow">Genauen Standort erlauben</string>
     <string name="settings_privacy_wifi">Mit der WLAN-Ortung erfährt c3nav, wo du ungefähr bist. Es erfährt auch, welches Ziel du mit «%1$s» wählst.</string>
     <string name="settings_signals">Signalprotokoll</string>
