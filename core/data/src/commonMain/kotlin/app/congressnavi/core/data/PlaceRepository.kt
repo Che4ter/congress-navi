@@ -65,6 +65,7 @@ public interface PlaceRepository {
 internal class C3navPlaceRepository(
     private val client: C3navClient,
     private val preferences: DataStore<Preferences>,
+    private val settings: SettingsRepository,
     private val files: FileSystem,
     private val file: Path,
     private val packVersion: () -> String,
@@ -88,7 +89,9 @@ internal class C3navPlaceRepository(
     private suspend fun loadLocked() {
         val places = withContext(io) { readStored() } ?: withContext(io) { parsePlaces(pack().german, pack().english, levels()) }
         sync = readSync()
-        state.value = PlaceData(places, sync.version ?: packVersion(), sync.confirmedAt, newerThanMap(places))
+        val pack = packPlaces()
+        settings.renumber(withContext(io) { newNumbers(pack, places) })
+        state.value = PlaceData(places, sync.version ?: packVersion(), sync.confirmedAt, places.newerThan(pack))
     }
 
     /** Goes on if the visitor leaves the screen, so that half a download is not lost. */
@@ -149,13 +152,18 @@ internal class C3navPlaceRepository(
         val isNewEnglish = english.tag == null || english.tag != known.englishTag
         if (!isNewGerman && !isNewEnglish) return false
         val places = withContext(io) { withGerman.copy(english = english.body, englishTag = english.tag).let { lists -> lists.parse().also { store(lists) } } }
-        state.value = state.value.copy(places = places, newerThanMap = newerThanMap(places))
+        val pack = packPlaces()
+        val before = pack + state.value.places
+        settings.renumber(withContext(io) { newNumbers(before, places) })
+        state.value = state.value.copy(places = places, newerThanMap = places.newerThan(pack))
         return true
     }
 
-    private suspend fun newerThanMap(places: List<Place>): Set<Int> = withContext(io) {
-        val known = parsePlaces(pack().german, pack().english, levels()).associateBy(Place::id)
-        places.filter { place ->
+    private suspend fun packPlaces() = withContext(io) { parsePlaces(pack().german, pack().english, levels()) }
+
+    private suspend fun List<Place>.newerThan(pack: List<Place>): Set<Int> = withContext(io) {
+        val known = pack.associateBy(Place::id)
+        filter { place ->
             val before = known[place.id]?.point
             before == null || before.level != place.point.level || before.planDistanceTo(place.point) > MOVED_METRES
         }.mapTo(HashSet(), Place::id)
@@ -233,6 +241,20 @@ internal class C3navPlaceRepository(
         const val FEWEST_PLACES = 100
     }
 }
+
+/**
+ * The numbers of [before] that c3nav gave up, with the ones that the same places have in [now]. Assemblies and projects get
+ * a new number if somebody draws them again, but they keep their name in the hub, a UUID among the search terms.
+ */
+private fun newNumbers(before: List<Place>, now: List<Place>): Map<Int, Int> {
+    val numbers = now.mapTo(HashSet(), Place::id)
+    val byKey = now.mapNotNull { place -> place.hubKey()?.let { it to place.id } }.toMap()
+    return before.filter { it.id !in numbers }.mapNotNull { place -> place.hubKey()?.let(byKey::get)?.let { place.id to it } }.toMap()
+}
+
+private fun Place.hubKey(): String? = UUID.find(searchTerms)?.value
+
+private val UUID = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 @Serializable
 private data class StoredPlaces(

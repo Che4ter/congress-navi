@@ -14,6 +14,7 @@ import app.congressnavi.core.model.spotOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import okio.IOException
 
@@ -63,6 +64,14 @@ public suspend fun SettingsRepository.addRecent(id: Int): Unit = update { it.cop
 /** Stars a place or takes the star away. */
 public suspend fun SettingsRepository.toggleFavorite(id: Int): Unit =
     update { it.copy(favorites = if (id in it.favorites) it.favorites - id else listOf(id) + it.favorites) }
+
+/** Follows places that got another number. The keys of [numbers] are the old ones. */
+internal suspend fun SettingsRepository.renumber(numbers: Map<Int, Int>) {
+    fun List<Int>.renumbered() = map { numbers[it] ?: it }.distinct()
+    val now = settings.first()
+    if ((now.favorites + now.recent).none { it in numbers }) return
+    update { it.copy(favorites = it.favorites.renumbered(), recent = it.recent.renumbered()) }
+}
 
 /** Stars a spot of the plan, or gives a starred one another [name]. Without a name it is called after what is next to it. */
 public suspend fun SettingsRepository.saveFavorite(spot: MapPoint, name: String): Unit = update { settings ->

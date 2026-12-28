@@ -57,6 +57,7 @@ internal class RealDataContainer(
     override val places: PlaceRepository = C3navPlaceRepository(
         client = client,
         preferences = store,
+        settings = settings,
         files = files,
         file = directory / "places.json",
         packVersion = { loader.pack.version },

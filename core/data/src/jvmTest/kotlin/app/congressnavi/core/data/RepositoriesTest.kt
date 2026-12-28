@@ -288,6 +288,44 @@ class RepositoriesTest {
         assertEquals(310.0, places.data.value.places.first().point.x)
     }
 
+    /** On the second day c3nav gave 49 assemblies new numbers, and their stars were gone. */
+    @Test
+    fun refresh_placeWithANewNumber_keepsItsStar() = runBlocking {
+        val container = container()
+        for (id in listOf(5, 1166, 1164)) container.settings.toggleFavorite(id)
+        container.settings.addRecent(1164)
+        locations = manyPlaces(renumbered = 2908 to AKTIVISMUS)
+        container.places.refresh()
+        val settings = container.settings.settings.first()
+        assertEquals(listOf(2908, 1166, 5) to listOf(2908), settings.favorites to settings.recent)
+    }
+
+    /** The number was new before, but not in the app. */
+    @Test
+    fun refresh_newNumberChangesAgain_keepsItsStar() = runBlocking {
+        locations = manyPlaces(renumbered = 5000 to "00000000-1111-2222-3333-444444444444")
+        val container = container()
+        container.places.refresh()
+        container.settings.toggleFavorite(5000)
+        locations = manyPlaces(renumbered = 6000 to "00000000-1111-2222-3333-444444444444")
+        listVersion = "l2"
+        now += 7.hours
+        container.places.refresh()
+        assertEquals(listOf(6000), container.settings.settings.first().favorites)
+    }
+
+    /** Up to 0.13.6 the app took the new list and forgot the star. */
+    @Test
+    fun load_starWithAnOldNumber_isFoundAgain() = runBlocking {
+        locations = manyPlaces(renumbered = 2908 to AKTIVISMUS)
+        val before = container()
+        before.places.refresh()
+        before.settings.update { it.copy(favorites = listOf(1164)) }
+        val container = restarted()
+        container.places.load()
+        assertEquals(listOf(2908), container.settings.settings.first().favorites)
+    }
+
     @Test
     fun refresh_sameList_isNotLoadedAgain() = runBlocking {
         locations = manyPlaces()
@@ -510,8 +548,16 @@ class RepositoriesTest {
         assertFalse(133 in container.reachability.closed.first().likely)
     }
 
-    private fun manyPlaces(x: Int = 300) =
-        List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,$x,300]}""" }.toString()
+    /** With [renumbered] there is one more place, with a number and what the hub calls it. */
+    private fun manyPlaces(x: Int = 300, renumbered: Pair<Int, String>? = null): String {
+        val places = List(200) { """{"locationtype":"area","id":${it + 1},"slug":"p$it","title":"Place $it","point":[2,$x,300]}""" }
+        return (places + listOfNotNull(renumbered?.let { (id, key) -> """{"locationtype":"poi","id":$id,"title":"Star","add_search":"$key","point":[2,$x,300]}""" })).toString()
+    }
+
+    private companion object {
+        /** The place 1164 in the app has this name in the hub. */
+        const val AKTIVISMUS = "7f0974a4-ee38-42bb-9750-ad5f2664f4b9"
+    }
 
     /** A second container on the same files, as after a restart. */
     private suspend fun restarted(): DataContainer {

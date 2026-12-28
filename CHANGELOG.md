@@ -3,6 +3,7 @@
 ## Unreleased
 
 - On an escalator next to an elevator, the app no longer shows the top floor for a moment.
+- Starred and recent assemblies stay in your lists when c3nav gives them a new number. Lost stars come back.
 
 ## 0.13.6 (2026-12-28)
 
