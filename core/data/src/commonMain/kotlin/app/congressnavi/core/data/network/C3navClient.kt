@@ -23,8 +23,8 @@ import kotlin.concurrent.Volatile
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** c3nav could not be reached or gave no usable answer. */
-internal class C3navException(message: String, cause: Throwable? = null) : IOException(message, cause)
+/** c3nav could not be reached or gave no usable answer. The [reason] is a short word for the log. */
+internal class C3navException(val reason: String, message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /** An answer that the server can compare with a newer one by its [tag]. */
 internal class Tagged(val body: String, val tag: String?)
@@ -68,7 +68,7 @@ internal class C3navClient(
             "result" in route -> true
             // There are other errors, for example for a place that c3nav cannot route to yet.
             (route["error"] as? JsonPrimitive)?.contentOrNull in NO_WAY -> false
-            else -> throw C3navException("Unknown answer about a route")
+            else -> throw C3navException("answer", "Unknown answer about a route")
         }
     }
 
@@ -76,12 +76,12 @@ internal class C3navClient(
     suspend fun locate(accessPoints: List<AccessPoint>): LocateDto {
         val body = c3navJson.encodeToString(LocateRequestDto(accessPoints.map(::WifiPeerDto))).toRequestBody(JSON)
         val known = sessionKey
-        val answer = call("positioning/locate/", "en", known ?: newSession(), mayRefuse = known != null) { post(body) }
-        val current = if (answer.code in REFUSED) call("positioning/locate/", "en", newSession()) { post(body) } else answer
+        val answer = call(LOCATE, "en", known ?: newSession(), mayRefuse = known != null) { post(body) }
+        val current = if (answer.code in REFUSED) call(LOCATE, "en", newSession()) { post(body) } else answer
         return decode(current.body)
     }
 
-    private suspend fun newSession(): String = decode<SessionDto>(call("auth/session/", "en", key = null) {}.body).key.also { sessionKey = it }
+    private suspend fun newSession(): String = decode<SessionDto>(call(SESSION, "en", key = null) {}.body).key.also { sessionKey = it }
 
     private fun routeRequest(origin: Int, destination: Int, stepFree: Boolean): String {
         val stairs = if (stepFree) "avoid" else "allow"
@@ -100,7 +100,7 @@ internal class C3navClient(
         mayRefuse: Boolean = false,
         build: Request.Builder.() -> Unit,
     ): Answer {
-        if (pauses.isPaused(path)) throw C3navException("c3nav needs a pause")
+        if (pauses.isPaused(path)) throw C3navException("pause", "c3nav needs a pause")
         val request = Request.Builder()
             .url(baseUrl.newBuilder().addPathSegments("api/v2/$path").build())
             .apply(build)
@@ -111,24 +111,28 @@ internal class C3navClient(
         val answer = try {
             http.await().newCall(request).await()
         } catch (e: IOException) {
-            throw C3navException("c3nav cannot be reached", e)
+            throw C3navException("network", "c3nav cannot be reached", e)
         }
         // An overloaded server often just hangs. Without a network the phone notices long before.
         if (answer == null) {
             pauses.onFailure(path)
-            throw C3navException("c3nav took too long")
+            throw C3navException("timeout", "c3nav took too long")
         }
         if (mayRefuse && answer.code in REFUSED) return answer
         val isGood = answer.code in 200..299 || answer.code == NOT_MODIFIED
-        if (isGood) pauses.onSuccess(path) else pauses.onFailure(path, answer.retryAfter)
-        if (!isGood) throw C3navException("c3nav answered ${answer.code}")
+        when {
+            isGood -> pauses.onSuccess(path)
+            path in FOR_POSITION && answer.code !in OVERLOADED -> pauses.onFailure(path, answer.retryAfter, Pauses.SHORT)
+            else -> pauses.onFailure(path, answer.retryAfter)
+        }
+        if (!isGood) throw C3navException("http ${answer.code}", "c3nav answered ${answer.code}")
         return answer
     }
 
     private inline fun <reified T> decode(text: String): T = try {
         c3navJson.decodeFromString<T>(text)
     } catch (e: IllegalArgumentException) {
-        throw C3navException("c3nav sent something unexpected", e)
+        throw C3navException("answer", "c3nav sent something unexpected", e)
     }
 
     private companion object {
@@ -137,6 +141,11 @@ internal class C3navClient(
 
         /** The key is wrong or its session is over. */
         val REFUSED = setOf(401, 403)
+        val OVERLOADED = setOf(429, 502, 503, 504)
+
+        const val LOCATE = "positioning/locate/"
+        const val SESSION = "auth/session/"
+        val FOR_POSITION = setOf(LOCATE, SESSION)
 
         /** What c3nav offers to everybody without an account. Only [locate] needs more. */
         const val GUEST_KEY = "anonymous"

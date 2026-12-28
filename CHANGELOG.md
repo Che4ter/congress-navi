@@ -4,6 +4,7 @@
 
 - The glass hallway to Hall B7 only leads in, as c3nav has it since the second day. The way out goes through the yard.
 - The app no longer learns places. The experiment hardly ever recognised one. What it stored is deleted when you open the app.
+- After a single error of c3nav, Wi-Fi positioning tries again after 10 to 15 seconds instead of 30 to 45. If c3nav is overloaded, the long pause stays.
 
 ## 0.13.2 (2026-12-27)
 

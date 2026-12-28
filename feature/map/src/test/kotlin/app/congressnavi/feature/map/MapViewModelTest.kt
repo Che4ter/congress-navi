@@ -339,7 +339,7 @@ class MapViewModelTest {
         val heard = WifiScan.Heard(accessPoints)
         val reasons = listOf(
             Triple(heard, Located.Unknown, Event.Kind.WifiUnknown),
-            Triple(heard, Located.Failed, Event.Kind.WifiFailed),
+            Triple(heard, Located.Failed("http 500"), Event.Kind.WifiFailed),
             Triple(WifiScan.NotAllowed, Located.Unknown, Event.Kind.WifiDenied),
             Triple(WifiScan.TurnedOff, Located.Unknown, Event.Kind.WifiOff),
             Triple(WifiScan.Busy, Located.Unknown, Event.Kind.WifiThrottled),
@@ -356,7 +356,7 @@ class MapViewModelTest {
     @Test
     fun locate_withPositionButNoAnswer_keepsThePosition() = runTest(main) {
         standAt(point(105.0, 402.0))
-        val viewModel = viewModel(wifiData(Located.Failed))
+        val viewModel = viewModel(wifiData(Located.Failed("http 500")))
         viewModel.locate()
         runCurrent()
         assertNotNull(viewModel.content.position)

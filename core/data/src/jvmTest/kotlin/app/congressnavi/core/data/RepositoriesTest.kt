@@ -168,9 +168,44 @@ class RepositoriesTest {
     fun locate_refused_leavesTheServerAlone() = runBlocking {
         isBlocked = true
         val location = container().location
-        assertEquals(Located.Failed, location.locate(listOf(accessPoint)))
-        assertEquals(Located.Failed, location.locate(listOf(accessPoint)))
+        assertEquals(Located.Failed("http 403"), location.locate(listOf(accessPoint)))
+        assertEquals(Located.Failed("pause"), location.locate(listOf(accessPoint)))
         assertEquals(1, asked("positioning/locate/"))
+    }
+
+    /** On the way half a minute without Wi-Fi is long, and a single error says little. */
+    @Test
+    fun locate_oneError_asksAgainAfterAShortPause() = runBlocking {
+        val location = container().location
+        located = MockResponse(code = 500)
+        assertEquals(Located.Failed("http 500"), location.locate(listOf(accessPoint)))
+        now += 9.seconds
+        assertEquals(Located.Failed("pause"), location.locate(listOf(accessPoint)))
+        now += 7.seconds
+        assertEquals(Located.Failed("http 500"), location.locate(listOf(accessPoint)))
+        now += 16.seconds
+        assertEquals(Located.Failed("pause"), location.locate(listOf(accessPoint)))
+    }
+
+    @Test
+    fun locate_overloaded_keepsTheLongPause() = runBlocking {
+        val location = container().location
+        for (code in listOf(429, 502, 503, 504)) {
+            located = MockResponse(code = code)
+            assertEquals(Located.Failed("http $code"), location.locate(listOf(accessPoint)))
+            now += 29.seconds
+            assertEquals(Located.Failed("pause"), location.locate(listOf(accessPoint)))
+            now += 1.hours
+            located = MockResponse(body = """{"location":null,"precision":null,"suggested_peers":[]}""")
+            assertEquals(Located.Unknown, location.locate(listOf(accessPoint)))
+        }
+    }
+
+    @Test
+    fun locate_withoutNetwork_saysSoAndNeedsNoPause() = runBlocking {
+        server.close()
+        val location = container().location
+        repeat(2) { assertEquals(Located.Failed("network"), location.locate(listOf(accessPoint))) }
     }
 
     @Test

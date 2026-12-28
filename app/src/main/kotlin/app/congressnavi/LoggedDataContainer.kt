@@ -17,8 +17,9 @@ internal class LoggedDataContainer(private val data: DataContainer, private val 
                 "answer" to when (answer) {
                     is Located.Here -> "here"
                     Located.Unknown -> "unknown"
-                    Located.Failed -> "failed"
+                    is Located.Failed -> "failed"
                 },
+                "reason" to (answer as? Located.Failed)?.reason,
                 "x" to here?.point?.x,
                 "y" to here?.point?.y,
                 "level" to here?.point?.level?.name,

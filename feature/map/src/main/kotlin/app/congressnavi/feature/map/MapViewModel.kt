@@ -550,7 +550,7 @@ class MapViewModel(
         val fix = when (val answer = data.location.locate(heard)) {
             is Located.Here -> answer.position
             Located.Unknown -> return Event.Kind.WifiUnknown
-            Located.Failed -> return Event.Kind.WifiFailed
+            is Located.Failed -> return Event.Kind.WifiFailed
         }
         accept(fix, isAsked)
         return null

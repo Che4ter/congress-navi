@@ -23,8 +23,8 @@ public sealed interface Located {
     /** c3nav does not know these access points. */
     public data object Unknown : Located
 
-    /** Nobody could be asked, or c3nav needs a pause. */
-    public data object Failed : Located
+    /** Nobody could be asked, or c3nav needs a pause. The [reason] is only for the log. */
+    public data class Failed(val reason: String) : Located
 }
 
 internal class C3navLocationRepository(private val client: C3navClient, private val levels: () -> Map<Int, Level>) : LocationRepository {
@@ -34,8 +34,8 @@ internal class C3navLocationRepository(private val client: C3navClient, private 
     override suspend fun locate(accessPoints: List<AccessPoint>): Located {
         val answer = try {
             client.locate(accessPoints)
-        } catch (_: C3navException) {
-            return Located.Failed
+        } catch (e: C3navException) {
+            return Located.Failed(e.reason)
         }
         suggested = answer.suggested.mapTo(mutableSetOf()) { it.bssid.lowercase() }
         val location = answer.location ?: return Located.Unknown

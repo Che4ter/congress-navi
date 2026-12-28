@@ -37,14 +37,14 @@ internal class Pauses(private val clock: Clock, private val store: DataStore<Pre
     }
 
     /**
-     * After a refusal, an error or no answer in time. Each failure in a row doubles the pause. [retryAfter] is the
-     * header of the server, if there is one.
+     * After a refusal, an error or no answer in time. Each failure in a row doubles the pause, which starts with [first].
+     * [retryAfter] is the header of the server, if there is one.
      */
-    suspend fun onFailure(path: String, retryAfter: String? = null): Unit = lock.withLock {
+    suspend fun onFailure(path: String, retryAfter: String? = null, first: Duration = FIRST): Unit = lock.withLock {
         val byPath = byPath()
         val failures = (byPath[path]?.failures ?: 0) + 1
         // Phones that failed together should not come back together.
-        val own = minOf(FIRST * (1 shl minOf(failures - 1, 10)), LONGEST) * random.nextDouble(1.0, 1.5)
+        val own = minOf(first * (1 shl minOf(failures - 1, 10)), LONGEST) * random.nextDouble(1.0, 1.5)
         byPath[path] = Pause(clock.now() + maxOf(own, retryAfter.toWait()), failures)
         save(byPath)
     }
@@ -70,12 +70,15 @@ internal class Pauses(private val clock: Clock, private val store: DataStore<Pre
     /** The header may also hold a date, but the own pause is good enough then. */
     private fun String?.toWait(): Duration = minOf(this?.trim()?.toLongOrNull()?.seconds ?: Duration.ZERO, LONGEST_OF_ALL)
 
-    private companion object {
-        val FIRST = 30.seconds
-        val LONGEST = 15.minutes
+    companion object {
+        private val FIRST = 30.seconds
+
+        /** For an error of a server that is not overloaded, where the visitor waits for the answer on the way. */
+        val SHORT = 10.seconds
+        private val LONGEST = 15.minutes
 
         /** Anything further away comes from a changed clock. */
-        val LONGEST_OF_ALL = 1.hours
-        val PAUSES = stringPreferencesKey("pauses")
+        private val LONGEST_OF_ALL = 1.hours
+        private val PAUSES = stringPreferencesKey("pauses")
     }
 }

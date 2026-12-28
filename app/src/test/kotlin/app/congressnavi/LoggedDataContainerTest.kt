@@ -36,13 +36,14 @@ class LoggedDataContainerTest {
 
     @Test
     fun locate_everyAnswer_isWrittenDown() = runTest {
-        for ((answer, name) in listOf(Located.Here(here) to "here", Located.Unknown to "unknown", Located.Failed to "failed")) {
+        for ((answer, name) in listOf(Located.Here(here) to "here", Located.Unknown to "unknown", Located.Failed("http 500") to "failed")) {
             val log = MemoryLog(isOn = true)
             assertEquals(answer, LoggedDataContainer(FakeDataContainer(location = FakeLocationRepository(answer)), log).location.locate(heard))
             val (kind, values) = log.lines.single()
             assertEquals("c3nav", kind)
             assertEquals(name, values["answer"])
             assertEquals((answer as? Located.Here)?.position?.accuracy, values["accuracy"])
+            assertEquals((answer as? Located.Failed)?.reason, values["reason"])
         }
     }
 }

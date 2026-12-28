@@ -58,3 +58,7 @@ Diese Teile von `map-pack.json` bleiben, wie sie sind, und lassen sich von Hand 
 - `oneWays` sind Türen, durch die man nur in eine Richtung gehen darf, als Linie. Wer von `from` nach `to` schaut, darf sie nur von rechts nach links überqueren. Die Türen zwischen Halle B7 und dem Hof stammen von Leuten vor Ort, seit dem 28. Dezember führt auch c3nav nur noch hinaus. Der Messeschnellweg führt seit dann bei c3nav nur noch hinein nach B7. Er hat an jedem Ende eine Linie, damit auch niemand von B7 her hineinläuft.
 - `closed` sind Orte, zu denen c3nav am 26. Dezember keinen Weg kannte.
 - `obstacles` sind Tische und Regale mit ihrer Höhe aus `GET /api/v2/mapdata/obstacles/`.
+
+## Watching c3nav
+
+`python3 tools/map/route_watch.py WORK` tells what changed on the ways between the lecture halls and the entrances, both ways. It only asks for more than the version if that changed, then some 50 requests in 80 seconds. It never changes the pack. Somebody has to look at the place first.
