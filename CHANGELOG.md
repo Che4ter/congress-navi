@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.6 (2026-12-28)
 
 - If Wi-Fi hears another floor but the air pressure did not change, you stay on your floor on the map.
 
