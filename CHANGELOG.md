@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.5 (2026-12-28)
 
 - If your steps seem to lead the wrong way, the app believes Wi-Fi earlier.
 - Going from outside into a hall, for example Hall A4, no longer sends you to a floor that is not there.
