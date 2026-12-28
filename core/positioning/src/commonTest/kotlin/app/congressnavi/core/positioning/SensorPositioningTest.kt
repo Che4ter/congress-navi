@@ -162,6 +162,24 @@ class SensorPositioningTest {
     }
 
     /** In front of an escalator two wrong answers 60 metres apart threw a visitor into the next room. */
+    /** On a real walk the steps seemed to lead south while Wi-Fi heard it go north. */
+    @Test
+    fun correct_farAwayWhileStepsLeadTheWrongWay_countsTheSecondTime() {
+        positioning.setPosition(start)
+        positioning.start(grid, links)
+        assertFalse(positioning.correct(Position(MapPoint(60.0, 20.0, Level.Ground), 5.0), isAsked = false))
+        repeat(20) {
+            sensors.time += 500
+            report(turn(0.0))
+            report(compass(0.0))
+            report(Measurement.Step(sensors.time))
+        }
+        val behind = assertNotNull(positioning.heading.value) + 180
+        val next = MapPoint(60.0, 20.0, Level.Ground).let { it.copy(x = it.x + 12 * sin(behind * PI / 180), y = it.y + 12 * cos(behind * PI / 180)) }
+        assertTrue(positioning.correct(Position(next, 5.0), isAsked = false))
+        assertEquals(next, positioning.position.value?.point)
+    }
+
     @Test
     fun correct_twoThatContradictEachOther_countsNeither() {
         positioning.setPosition(start)
@@ -529,6 +547,19 @@ class SensorPositioningTest {
         height(15) { 0.0 }
         height(20) { 3.0 }
         assertTrue(assertNotNull(positioning.position.value).accuracy > VAGUE_METRES)
+    }
+
+    /** Behind the doors of hall A4 the air felt like three metres higher up, but there is no other floor. */
+    @Test
+    fun pressure_changeWhereNoOtherFloorIs_staysOnTheFloor() {
+        val onlyGround = WalkGrid(200, 200, 0.0, 100.0, 0.5, mapOf(Level.Ground to BooleanArray(200 * 200) { true }))
+        val far = Position(MapPoint(90.0, 10.0, Level.Ground), 3.0)
+        positioning.setPosition(far)
+        positioning.start(onlyGround, links)
+        height(5) { 0.0 }
+        height(16) { it / 16 * 3.5 }
+        height(20) { 3.5 }
+        assertEquals(far, positioning.position.value)
     }
 
     @Test

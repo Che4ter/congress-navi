@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- If your steps seem to lead the wrong way, the app believes Wi-Fi earlier.
+- Going from outside into a hall, for example Hall A4, no longer sends you to a floor that is not there.
+- The file name of a shared signal log begins with the date and time when you shared it.
+
 ## 0.13.4 (2026-12-28)
 
 - The app leads to the VOC Helpdesk, up the stairs in Hall B7. c3nav only draws these stairs, so tell us if they are closed.

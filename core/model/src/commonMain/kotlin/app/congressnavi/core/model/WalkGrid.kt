@@ -80,6 +80,9 @@ public class WalkGrid(
     public fun isClear(from: MapPoint, to: MapPoint): Boolean =
         from.level == to.level && line(cellOf(from), cellOf(to)) { cost[it] > 0 }
 
+    /** True if somebody can stand on the floor of [point] at most about [metres] away from it. */
+    public fun hasFloorNear(point: MapPoint, metres: Double): Boolean = nearestCell(cellOf(point), (metres / cellSize).toInt()) { cost[it] > 0 } >= 0
+
     /**
      * The same floors, but with room to walk along [stairs]. On a floor they are walls or holes, although people count
      * steps there. For following steps, not for finding ways.

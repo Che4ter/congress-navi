@@ -75,8 +75,8 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
     private class HeldStep(val at: Long, val heading: Double?)
 
-    /** The [count]th [fix] in a row that did not fit to [here], where the steps led. */
-    private class Contradiction(val fix: Position, val here: MapPoint, val count: Int, var steps: Int = 0)
+    /** The [count]th [fix] in a row that did not fit to where the steps led. The [steps] are those since then. */
+    private class Contradiction(val fix: Position, val count: Int, var steps: Int = 0)
 
     override val position: StateFlow<Position?> = positionState.asStateFlow()
     override val heading: StateFlow<Double?> = headingState.asStateFlow()
@@ -162,21 +162,19 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         return true
     }
 
-    /** One position from Wi-Fi may be wrong, but hardly two that also fit to the steps between them. */
+    /** One position from Wi-Fi may be wrong, but hardly two that somebody can walk between with the steps in between. */
     private fun isBelievable(fix: Position, here: MapPoint): Boolean {
         val last = contradiction
         val count = (last?.count ?: 0) + 1
-        contradiction = Contradiction(fix, here, count)
+        contradiction = Contradiction(fix, count)
         // The floor is easy to get wrong through an open hall, and the air pressure knows it well.
         val enough = if (fix.point.level == here.level) 2 else 3
-        return count >= if (last != null && last.leadsTo(fix, here)) enough else enough + 1
+        return count >= if (last != null && last.leadsTo(fix)) enough else enough + 1
     }
 
-    private fun Contradiction.leadsTo(next: Position, nowHere: MapPoint): Boolean {
-        if (next.point.level != fix.point.level) return false
-        val walked = fix.point.copy(x = fix.point.x + nowHere.x - here.x, y = fix.point.y + nowHere.y - here.y)
-        return walked.planDistanceTo(next.point) <= maxOf(fix.accuracy, next.accuracy) + steps * STEP_METRES * WALK_ERROR
-    }
+    /** The direction of the steps does not count, because a wrong one often is why the positions do not fit to them. */
+    private fun Contradiction.leadsTo(next: Position): Boolean =
+        next.point.level == fix.point.level && fix.point.planDistanceTo(next.point) <= maxOf(fix.accuracy, next.accuracy) + steps * STEP_METRES
 
     override fun expect(direction: Double?) {
         expected = direction
@@ -361,12 +359,14 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
         val isBetween = next != null && abs(climbed) < abs(next.altitude - start.point.level.altitude) - BETWEEN_FLOORS
         val level = if (next != null && isBetween) next else Level.ofAltitude(start.point.level.altitude + climbed)
         if (isBetween) chosen = ChosenFloor(start.point.level, level, now, whileClimbing = true, start = start, climbed = climbed)
-        if (level == before.point.level) {
+        val climbs = if (choice == null || choice.start != null) links.climbs(start.point, level, start.accuracy + STAIRS_NEARBY) else emptyList()
+        // The air inside a hall can differ from the one outside by as much as from the next floor, for example in hall A4.
+        val staysOnFloor = choice == null && climbs.isEmpty() && grid?.hasFloorNear(start.point.copy(level = level), start.accuracy + STAIRS_NEARBY) == false
+        if (level == before.point.level || staysOnFloor) {
             // It took the air pressure this long to be steady, and meanwhile the visitor already left the stairs.
             held.removeAll { now - it.at > SETTLING_MILLIS }
             return
         }
-        val climbs = if (choice == null || choice.start != null) links.climbs(start.point, level, start.accuracy + STAIRS_NEARBY) else emptyList()
         if (climbs.isEmpty() && choice != null) {
             filter.reset(Position(before.point.copy(level = level), before.accuracy + CLIMB_ERROR))
             held.clear()
@@ -427,9 +427,6 @@ public class SensorPositioning(private val sensors: MotionSensors, private val r
 
         /** A climb that ends this far before the floor is not over yet. */
         const val BETWEEN_FLOORS = 2.0
-
-        /** How far steps are off as a part of the way. */
-        const val WALK_ERROR = 0.3
 
         /** Always so vague that the app asks before it leads anybody from there. */
         const val UNSURE_FLOOR = VAGUE_METRES + 5
