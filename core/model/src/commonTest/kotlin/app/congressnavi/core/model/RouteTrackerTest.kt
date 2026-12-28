@@ -119,6 +119,26 @@ class RouteTrackerTest {
     }
 
     /** Long stairs as in the real building, seen by somebody who counts each stair as a step. */
+    /** Some rooms are right behind the elevator, so nobody walks after it. */
+    @Test
+    fun tracker_targetRightBehindTheElevator_hasArrived() {
+        val down = point(5.0, 3.0)
+        val up = point(5.0, 3.0, Level.First)
+        val route = Route(
+            listOf(point(2.0, 3.0), down, up),
+            listOf(RouteStep.Walk(0, 1, 3.0), RouteStep.Change(1, 2, 3.0, LinkKind.Elevator, Level.Ground, Level.First)),
+        )
+        val tracker = RouteTracker(route, 0)
+        assertFalse(tracker.update(down, 4.0, 20_000).arrived)
+        for (second in 40..50) {
+            val progress = tracker.update(up, 4.0, second * 1_000L)
+            assertEquals(Decision.Keep, progress.decision)
+            assertTrue(progress.arrived)
+            assertEquals(0, progress.elevatorsLeft)
+        }
+        assertEquals(Decision.Reroute, tracker.update(down, 4.0, 60_000).decision)
+    }
+
     private fun onLongStairs(kind: LinkKind = LinkKind.Escalator, to: Level = Level.First): RouteTracker {
         val points = listOf(point(0.0, 0.0), point(5.0, 0.0), point(39.0, 0.0, to), point(45.0, 0.0, to))
         val steps = listOf(

@@ -63,6 +63,9 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
     private var step = 0
     private var offSince: Long? = null
 
+    /** Some targets are right behind the last stairs or elevator, so no walk follows. */
+    private val isBehindLastChange get() = step == route.steps.lastIndex && route.steps[step] is RouteStep.Change && along >= total
+
     /** Takes the next [raw] position with its [accuracy] in metres. */
     public fun update(raw: MapPoint, accuracy: Double, now: Long): Progress {
         // On the stairs nothing can be measured, unless a sensor already saw the other floor.
@@ -192,7 +195,11 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
 
     /** An elevator may stop in between. But whoever is at the other floor and still not behind the stairs took other ones. */
     private fun isWrongFloor(raw: MapPoint) = when (val current = route.steps[step]) {
-        is RouteStep.Change -> raw.level !in minOf(current.from, current.to)..maxOf(current.from, current.to) || raw.level == current.to && current.to != current.from
+        is RouteStep.Change -> when {
+            isBehindLastChange -> raw.level != current.to
+            raw.level == current.to -> current.to != current.from
+            else -> raw.level !in minOf(current.from, current.to)..maxOf(current.from, current.to)
+        }
         is RouteStep.Walk -> raw.level != route.points[current.first].level
     }
 
@@ -208,10 +215,10 @@ public class RouteTracker(public val route: Route, private val startedAt: Long) 
             step = step,
             metresToChange = maxOf(0.0, changeAt - along),
             metresLeft = maxOf(0.0, total - along),
-            elevatorsLeft = route.steps.drop(step).count(Route::isElevator),
+            elevatorsLeft = route.steps.drop(if (isBehindLastChange) step + 1 else step).count(Route::isElevator),
             bearing = shown.takeIf { it.planDistanceTo(ahead) > 0.3 }?.bearingTo(ahead),
             shown = shown,
-            arrived = route.steps[step] is RouteStep.Walk && step == route.steps.lastIndex && total - along < ARRIVED_METRES,
+            arrived = isBehindLastChange || route.steps[step] is RouteStep.Walk && step == route.steps.lastIndex && total - along < ARRIVED_METRES,
             decision = decision,
         )
     }
