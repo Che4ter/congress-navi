@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The glass hallway to Hall B7 only leads in, as c3nav has it since the second day. The way out goes through the yard.
+
 ## 0.13.2 (2026-12-27)
 
 - On stairs and escalators your position waits at their end until you get there. Before it was already some metres ahead.

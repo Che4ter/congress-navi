@@ -213,6 +213,17 @@ class MapPackTest {
         }
     }
 
+    /** Since the second day c3nav only leads into Hall B7 through the glass hallway, and out through the yard. */
+    @Test
+    fun route_glassHallwayToHallB7_onlyLeadsIn() {
+        val outside = MapPoint(352.3, 275.1, Level.Ground)
+        val hallway = MapPoint(365.5, 250.5, Level.Ground)
+        val hall = MapPoint(401.0, 193.7, Level.Ground)
+        fun metres(from: MapPoint, to: MapPoint) = assertNotNull(router.reach(from)?.metresTo(to), "$from to $to")
+        assertEquals(98.0, metres(outside, hall), 10.0)
+        for ((from, to) in listOf(hall to outside, hallway to outside, hall to hallway)) assertTrue(metres(from, to) > 180, "$from to $to")
+    }
+
     @Serializable
     private class C3navRoute(val to: Int, val from: List<Double>, val target: List<Double>, val metres: Double)
 
