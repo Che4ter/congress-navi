@@ -18,6 +18,8 @@ from pathlib import Path
 API = "https://40c3.c3nav.de/api/v2/"
 HALLS = {867: "access", 868: "distribute", 869: "fork", 870: "inspect", 871: "modify"}
 ENTRANCES = {130: "Central Entrance", 798: "Welcome Center East"}
+
+# Guests do not get the geometry of spaces and doors, so those only show up when they are new or gone.
 SHAPES = ("spaces", "doors", "stairs", "ramps", "obstacles", "lineobstacles")
 
 # The app asks the same way, see C3navClient.
@@ -94,16 +96,34 @@ def compare(old, new):
     return lines
 
 
+def middle(geometry):
+    """Where a shape is, for somebody who looks for it on the map. Empty without a geometry."""
+    points = []
+
+    def collect(part):
+        if isinstance(part[0], (int, float)):
+            points.append(part)
+        else:
+            for inner in part:
+                collect(inner)
+
+    if not geometry or not geometry["coordinates"]:
+        return ""
+    collect(geometry["coordinates"])
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return f" at x {(min(xs) + max(xs)) / 2:.0f}, y {(min(ys) + max(ys)) / 2:.0f}"
+
+
 def compare_shapes(old, new):
     lines = []
     for name in sorted(old.keys() & new.keys()):
         for word, ids in (
             ("new", new[name].keys() - old[name].keys()),
             ("gone", old[name].keys() - new[name].keys()),
-            ("moved", {i for i in old[name].keys() & new[name].keys() if old[name][i] != new[name][i]}),
+            ("changed", {i for i in old[name].keys() & new[name].keys() if old[name][i] and new[name][i] and old[name][i] != new[name][i]}),
         ):
             if ids:
-                some = ", ".join(sorted(ids, key=int)[:10])
+                some = ", ".join(i + middle(new[name].get(i) or old[name].get(i)) for i in sorted(ids, key=int)[:10])
                 lines.append(f"{name}: {len(ids)} {word} ({some}{', ...' if len(ids) > 10 else ''})")
     return lines
 
@@ -114,7 +134,7 @@ def fetch(version):
         ways[f"{start}-{end}"] = way(ask("routing/route/", {"origin": start, "destination": end, "options_override": OPTIONS}))
         time.sleep(PAUSE)
     for name in SHAPES:
-        shapes[name] = {str(item["id"]): item.get("geometry") for item in ask(f"mapdata/{name}/")}
+        shapes[name] = {str(item["id"]): item.get("geometry") for item in ask(f"mapdata/{name}/?geometry=true")}
         time.sleep(PAUSE)
     return {"version": version, "ways": ways, "shapes": shapes}
 
